@@ -1,4 +1,5 @@
 import { Plus, Trophy, X } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { activateTab, closeTab, newTab } from "@/store/actions";
 import { isDirty, useApp } from "@/store/app";
 
@@ -7,8 +8,65 @@ export function TabBar() {
   const mode = useApp((s) => s.mode);
   const activeId = useApp((s) => s.activeId);
   const tabs = all.filter((t) => t.mode === mode);
+  const ref = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; left: number; moved: boolean; id: number } | null>(null);
+  const swallowClick = useRef(false);
+
+  // a aba ativa sempre fica visível (sem animação)
+  useEffect(() => {
+    ref.current?.querySelector(".tab.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [activeId, tabs.length]);
+
   return (
-    <div className="tabbar">
+    <div
+      ref={ref}
+      className="tabbar"
+      // arrastar com o mouse rola as abas; um clique sem arrastar continua abrindo a aba
+      onPointerDown={(e) => {
+        swallowClick.current = false;
+        if (e.button !== 0 || !ref.current) return;
+        drag.current = { x: e.clientX, left: ref.current.scrollLeft, moved: false, id: e.pointerId };
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        const el = ref.current;
+        if (!d || !el) return;
+        const dx = e.clientX - d.x;
+        if (!d.moved && Math.abs(dx) > 5) {
+          d.moved = true;
+          el.classList.add("dragging");
+          try {
+            el.setPointerCapture(d.id);
+          } catch {
+            /* evento sintético: sem captura */
+          }
+        }
+        if (d.moved) el.scrollLeft = d.left - dx;
+      }}
+      onPointerUp={() => {
+        if (drag.current?.moved) {
+          // engole só o clique que vem junto com este soltar (se o navegador não mandar, não pode sobrar para o próximo)
+          swallowClick.current = true;
+          setTimeout(() => (swallowClick.current = false), 250);
+        }
+        drag.current = null;
+        ref.current?.classList.remove("dragging");
+      }}
+      onPointerCancel={() => {
+        drag.current = null;
+        ref.current?.classList.remove("dragging");
+      }}
+      onClickCapture={(e) => {
+        if (!swallowClick.current) return;
+        swallowClick.current = false;
+        e.stopPropagation();
+        e.preventDefault();
+      }}
+      // a rodinha do mouse (vertical) também anda pelas abas
+      onWheel={(e) => {
+        if (ref.current && Math.abs(e.deltaY) > Math.abs(e.deltaX)) ref.current.scrollLeft += e.deltaY;
+      }}
+    >
       {tabs.map((t) => (
         <div
           key={t.id}

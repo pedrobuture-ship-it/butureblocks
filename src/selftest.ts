@@ -775,6 +775,29 @@ export async function runSelftest(dir: string): Promise<void> {
     setS({ mode: "light", inspector: false });
     applyTheme();
 
+    // abas: arrastar com o mouse rola a barra, sem abrir a aba sob o ponteiro
+    for (let i = 0; i < 14; i++) newTab(`int x${i};\n`, `aba-longa-${i}.c`, undefined, "c");
+    await sleep(300);
+    const bar = document.querySelector(".tabbar") as HTMLElement;
+    bar.scrollLeft = bar.scrollWidth;
+    await sleep(100);
+    const before = bar.scrollLeft;
+    const activeBefore = app().activeId;
+    const r = bar.getBoundingClientRect();
+    const y = r.top + r.height / 2;
+    const pe = (type: string, x: number) => bar.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0, pointerId: 7 }));
+    pe("pointerdown", r.left + 200);
+    pe("pointermove", r.left + 260);
+    pe("pointermove", r.left + 500);
+    pe("pointerup", r.left + 500);
+    (document.elementFromPoint(r.left + 500, y) as HTMLElement | null)?.click();
+    await sleep(150);
+    check("arrastar rola as abas", bar.scrollLeft < before - 200, `${before} → ${bar.scrollLeft}`);
+    check("soltar o arrasto não troca de aba", app().activeId === activeBefore);
+    check("barra de rolagem das abas mais grossa", getComputedStyle(bar, "::-webkit-scrollbar").height === "10px" || bar.offsetHeight - bar.clientHeight >= 8, `${bar.offsetHeight - bar.clientHeight}px`);
+    for (const t of app().tabs.filter((x) => x.name.startsWith("aba-longa-"))) app().set({ tabs: app().tabs.filter((y) => y.id !== t.id) });
+    app().set({ activeId: app().tabs.find((x) => x.mode === app().mode)?.id ?? app().activeId });
+
     // 11) primeiros passos, contatos no Sobre e confirmação dentro do app
     setS({ onboarded: false, mode: "light", sound: false });
     applyTheme();
