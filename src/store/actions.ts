@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { appCacheDir } from "@tauri-apps/api/path";
-import { confirm, open, save } from "@tauri-apps/plugin-dialog";
+import { open, save } from "@tauri-apps/plugin-dialog";
+import { askConfirm } from "./confirm";
 import { parseCompilerOutput, summarize, type Diagnostic } from "@/errors/diagnostics";
 import { api, events } from "@/lib/api";
 import { claim, startHub } from "@/lib/hub";
@@ -272,7 +273,7 @@ export async function closeTab(id: string): Promise<void> {
   if (!tab) return;
   const hasContent = tab.path ? isDirty(tab) : tab.doc.trim() !== "" && tab.doc !== helloCode(tab.mode, lang()) && !tab.learnId;
   if (hasContent && isDirty(tab)) {
-    const ok = await confirm(tr("misc.unsaved"), { kind: "warning" });
+    const ok = await askConfirm(tr("misc.unsaved"), { ok: tr("confirm.discard"), cancel: tr("confirm.cancel"), danger: true });
     if (!ok) return;
   }
   let tabs = s.tabs.filter((t) => t.id !== id);
@@ -737,7 +738,7 @@ export async function initApp(): Promise<void> {
   void events.toolchain((p) => app().set({ toolProgress: p }));
   const [restored] = await Promise.all([restoreSession(), refreshToolchain()]);
   // primeira vez (ou sem sessão salva): janela de boas-vindas
-  if (!restored && useSettings.getState().showWelcome && !import.meta.env.VITE_SELFTEST) app().set({ welcomeOpen: true });
+  if (!restored && useSettings.getState().showWelcome && useSettings.getState().onboarded && !import.meta.env.VITE_SELFTEST) app().set({ welcomeOpen: true });
   let t: ReturnType<typeof setTimeout> | undefined;
   useApp.subscribe((st, prev) => {
     if (st.tabs !== prev.tabs || st.activeId !== prev.activeId || st.project !== prev.project) {

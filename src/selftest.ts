@@ -10,7 +10,7 @@ import { redo, undo } from "@codemirror/commands";
 import { formatDocument } from "@/format/apply";
 import { getEditorView } from "@/editor/viewRef";
 import {
-  build, generateAsmView, openGeneratedAsm, setMode, insertTemplate, openPath, saveTab, newTab, openItem, openProject, runActive, scheduleLiveCheck,
+  build, closeTab, generateAsmView, openGeneratedAsm, setMode, insertTemplate, openPath, saveTab, newTab, openItem, openProject, runActive, scheduleLiveCheck,
   sendTerminalInput, setDoc, startDebug, stopDebug, testItem, runLab, confirmLab,
 } from "@/store/actions";
 import { activeTab, helloTab, useApp } from "@/store/app";
@@ -128,7 +128,7 @@ export async function runSelftest(dir: string): Promise<void> {
     first.doc = TEMPLATES[0]?.code("pt") ?? "";
     app().set({ tabs: [first], activeId: first.id, mode: "c", project: null, breakpoints: {}, profile: null, diagnostics: [] });
     delete document.documentElement.dataset.mode;
-    useSettings.getState().set({ sidebar: true });
+    useSettings.getState().set({ sidebar: true, onboarded: true, sound: false });
     await waitFor(() => app().toolchain !== undefined);
     check("toolchain detectada", !!app().toolchain, app().toolchain?.version ?? "");
     check("gdb detectado", !!app().toolchain?.gdb, app().toolchain?.gdb ?? "");
@@ -774,6 +774,49 @@ export async function runSelftest(dir: string): Promise<void> {
     await scene("27-xcode-dark");
     setS({ mode: "light", inspector: false });
     applyTheme();
+
+    // 11) primeiros passos, contatos no Sobre e confirmação dentro do app
+    setS({ onboarded: false, mode: "light", sound: false });
+    applyTheme();
+    await sleep(300);
+    check("primeira vez: tela de primeiros passos aparece", !!document.querySelector(".onboarding") && document.querySelectorAll(".themecard").length === 3);
+    check("não dá para fechar sem passar (sem botão X)", !document.querySelector(".onboarding .modal-head"));
+    (document.querySelector('.themecard[data-mode="dark"]') as HTMLButtonElement).click();
+    await sleep(200);
+    check("escolher escuro aplica na hora", useSettings.getState().mode === "dark" && document.documentElement.dataset.theme === "dark");
+    (document.querySelector('.soundrow input[type="checkbox"]') as HTMLInputElement).click();
+    await sleep(150);
+    check("ligar efeitos sonoros salva a opção", useSettings.getState().sound === true);
+    await scene("28-onboarding-1");
+    ([...document.querySelectorAll(".onb-foot .btn.primary")][0] as HTMLButtonElement).click();
+    await sleep(250);
+    check("segundo passo mostra a foto e os contatos", !!document.querySelector(".onb-photo") && (document.querySelector(".contacts")?.textContent ?? "").includes("pedrobuture") && (document.querySelector(".contacts")?.textContent ?? "").includes("pedrobuture@gmail.com"), document.querySelector(".contacts")?.textContent ?? "");
+    check("a foto carrega", await new Promise<boolean>((res) => { const im = document.querySelector(".onb-photo") as HTMLImageElement; if (im.complete) res(im.naturalWidth > 0); else { im.onload = () => res(true); im.onerror = () => res(false); } }));
+    await scene("29-onboarding-2");
+    ([...document.querySelectorAll(".onb-foot .btn")].find((b) => b.classList.contains("primary")) as HTMLButtonElement).click();
+    await sleep(250);
+    check("terminar fecha e não volta", useSettings.getState().onboarded === true && !document.querySelector(".onboarding"));
+    app().set({ welcomeOpen: false });
+    setS({ sound: false, mode: "light" });
+    applyTheme();
+    app().set({ aboutOpen: true });
+    await sleep(250);
+    check("Sobre tem a foto e os contatos", !!document.querySelector(".modal .onb-photo") && (document.querySelector(".modal")?.textContent ?? "").includes("pedrobuture@gmail.com") && (document.querySelector(".modal")?.textContent ?? "").includes("pedrobuture"));
+    await scene("30-about");
+    app().set({ aboutOpen: false });
+    const dirty = newTab("int x;\n", "sujo.c", undefined, "c");
+    void closeTab(dirty.id);
+    await sleep(300);
+    check("fechar aba suja pergunta dentro do app", !!document.querySelector(".confirm-dlg") && (document.querySelector(".confirm-dlg")?.textContent ?? "").includes("alterações"));
+    await scene("31-confirm");
+    (document.querySelector(".confirm-dlg .btn:not(.danger)") as HTMLButtonElement).click();
+    await sleep(250);
+    check("cancelar mantém a aba", app().tabs.some((t) => t.id === dirty.id) && !document.querySelector(".confirm-dlg"));
+    void closeTab(dirty.id);
+    await sleep(300);
+    (document.querySelector(".confirm-dlg .btn.danger") as HTMLButtonElement).click();
+    await sleep(300);
+    check("descartar fecha a aba", !app().tabs.some((t) => t.id === dirty.id));
     scheduleLiveCheck();
   } catch (e) {
     failures++;

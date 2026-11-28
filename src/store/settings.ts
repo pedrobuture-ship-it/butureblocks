@@ -26,6 +26,8 @@ export interface Settings {
   keyScheme: KeyScheme;
   minimap: boolean;
   showWelcome: boolean;
+  /** já passou pela tela de primeiros passos (aparência, sons e contato) */
+  onboarded: boolean;
 }
 
 export type KeyScheme = "buture" | "xcode";
@@ -49,7 +51,7 @@ function defaults(): Settings {
   return {
     lang, mode: "light", sound: false, fontSize: 14, std: "", autosave: true, sidebar: true, formatStyle: "buture", formatOnSave: false,
     reduceTransparency: reduce, sidebarW: 264, bottomH: 300, inspectorW: 260, inspector: false, bottomOpen: true,
-    keyScheme: "buture", minimap: true, showWelcome: true,
+    keyScheme: "buture", minimap: true, showWelcome: true, onboarded: false,
   };
 }
 

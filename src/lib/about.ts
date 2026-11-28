@@ -1,0 +1,29 @@
+import { openUrl } from "@tauri-apps/plugin-opener";
+
+/** Quem fez o C-Buture e como falar com a pessoa. */
+export const AUTHOR = {
+  name: "Pedro Buture",
+  github: "pedrobuture",
+  githubUrl: "https://github.com/pedrobuture",
+  email: "pedrobuture@gmail.com",
+  photo: "/pedro.jpg",
+};
+
+/** Abre um link no navegador (ou o programa de e-mail). Fora do app (testes, navegador) não faz nada. */
+export async function openExternal(url: string): Promise<boolean> {
+  try {
+    await openUrl(url);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}

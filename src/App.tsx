@@ -2,7 +2,8 @@ import { useEffect } from "react";
 import { dbgContinue, dbgFinish, dbgNext, dbgStep, toggleBreakpoint } from "@/debug/session";
 import { Editor } from "@/editor/Editor";
 import { TabBar } from "@/editor/TabBar";
-import { About, Settings, Shortcuts, ToolchainSetup, Toasts, Welcome } from "@/hud/Dialogs";
+import { About, ConfirmDialog, Settings, Shortcuts, ToolchainSetup, Toasts, Welcome } from "@/hud/Dialogs";
+import { Onboarding } from "@/hud/Onboarding";
 import { Inspector } from "@/hud/Inspector";
 import { QuickOpen } from "@/hud/QuickOpen";
 import { JumpBar } from "@/editor/JumpBar";
@@ -145,6 +146,8 @@ export default function App() {
       {shortcutsOpen && <Shortcuts />}
       {welcomeOpen && <Welcome />}
       {quickOpen && <QuickOpen />}
+      {!settings.onboarded && <Onboarding />}
+      <ConfirmDialog />
       <ToolchainSetup />
       <Toasts />
     </div>

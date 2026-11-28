@@ -5,6 +5,9 @@ import { useT } from "@/lib/i18n";
 import { labelFor, SCHEMES, bindingLabel, type Action } from "@/lib/keys";
 import { basename } from "@/lib/paths";
 import { hasSourceExt } from "@/lib/modes";
+import { AUTHOR } from "@/lib/about";
+import { Contacts } from "./Onboarding";
+import { useConfirm } from "@/store/confirm";
 import { newTab, openFileDialog, openFolderDialog, openPath, openProject, refreshToolchain } from "@/store/actions";
 import { useApp } from "@/store/app";
 import type { StyleId } from "@/format/style";
@@ -160,10 +163,52 @@ export function About() {
   const t = useT();
   const tc = useApp((s) => s.toolchain);
   return (
-    <Modal title="C-Buture 0.1.0" onClose={() => useApp.getState().set({ aboutOpen: false })}>
+    <Modal title="C-Buture 0.1.0" onClose={() => useApp.getState().set({ aboutOpen: false })} wide>
       <p>{t("about.text")}</p>
       <p className="dim">{tc ? tc.version : t("tc.missing")}</p>
+      <h5 className="stitle" style={{ margin: "18px 0 10px" }}>{t("about.me")}</h5>
+      <div className="meet about-me">
+        <span className="photo"><img className="onb-photo" src={AUTHOR.photo} alt={AUTHOR.name} /></span>
+        <div>
+          <h3>{AUTHOR.name}</h3>
+          <p className="dim">{t("onb.role")}</p>
+          <Contacts />
+        </div>
+      </div>
     </Modal>
+  );
+}
+
+/** Pergunta de sim/não dentro do app, no lugar da caixa do sistema. */
+export function ConfirmDialog() {
+  const req = useConfirm((s) => s.req);
+  if (!req) return null;
+  const answer = (v: boolean) => {
+    useConfirm.setState({ req: null });
+    req.resolve(v);
+  };
+  return (
+    <div className="modal-back confirm-back" onMouseDown={() => answer(false)}>
+      <div
+        className="modal panel confirm-dlg"
+        role="alertdialog"
+        aria-modal="true"
+        onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.key === "Escape" && answer(false)}
+      >
+        <div className="modal-body">
+          <p className="confirm-text">{req.text}</p>
+          <div className="confirm-btns">
+            <button className="btn" autoFocus onClick={() => answer(false)}>
+              {req.cancel}
+            </button>
+            <button className={`btn ${req.danger ? "danger" : "primary"}`} onClick={() => answer(true)}>
+              {req.ok}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
