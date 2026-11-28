@@ -17,18 +17,18 @@ function termTheme() {
   return {
     background: cssVar("--surface", "#ffffff"),
     foreground: cssVar("--ink", "#231f20"),
-    cursor: cssVar("--accent", "#a8500a"),
+    cursor: cssVar("--accent", "#0a4ca8"),
     cursorAccent: cssVar("--surface", "#ffffff"),
-    selectionBackground: dark ? "#ffa13d55" : "#a8500a40",
-    black: dark ? "#2c241d" : "#231f20",
+    selectionBackground: dark ? "#3d8eff55" : "#0a4ca840",
+    black: dark ? "#1d232c" : "#231f20",
     red: cssVar("--red", "#c42b1c"),
     green: cssVar("--green", "#2f7a3c"),
     yellow: cssVar("--yellow", "#8a5a00"),
     blue: cssVar("--teal", "#0f7480"),
     magenta: cssVar("--purple", "#8a49a8"),
     cyan: cssVar("--teal", "#0f7480"),
-    white: dark ? "#e3d5c8" : "#6b5f56",
-    brightBlack: cssVar("--ink-faint", "#6b5f56"),
+    white: dark ? "#c8d3e3" : "#565f6b",
+    brightBlack: cssVar("--ink-faint", "#565f6b"),
   };
 }
 

@@ -1,6 +1,6 @@
 # C-Buture
 
-IDE de **C para iniciantes** — o espírito do Code::Blocks, só que moderna: compilador embutido, erros traduzidos para português, depurador visual e um visual limpo em creme e laranja, **modo claro e escuro**, sem animações. Windows e Linux.
+IDE de **C para iniciantes** — o espírito do Code::Blocks, só que moderna: compilador embutido, erros traduzidos para português, depurador visual e um visual limpo em azul e branco, **modo claro e escuro**, sem animações. Windows e Linux.
 
 Stack: **Tauri 2 (Rust) + React + TypeScript**, CodeMirror 6, xterm.js + PTY real (`portable-pty`), GDB/MI.
 
