@@ -160,7 +160,8 @@ describe("segurança dos exercícios", () => {
     const leaky = ok.replace("free(v);", "");
     const twice = ok.replace("free(v);", "free(v);free(v);");
     const out = (code: string, tag: string) => run(compile(leaks, code, tag, false), "3\n1 2 3\n", 4000) ?? "";
-    expect(out(ok, "leak-ok")).toBe("6\n");
+    // no Windows a saída em modo texto vem com \r\n
+    expect(out(ok, "leak-ok").replace(/\r\n/g, "\n")).toBe("6\n");
     expect(out(leaky, "leak-bad")).toContain("VAZAMENTO");
     expect(out(twice, "leak-twice")).toContain("ERRO");
   });
