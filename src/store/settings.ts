@@ -8,6 +8,13 @@ export interface Settings {
   lang: Lang;
   mode: Mode;
   sound: boolean;
+  /** volume dos efeitos, de 0 a 100 */
+  volume: number;
+  /** sons suaves de interface: trocar de aba, clicar, abrir menus */
+  uiSounds: boolean;
+  /** sons de teclado ao digitar */
+  keySounds: boolean;
+  keyStyle: KeyStyle;
   fontSize: number;
   std: string;
   autosave: boolean;
@@ -31,6 +38,7 @@ export interface Settings {
 }
 
 export type KeyScheme = "buture" | "xcode";
+export type KeyStyle = "soft" | "clicky" | "wood";
 
 const KEY = "buture.settings.v2";
 
@@ -49,7 +57,7 @@ function defaults(): Settings {
     /* sem matchMedia */
   }
   return {
-    lang, mode: "light", sound: false, fontSize: 14, std: "", autosave: true, sidebar: true, formatStyle: "buture", formatOnSave: false,
+    lang, mode: "light", sound: false, volume: 60, uiSounds: true, keySounds: false, keyStyle: "soft", fontSize: 14, std: "", autosave: true, sidebar: true, formatStyle: "buture", formatOnSave: false,
     reduceTransparency: reduce, sidebarW: 264, bottomH: 300, inspectorW: 260, inspector: false, bottomOpen: true,
     keyScheme: "buture", minimap: true, showWelcome: true, onboarded: false,
   };

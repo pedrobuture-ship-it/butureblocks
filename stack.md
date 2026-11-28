@@ -1,0 +1,140 @@
+# Stack do C-Buture: onde tudo mora e como atualizar
+
+Documento de referência para retomar o trabalho em outra conversa. Resume o que existe, onde está hospedado e os comandos de cada tarefa. Atualize este arquivo quando algo mudar.
+
+## Visão geral
+
+| Peça | Onde | Observação |
+|---|---|---|
+| App (código) | https://github.com/pedrobuture-ship-it/c-buture (**público**) | pasta local `~/Projects/ccompiler` |
+| Site (código) | https://github.com/pedrobuture-ship-it/ccompilersite (**privado**) | pasta local `~/Projects/ccompilersite` |
+| Site (no ar) | https://cbuture.bmfactorycode.com.br e https://ccompilersite.bm-video-storage.workers.dev | Cloudflare (Workers com arquivos estáticos) |
+| Instaladores | Releases do repositório do app | gerados pelo GitHub Actions ao empurrar uma tag `vX.Y.Z` |
+| Atualização automática do app | `releases/latest/download/latest.json` do repositório do app | lido pelo atualizador do Tauri |
+
+Conta GitHub: `pedrobuture-ship-it` (logada no `gh`). Contato do autor no app e no site: GitHub `pedrobuture-ship-it`, e-mail `pedrobuture@gmail.com`.
+
+## 1. O app (repositório `c-buture`)
+
+Tauri 2 (Rust) + React 19 + TypeScript + CodeMirror 6. IDE de C e de Assembly x86-64 (sintaxe Intel) para iniciantes, para Windows e Linux. Visual inspirado no Xcode, em azul, com modo claro e escuro.
+
+Mapa rápido:
+- `src/` interface (React): `hud/` barra, painéis, diálogos; `editor/` editor e abas; `panels/` painel de baixo; `store/` estado (zustand); `learn/` trilhas de estudo (C e `learn/asm/`); `asm/` e `errors/` suporte ao Assembly; `debug/` depurador (GDB/MI); `lib/` utilitários (sons, atalhos, i18n…).
+- `src-tauri/src/` Rust: `compile.rs`, `asm.rs`, `debugger.rs`, `runner.rs` (terminal/PTY), `sfx.rs` (sons no Linux), `toolchain.rs` (GCC no Windows).
+- `src-tauri/runtime/` biblioteca Buture em Assembly (`rt_linux.s`, `rt_win.s`).
+- `sitecbuture/` cópia do site mais os scripts do trailer (veja a seção 3).
+- `plano.md`, `planosite.md` e este `stack.md` são documentação. `designnovo.md` e `plano.md` ficam **fora do git** (`.git/info/exclude`).
+
+### Ambiente de desenvolvimento (Linux/Arch com Omarchy)
+```bash
+cd ~/Projects/ccompiler
+eval "$(mise env)"            # Node e Rust vêm do mise
+npm run check                 # tsc + eslint + vitest
+(cd src-tauri && cargo test)
+npx tauri dev                 # app com hot reload
+```
+O Hyprland desta máquina usa a configuração em Lua (`hyprctl eval`/`dispatch` recebem código Lua).
+
+### Teste do app real (roteiro de autoteste)
+```bash
+VITE_SELFTEST=1 npx tauri build --debug --no-bundle     # build com o roteiro
+# executar: BUTURE_SELFTEST=<pasta vazia> WEBKIT_DISABLE_DMABUF_RENDERER=1 ./src-tauri/target/debug/c-buture
+# a cada cena ele cria scene-<n> e espera ack-<n>; o resultado fica em <pasta>/result.txt ("TUDO OK")
+```
+- O autoteste usa o mesmo armazenamento local do app instalado: **feche o app instalado antes** (`pkill -x c-buture`) e abra de novo depois.
+- A checagem de velocidade de digitação oscila com a janela em primeiro ou segundo plano (de 5 a 30 ms); rode de novo antes de concluir que piorou.
+
+### Instalar a versão local neste computador
+```bash
+npx tauri build --no-bundle
+install -Dm755 src-tauri/target/release/c-buture ~/.local/bin/c-buture
+# atalho: ~/.local/share/applications/c-buture.desktop (usa WEBKIT_DISABLE_DMABUF_RENDERER=1)
+```
+
+### Regras do git neste projeto
+- **Nada que cite o Claude** em commits ou no repositório, e **sem `Co-Authored-By`**. A identidade é a do usuário: `Pedro Buture <264222788+pedrobuture-ship-it@users.noreply.github.com>` (configurada em cada repositório).
+- O `~` (HOME) é um repositório git: **nunca** commite fora das pastas dos projetos.
+- Push com o helper do `gh`:
+  ```bash
+  git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push
+  ```
+- Fora do git por `.git/info/exclude`: `designnovo.md`, `plano.md`, `fotopedro.jpg`.
+
+### Integração contínua
+`.github/workflows/ci.yml` roda a cada push em `main`: `npm run check` e `cargo test`, em Ubuntu e Windows. **Confira o resultado** (`gh run list`): um erro de Windows já passou despercebido uma vez.
+
+## 2. Publicar uma versão (instaladores)
+
+1. Subir a versão nos quatro lugares: `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` (e `Cargo.lock`, com `cargo update -p c-buture --offline`) e o título em `src/hud/Dialogs.tsx` (Sobre).
+2. Rodar os testes, commitar e dar push em `main`.
+3. Criar a tag e empurrar: `git tag -a vX.Y.Z -m "C-Buture X.Y.Z" && git push origin vX.Y.Z`.
+4. O workflow `release.yml` gera, em Linux e Windows: `.exe` (NSIS), `.msi`, `.AppImage`, `.deb`, `.rpm`, os arquivos `.sig` e o `latest.json`. Leva uns 7 minutos. Acompanhe com `gh run list --workflow Release`.
+
+Assinatura do atualizador:
+- Chave privada em `~/.tauri/c-buture.key` (**sem senha**; nunca coloque em commit). Está cadastrada como secret `TAURI_SIGNING_PRIVATE_KEY` no GitHub. A chave pública está em `src-tauri/tauri.conf.json` (`plugins.updater.pubkey`).
+- Se a chave for trocada, os apps já instalados deixam de aceitar atualizações.
+
+Os instaladores do Windows **não são assinados** (aparece o aviso do SmartScreen; o site explica). Versões publicadas: 0.1.0 e 0.1.1. A **0.1.2** (som no Linux, sons de interface e de digitação) está no código, mas **ainda não foi publicada**.
+
+## 3. O site
+
+### Onde está hospedado
+- **Cloudflare, "Workers & Pages"**, projeto `ccompilersite` (um Worker com arquivos estáticos, **não** o Pages clássico). A conta é a do `pedrobuture@gmail.com`.
+- Endereço do Cloudflare: https://ccompilersite.bm-video-storage.workers.dev
+- Domínio próprio: **cbuture.bmfactorycode.com.br** (o domínio `bmfactorycode.com.br` usa o DNS do Cloudflare e está na mesma conta). Se o domínio não abrir logo depois de uma mudança, pode ser cache de "não existe" no DNS do roteador; teste com o DNS 1.1.1.1.
+- O projeto está **ligado ao repositório `ccompilersite`**: cada push em `main` faz o Cloudflare publicar sozinho. O projeto antigo `c-buture.pages.dev` foi apagado.
+
+### O que são os dois repositórios do site e do app
+
+**1. `c-buture` (público)**: o app. Contém também a pasta `sitecbuture/`, que guarda:
+- uma cópia do site (`index.html`, `styles.css`, `app.js`, `assets/`);
+- os scripts do trailer em `sitecbuture/trailer/` (`capture.sh`, `build_trailer.py`, `synth_music.py`), que dependem do app e por isso **não** vão para o repositório do site.
+
+**2. `ccompilersite` (privado)**: só o site, o que vai para o ar.
+```
+ccompilersite/
+  public/            o que o Cloudflare serve (index.html, styles.css, app.js, _headers, assets/)
+  wrangler.jsonc     diz ao Cloudflare para servir só a pasta public/
+  deploy.sh          publica à mão (npx wrangler deploy)
+  README.md  LICENSE
+```
+**Cuidado:** nunca aponte o diretório de arquivos para a raiz do repositório: a pasta `.git` seria publicada junto (já aconteceu uma vez e foi corrigido).
+
+### Como atualizar o site
+1. Edite os arquivos em `~/Projects/ccompilersite/public/` (`index.html`, `styles.css`, `app.js`, imagens em `assets/`).
+2. Teste localmente: `python3 -m http.server -d ~/Projects/ccompilersite/public 8080`.
+3. Commit e push em `ccompilersite` (identidade e regras acima). O Cloudflare publica sozinho em cerca de um minuto.
+   - Pressa ou o build do Cloudflare falhou? Publique à mão: `cd ~/Projects/ccompilersite && ./deploy.sh` (precisa de `npx wrangler login` uma vez).
+4. **Mantenha as duas cópias iguais:** copie a mudança para o app e dê commit lá também:
+   ```bash
+   rsync -a --exclude _headers ~/Projects/ccompilersite/public/ ~/Projects/ccompiler/sitecbuture/ --exclude trailer
+   # depois: git add/commit/push em ~/Projects/ccompiler
+   ```
+   (e, se a mudança nasceu em `sitecbuture/`, faça o caminho inverso com `rsync` para `ccompilersite/public/`).
+
+**Os downloads não precisam de novo deploy.** O `app.js` do site consulta `api.github.com/repos/pedrobuture-ship-it/c-buture/releases/latest` e monta os botões pelos nomes dos arquivos (`.exe`, `.msi`, `.AppImage`, `.deb`, `.rpm`). Basta publicar uma release nova. Sem versão ou sem resposta da API, os botões levam à página de versões.
+
+### Trailer (vídeo do site)
+Feito só com capturas do app real, ffmpeg e uma música sintetizada por script. Para refazer, a partir do repositório do app (passo a passo em `sitecbuture/README.md`):
+```bash
+VITE_SELFTEST=1 npx tauri build --debug --no-bundle
+sitecbuture/trailer/capture.sh            # grava as cenas num monitor virtual do Hyprland (cursor some durante a gravação)
+python3 sitecbuture/trailer/build_trailer.py   # gera mp4, webm, vtt e capa em sitecbuture/trailer/out/
+```
+Depois copie `trailer.mp4`, `trailer.webm`, `trailer.vtt` e `poster.jpg` (como `trailer-poster.jpg`) para `assets/` nos **dois** repositórios. O roteiro das cenas está em `src/trailer.ts`. Nunca faça o vídeo ter zoom nas imagens paradas (treme). A saída fica em `sitecbuture/trailer/out/`, ignorada pelo git.
+
+## 4. Licenças
+- **Código:** PolyForm Noncommercial 1.0.0 (`LICENSE`), com o crédito obrigatório em `NOTICE`. Termo correto: "código aberto para estudo e uso não comercial", **não** "open source" (a OSI proíbe restringir uso comercial).
+- **Textos, imagens, foto e trailer do site:** CC BY-NC 4.0.
+- **Terceiros:** `THIRD-PARTY.md` (fontes Inter e JetBrains Mono são OFL; o GCC do Windows é baixado pelo app e não vai no instalador).
+
+## 5. Outras contas e ferramentas
+- **Cloudflare:** `npx wrangler` está logado por OAuth nesta máquina (`npx wrangler whoami`). Projetos de Pages clássico exigem `--force` na criação; o Worker do site já existe.
+- **GitHub:** `gh` logado como `pedrobuture-ship-it`; secret `TAURI_SIGNING_PRIVATE_KEY` cadastrado no repositório do app.
+
+## 6. Pendências e ideias em aberto
+- Publicar a **v0.1.2** (som no Linux, sons de interface e de digitação).
+- Testar de verdade no Windows: o conserto do depurador (a 0.1.1 deixou de passar o programa por um shell) e a atualização automática 0.1.0 para 0.1.1.
+- Sons de teclado gravados: nenhuma licença foi confirmada (as páginas do OpenGameArt bloquearam a leitura). Hoje os sons de digitação são gerados por código; veja o histórico da conversa para os candidatos.
+- O texto do site não menciona ainda o depurador do Windows nem a versão; só mexer se quiser.
+- Instalador do Windows sem assinatura de código (SmartScreen).

@@ -113,11 +113,13 @@ export function newTab(doc?: string, name?: string, learnId?: string, mode?: Cod
     mode: m,
   };
   s.set({ tabs: [...s.tabs, tab], activeId: tab.id, readId: null, learnRun: null, mode: m });
+  sound.newTab();
   return tab;
 }
 
 export function activateTab(id: string): void {
   const tab = app().tabs.find((t) => t.id === id);
+  if (id !== app().activeId) sound.tab();
   app().set({ activeId: id, readId: null, ...(tab ? { mode: tab.mode } : {}) });
 }
 
@@ -179,6 +181,7 @@ export function setMode(m: CodeMode): boolean {
   });
   applyModeAttr(m);
   scheduleLiveCheck();
+  sound.mode();
   return true;
 }
 
@@ -257,6 +260,7 @@ export async function saveTab(id: string, forceAs = false): Promise<boolean> {
   try {
     await api.writeText(path, tab.doc);
     app().updateTab(id, { path, name: basename(path), saved: tab.doc });
+    sound.save();
     rememberRecent(path);
     void refreshProject();
     return true;
@@ -287,6 +291,7 @@ export async function closeTab(id: string): Promise<void> {
   const { [id]: _drop, ...bps } = s.breakpoints;
   void _drop;
   s.set({ tabs, activeId: next, breakpoints: bps });
+  sound.closeTab();
 }
 
 export function setDoc(id: string, doc: string): void {

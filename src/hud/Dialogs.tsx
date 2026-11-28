@@ -12,6 +12,8 @@ import { newTab, openFileDialog, openFolderDialog, openPath, openProject, refres
 import { useApp } from "@/store/app";
 import type { StyleId } from "@/format/style";
 import { useSettings, type Mode } from "@/store/settings";
+import { sound } from "@/lib/sound";
+import type { KeyStyle } from "@/store/settings";
 import { useState } from "react";
 
 function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
@@ -81,8 +83,68 @@ export function Settings() {
               {t("set.welcome")}
             </label>
             <label className="check">
-              <input type="checkbox" checked={s.sound} onChange={(e) => s.set({ sound: e.target.checked })} />
+              <input
+                type="checkbox"
+                checked={s.sound}
+                onChange={(e) => {
+                  s.set({ sound: e.target.checked });
+                  if (e.target.checked) sound.preview();
+                }}
+              />
               {t("set.sound")}
+            </label>
+            <label className={`check ${s.sound ? "" : "dim"}`}>
+              <input type="checkbox" checked={s.uiSounds} disabled={!s.sound} onChange={(e) => s.set({ uiSounds: e.target.checked })} />
+              {t("set.uiSounds")}
+            </label>
+            <label className={`check ${s.sound ? "" : "dim"}`}>
+              <input type="checkbox" checked={s.keySounds} disabled={!s.sound} onChange={(e) => {
+                s.set({ keySounds: e.target.checked });
+                if (e.target.checked) sound.keyPreview();
+              }} />
+              {t("set.keySounds")}
+            </label>
+            <label className={s.sound && s.keySounds ? "" : "dim"}>
+              {t("set.keyStyle")}
+              <span className="volrow">
+                <select
+                  value={s.keyStyle}
+                  disabled={!s.sound || !s.keySounds}
+                  onChange={(e) => {
+                    s.set({ keyStyle: e.target.value as KeyStyle });
+                    sound.keyPreview(e.target.value as KeyStyle);
+                  }}
+                >
+                  {(["soft", "clicky", "wood"] as KeyStyle[]).map((k) => (
+                    <option key={k} value={k}>
+                      {t(`set.keyStyle.${k}` as const)}
+                    </option>
+                  ))}
+                </select>
+                <button type="button" className="btn small" disabled={!s.sound || !s.keySounds} onClick={() => sound.keyPreview()}>
+                  {t("onb.soundTry")}
+                </button>
+              </span>
+            </label>
+            <label className={s.sound ? "" : "dim"}>
+              {t("set.volume")}: {s.volume}%
+              <span className="volrow">
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={s.volume}
+                  disabled={!s.sound}
+                  aria-label={t("set.volume")}
+                  onChange={(e) => s.set({ volume: Number(e.target.value) })}
+                  onPointerUp={() => sound.preview()}
+                  onKeyUp={() => sound.preview()}
+                />
+                <button type="button" className="btn small" disabled={!s.sound} onClick={() => sound.preview()}>
+                  {t("onb.soundTry")}
+                </button>
+              </span>
             </label>
           </>
         )}
@@ -163,7 +225,7 @@ export function About() {
   const t = useT();
   const tc = useApp((s) => s.toolchain);
   return (
-    <Modal title="C-Buture 0.1.1" onClose={() => useApp.getState().set({ aboutOpen: false })} wide>
+    <Modal title="C-Buture 0.1.2" onClose={() => useApp.getState().set({ aboutOpen: false })} wide>
       <p>{t("about.text")}</p>
       <p className="dim">{tc ? tc.version : t("tc.missing")}</p>
       <p className="dim" style={{ fontSize: 12 }}>{t("about.license")}</p>

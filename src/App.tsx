@@ -8,6 +8,7 @@ import { Inspector } from "@/hud/Inspector";
 import { QuickOpen } from "@/hud/QuickOpen";
 import { JumpBar } from "@/editor/JumpBar";
 import { actionFor } from "@/lib/keys";
+import { startUiSounds } from "@/lib/uisound";
 import { MenuBar } from "@/hud/MenuBar";
 import { LearnPane } from "@/learn/LearnPane";
 import { getItem } from "@/learn/tracks";
@@ -94,6 +95,8 @@ export default function App() {
   const reading = !!learnItem && (learnItem.kind === "lesson" || learnItem.kind === "quiz");
 
   useGlobalKeys();
+  // sons suaves de clique e de abrir/fechar painéis (os de abas e de salvar vêm das ações)
+  useEffect(() => startUiSounds(), []);
   // executar, depurar, falhar ou pedir outra aba do painel de baixo abre a área de depuração
   useEffect(() => {
     if ((running || dbgStatus !== "off" || buildStatus === "fail") && !useSettings.getState().bottomOpen) useSettings.getState().set({ bottomOpen: true });

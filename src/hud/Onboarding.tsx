@@ -117,6 +117,20 @@ export function Onboarding() {
                   <b>{t("onb.sound")}</b>
                   <small>{t("onb.soundSub")}</small>
                 </span>
+                <input
+                  className="volslider"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={st.volume}
+                  disabled={!st.sound}
+                  aria-label={t("set.volume")}
+                  title={`${t("set.volume")}: ${st.volume}%`}
+                  onChange={(e) => st.set({ volume: Number(e.target.value) })}
+                  onPointerUp={() => sound.preview()}
+                  onKeyUp={() => sound.preview()}
+                />
                 <button className="btn small" onClick={() => sound.preview()}>
                   {t("onb.soundTry")}
                 </button>

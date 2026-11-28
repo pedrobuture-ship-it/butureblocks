@@ -11,6 +11,8 @@ sitecbuture/
 └── LICENSE        CC BY-NC 4.0 para textos, imagens e vídeo
 ```
 
+> Onde o site está hospedado, quais são os dois repositórios e como atualizar cada um: veja o `stack.md` na raiz do repositório.
+
 ## Ver localmente
 ```bash
 python3 -m http.server -d sitecbuture 8080   # abra http://localhost:8080

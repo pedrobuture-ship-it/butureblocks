@@ -7,6 +7,7 @@ import { termCtl } from "@/terminal/controller";
 import { useApp, type DebugFrame, type DebugVar } from "@/store/app";
 import { useSettings } from "@/store/settings";
 import type { CodeMode } from "@/lib/modes";
+import { sound } from "@/lib/sound";
 import { asList, asObject, asString, parseMi, type MiRecord } from "./mi";
 import { EMPTY_ASM_DEBUG } from "@/store/app";
 import { big, crashHint, parseDisassembly, parseMemoryBytes, parseRegisterNames, parseRegisterValues, stackSlots } from "./regs";
@@ -270,6 +271,7 @@ export function toggleBreakpoint(tabId: string, path: string | null, line: numbe
   const has = cur.includes(line);
   const next = has ? cur.filter((l) => l !== line) : [...cur, line].sort((a, b) => a - b);
   s.set({ breakpoints: { ...s.breakpoints, [tabId]: next } });
+  sound.pop();
   if (s.debug.status !== "paused") return;
   const key = `${tabId}:${line}`;
   if (has) {
@@ -280,8 +282,8 @@ export function toggleBreakpoint(tabId: string, path: string | null, line: numbe
 }
 
 export const dbgContinue = (): Promise<MiRecord> => mi("-exec-continue");
-export const dbgNext = (): Promise<MiRecord> => mi(mode === "asm" ? "-exec-next-instruction" : "-exec-next");
-export const dbgStep = (): Promise<MiRecord> => mi(mode === "asm" ? "-exec-step-instruction" : "-exec-step");
+export const dbgNext = (): Promise<MiRecord> => (sound.step(), mi(mode === "asm" ? "-exec-next-instruction" : "-exec-next"));
+export const dbgStep = (): Promise<MiRecord> => (sound.step(), mi(mode === "asm" ? "-exec-step-instruction" : "-exec-step"));
 export async function dbgFinish(): Promise<MiRecord> {
   const d = app().debug;
   // dentro de uma rotina sem linha de código (biblioteca): volta pelo endereço de retorno que a `call` empilhou

@@ -798,6 +798,138 @@ export async function runSelftest(dir: string): Promise<void> {
     for (const t of app().tabs.filter((x) => x.name.startsWith("aba-longa-"))) app().set({ tabs: app().tabs.filter((y) => y.id !== t.id) });
     app().set({ activeId: app().tabs.find((x) => x.mode === app().mode)?.id ?? app().activeId });
 
+    // som: no Linux o WebView não tem áudio; o app gera o WAV e toca por um reprodutor do sistema
+    const { synth, toWav, SOUNDS } = await import("@/lib/sound");
+    const wavB = toWav(synth(SOUNDS.granted, 60));
+    let bin = "";
+    for (const c of wavB) bin += String.fromCharCode(c);
+    const player = await invoke<string>("play_wav", { wavB64: btoa(bin) }).catch((e) => `ERRO ${String(e)}`);
+    check("som: o app toca por um reprodutor do sistema", /^(pw-play|paplay|aplay)$/.test(player), player);
+    setS({ sound: true, volume: 60 });
+    app().set({ settingsOpen: true });
+    await sleep(250);
+    const vol = document.querySelector('.volrow input[type="range"]') as HTMLInputElement | null;
+    check("configurações têm o controle de volume", !!vol && vol.min === "0" && vol.max === "100" && vol.value === "60");
+    if (vol) {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(vol, "25");
+      vol.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    await sleep(200);
+    check("mexer no controle muda o volume salvo", useSettings.getState().volume === 25);
+    app().set({ settingsOpen: false });
+    setS({ sound: false, volume: 60 });
+
+    // sons de interface (modo seco: não toca, só anota)
+    const { dry } = await import("@/lib/sound");
+    dry.on = true;
+    dry.log.length = 0;
+    setS({ sound: true, uiSounds: true, volume: 50 });
+    const gap = () => sleep(110);
+    const ta = newTab("int a;\n", "som-a.c", undefined, "c");
+    await gap();
+    const tb = newTab("int b;\n", "som-b.c", undefined, "c");
+    await gap();
+    (document.querySelector(".tabbar .tab:not(.on)") as HTMLElement).click();
+    await gap();
+    (document.querySelector(".menu > button") as HTMLButtonElement).click();
+    await gap();
+    (document.querySelector(".menu > button") as HTMLButtonElement).click();
+    await gap();
+    (document.querySelector(".navstrip button:not(.on)") as HTMLButtonElement).click();
+    await gap();
+    toggleBreakpoint(ta.id, null, 1);
+    await gap();
+    toggleBreakpoint(ta.id, null, 1);
+    await gap();
+    void closeTab(tb.id);
+    await sleep(300);
+    (document.querySelector(".confirm-dlg .btn.danger") as HTMLButtonElement | null)?.click();
+    await sleep(300);
+    const got = [...dry.log];
+    check("som: nova aba, troca de aba, menu, navegador, breakpoint e fechar", got.includes("newtab") && got.some((x) => x.startsWith("tab")) && got.includes("open") && got.includes("select") && got.includes("pop") && got.includes("closetab"), got.join(","));
+    setS({ uiSounds: false });
+    dry.log.length = 0;
+    (document.querySelector(".tabbar .tab:not(.on)") as HTMLElement | null)?.click();
+    await gap();
+    check("som: com os sons de interface desligados não toca nada", dry.log.length === 0, dry.log.join(","));
+    setS({ uiSounds: true, sound: false });
+    dry.log.length = 0;
+    (document.querySelector(".navstrip button:not(.on)") as HTMLButtonElement).click();
+    await gap();
+    check("som: com os efeitos desligados não toca nada", dry.log.length === 0);
+    dry.on = false;
+    setS({ sound: false, volume: 60, uiSounds: true });
+    for (const t of app().tabs.filter((x) => x.name.startsWith("som-"))) app().set({ tabs: app().tabs.filter((y) => y.id !== t.id) });
+    app().set({ activeId: app().tabs.find((x) => x.mode === app().mode)?.id ?? app().activeId, sideTab: "files" });
+
+    // mixer nativo (Linux): registra um som e toca pelo reprodutor sempre aberto, com mistura
+    {
+      const { synth: sy, SOUNDS: SN } = await import("@/lib/sound");
+      const pcm = sy(SN.save, 100);
+      const by = new Uint8Array(pcm.length * 2);
+      const dv = new DataView(by.buffer);
+      pcm.forEach((x, i) => dv.setInt16(i * 2, Math.round(x * 32767), true));
+      let bs = "";
+      for (const c of by) bs += String.fromCharCode(c);
+      await invoke("sfx_register", { id: "selftest-save", pcmB64: btoa(bs) });
+      const t0 = performance.now();
+      const names = await Promise.all([invoke<string>("sfx_play", { id: "selftest-save", gain: 0.05 }), invoke<string>("sfx_play", { id: "selftest-save", gain: 0.05 })]);
+      check("som: mixer nativo toca dois sons ao mesmo tempo", names.every((n) => /^(pw-cat|paplay|aplay)$/.test(n)), `${names.join(",")} em ${(performance.now() - t0).toFixed(0)} ms`);
+      const bad = await invoke<string>("sfx_play", { id: "nao-existe", gain: 1 }).then(() => "tocou", (e) => String(e));
+      check("som: pedir um som não registrado dá erro claro", bad.includes("não registrado"), bad);
+    }
+
+    // digitação: sons de teclado só no editor, só com a opção ligada
+    {
+      const { dry: d2 } = await import("@/lib/sound");
+      d2.on = true;
+      d2.log.length = 0;
+      setS({ sound: true, keySounds: true, keyStyle: "soft", volume: 50 });
+      app().set({ sideTab: "files" });
+      const cm = document.querySelector(".cm-content") as HTMLElement;
+      const fire = (key: string, o: KeyboardEventInit = {}) => cm.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...o }));
+      fire("a");
+      await sleep(40);
+      fire(" ");
+      await sleep(40);
+      fire("Enter");
+      await sleep(40);
+      fire("Backspace");
+      await sleep(40);
+      fire("s", { ctrlKey: true });
+      await sleep(40);
+      fire("ArrowDown");
+      await sleep(40);
+      const klog = [...d2.log];
+      check(
+        "digitar: letra, espaço, Enter e apagar fazem som; atalho e seta não",
+        klog.length === 4 && klog[0]?.startsWith("key:soft:key:") === true && klog[1] === "key:soft:space:0" && klog[2] === "key:soft:enter:0" && klog[3] === "key:soft:back:0",
+        klog.join(","),
+      );
+      setS({ keyStyle: "wood" });
+      d2.log.length = 0;
+      await sleep(40);
+      fire("b");
+      await sleep(40);
+      check("digitar: o estilo escolhido vale", d2.log[0]?.startsWith("key:wood:key:") === true, d2.log.join(","));
+      d2.log.length = 0;
+      (document.querySelector(".tabbar") as HTMLElement).dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }));
+      await sleep(40);
+      check("digitar: fora do editor não faz som", d2.log.length === 0);
+      setS({ keySounds: false });
+      d2.log.length = 0;
+      await sleep(40);
+      fire("c");
+      await sleep(40);
+      check("digitar: com a opção desligada não faz som", d2.log.length === 0);
+      app().set({ settingsOpen: true });
+      await sleep(250);
+      check("configurações têm o sons ao digitar e o estilo", document.querySelectorAll('.modal select').length >= 2 && !!document.querySelector('.modal input[type="checkbox"]'));
+      app().set({ settingsOpen: false });
+      d2.on = false;
+      setS({ sound: false, keySounds: false, keyStyle: "soft", volume: 60 });
+    }
+
     // 11) primeiros passos, contatos no Sobre e confirmação dentro do app
     setS({ onboarded: false, mode: "light", sound: false });
     applyTheme();

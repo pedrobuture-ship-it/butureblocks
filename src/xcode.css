@@ -395,3 +395,8 @@ input[type="checkbox"]:checked::after { left: 18px; }
 :root[data-theme="dark"] .btn.primary { background: var(--brand-fill); border-color: transparent; }
 :root[data-theme="dark"] .btn.primary:hover:not(:disabled) { background: var(--brand-fill-hover); }
 :root[data-theme="dark"] .btn.danger { background: transparent; border-color: color-mix(in srgb, var(--red) 55%, transparent); }
+
+/* volume dos efeitos */
+.volrow { display: flex; align-items: center; gap: 12px; }
+.volrow input[type="range"] { flex: 1; }
+.volslider { width: 110px; accent-color: var(--brand-fill); }

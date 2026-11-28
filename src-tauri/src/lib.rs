@@ -5,6 +5,7 @@ mod exec;
 mod files;
 mod runner;
 mod selftest;
+mod sfx;
 mod toolchain;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -18,6 +19,7 @@ pub fn run() {
         .manage(runner::Sessions::default())
         .manage(toolchain::ToolchainCache::default())
         .manage(debugger::Gdb::default())
+        .manage(sfx::Sfx::default())
         .invoke_handler(tauri::generate_handler![
             toolchain::toolchain_detect,
             toolchain::toolchain_hint,
@@ -27,6 +29,9 @@ pub fn run() {
             asm::compile_asm,
             asm::check_asm,
             asm::emit_asm,
+            sfx::play_wav,
+            sfx::sfx_register,
+            sfx::sfx_play,
             runner::run_program,
             runner::pty_open_bare,
             runner::pty_write,
