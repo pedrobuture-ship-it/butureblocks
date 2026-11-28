@@ -74,7 +74,7 @@ Assinatura do atualizador:
 - Chave privada em `~/.tauri/c-buture.key` (**sem senha**; nunca coloque em commit). Está cadastrada como secret `TAURI_SIGNING_PRIVATE_KEY` no GitHub. A chave pública está em `src-tauri/tauri.conf.json` (`plugins.updater.pubkey`).
 - Se a chave for trocada, os apps já instalados deixam de aceitar atualizações.
 
-Os instaladores do Windows **não são assinados** (aparece o aviso do SmartScreen; o site explica). Versões publicadas: 0.1.0 e 0.1.1. A **0.1.2** (som no Linux, sons de interface e de digitação) está no código, mas **ainda não foi publicada**.
+Os instaladores do Windows **não são assinados** (aparece o aviso do SmartScreen; o site explica). Versões publicadas: 0.1.0, 0.1.1 e **0.1.2** (som no Linux, sons de interface e de digitação).
 
 ## 3. O site
 
@@ -133,7 +133,6 @@ Depois copie `trailer.mp4`, `trailer.webm`, `trailer.vtt` e `poster.jpg` (como `
 - **GitHub:** `gh` logado como `pedrobuture-ship-it`; secret `TAURI_SIGNING_PRIVATE_KEY` cadastrado no repositório do app.
 
 ## 6. Pendências e ideias em aberto
-- Publicar a **v0.1.2** (som no Linux, sons de interface e de digitação).
 - Testar de verdade no Windows: o conserto do depurador (a 0.1.1 deixou de passar o programa por um shell) e a atualização automática 0.1.0 para 0.1.1.
 - Sons de teclado gravados: nenhuma licença foi confirmada (as páginas do OpenGameArt bloquearam a leitura). Hoje os sons de digitação são gerados por código; veja o histórico da conversa para os candidatos.
 - O texto do site não menciona ainda o depurador do Windows nem a versão; só mexer se quiser.
