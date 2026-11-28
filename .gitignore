@@ -3,3 +3,7 @@ dist
 src-tauri/target
 src-tauri/gen
 *.log
+
+# saídas do trailer do site (capturas cruas e arquivos intermediários)
+sitecbuture/trailer/out/
+__pycache__/

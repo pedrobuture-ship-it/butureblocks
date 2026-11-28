@@ -5,6 +5,7 @@ description = "C-Buture — IDE de C para iniciantes"
 authors = ["Pedro Buture"]
 edition = "2021"
 publish = false
+license = "PolyForm-Noncommercial-1.0.0"
 
 [lib]
 name = "c_buture_lib"

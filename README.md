@@ -54,7 +54,7 @@ Linux precisa de `webkit2gtk-4.1`, `gtk3`, `librsvg`, `patchelf`.
 4. O app procura atualização 6 s após abrir (só em build de release) e mostra "Atualizar para vX" na barra de status.
 
 ## Site
-`site/index.html` é uma página estática (GitHub Pages: publique a pasta `site/`).
+O site fica em [`sitecbuture/`](sitecbuture/README.md): página estática com os downloads (sempre da última versão no GitHub), o trailer gravado do próprio app e a seção sobre o autor. Veja lá como publicar e como regenerar o trailer.
 
 ## Estrutura
 ```
@@ -62,3 +62,6 @@ src-tauri/src/  toolchain · compile · runner (PTY) · exec · debugger (GDB/MI
 src/            format (clang-format WASM + diff por linha) · editor · terminal · errors (parser + tradução) · debug (MI + mapa de memória)
                 learn · hud · panels · boot · store · lib
 ```
+
+## Licença
+**Código aberto para estudo e uso não comercial.** O C-Buture está sob a [PolyForm Noncommercial 1.0.0](LICENSE): você pode estudar, usar (em casa, na escola, na faculdade), modificar e compartilhar, mas **não pode vender nem usar comercialmente**, e qualquer cópia ou versão modificada precisa manter o aviso de autoria do arquivo [`NOTICE`](NOTICE) (crédito a Pedro Buture). Não é "open source" no sentido da OSI, justamente por proibir o uso comercial. Componentes de terceiros: [`THIRD-PARTY.md`](THIRD-PARTY.md). O site (`sitecbuture/`) tem textos, imagens e trailer sob CC BY-NC 4.0.

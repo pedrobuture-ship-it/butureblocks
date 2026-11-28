@@ -750,7 +750,12 @@ export async function initApp(): Promise<void> {
   if (!import.meta.env.VITE_SELFTEST && import.meta.env.PROD) setTimeout(() => void checkForUpdate(), 6000);
   if (import.meta.env.VITE_SELFTEST) {
     const dir = await invoke<string | null>("selftest_dir").catch(() => null);
-    if (dir) void import("@/selftest").then((m) => m.runSelftest(dir));
+    if (dir) {
+      // a mesma porta do autoteste também grava as cenas do trailer do site
+      const trailer = await invoke<boolean>("selftest_exists", { name: "trailer" }).catch(() => false);
+      if (trailer) void import("@/trailer").then((m) => m.runTrailer(dir));
+      else void import("@/selftest").then((m) => m.runSelftest(dir));
+    }
   }
 }
 

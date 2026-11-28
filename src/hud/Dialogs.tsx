@@ -166,6 +166,7 @@ export function About() {
     <Modal title="C-Buture 0.1.0" onClose={() => useApp.getState().set({ aboutOpen: false })} wide>
       <p>{t("about.text")}</p>
       <p className="dim">{tc ? tc.version : t("tc.missing")}</p>
+      <p className="dim" style={{ fontSize: 12 }}>{t("about.license")}</p>
       <h5 className="stitle" style={{ margin: "18px 0 10px" }}>{t("about.me")}</h5>
       <div className="meet about-me">
         <span className="photo"><img className="onb-photo" src={AUTHOR.photo} alt={AUTHOR.name} /></span>

@@ -4,11 +4,16 @@ import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
 
 export default tseslint.config(
-  { ignores: ["dist", "src-tauri/target", "src-tauri/gen", "node_modules"] },
+  { ignores: ["dist", "src-tauri/target", "src-tauri/gen", "node_modules", "sitecbuture/trailer/out"] },
   {
     // test tooling (headless browser driver + injected shim)
     files: ["scripts/**/*.{js,mjs}"],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+  {
+    // site estático (roda no navegador, sem build)
+    files: ["sitecbuture/**/*.js"],
+    languageOptions: { globals: globals.browser, sourceType: "script" },
   },
   js.configs.recommended,
   ...tseslint.configs.strict,
