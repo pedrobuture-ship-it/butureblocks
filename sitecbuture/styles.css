@@ -132,6 +132,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, "JetBrains Mono", monospace;
 .contact svg { flex: none; color: var(--ink); }
 .contact span { flex: 1; display: grid; font-weight: 600; }
 .contact small { font-weight: 400; color: var(--ink-2); font-size: 13px; }
+.contact b { font-weight: inherit; }
 .copy { font: inherit; font-size: 14px; color: var(--blue); background: #fff; border: 1px solid var(--line); border-radius: 980px; padding: 5px 14px; cursor: pointer; }
 .copy:hover { border-color: var(--blue); }
 

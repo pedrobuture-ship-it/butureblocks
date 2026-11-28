@@ -6,6 +6,9 @@ export const AUTHOR = {
   github: "pedrobuture-ship-it",
   githubUrl: "https://github.com/pedrobuture-ship-it",
   email: "pedrobuture@gmail.com",
+  /** portfólio do criador */
+  portfolio: "buture.bmfactorycode.com.br",
+  portfolioUrl: "https://buture.bmfactorycode.com.br",
   photo: "/pedro.jpg",
 };
 

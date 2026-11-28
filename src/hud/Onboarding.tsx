@@ -1,4 +1,4 @@
-import { Check, Copy, ExternalLink, Mail, Moon, Monitor, Sun, Volume2 } from "lucide-react";
+import { Check, Copy, ExternalLink, Globe, Mail, Moon, Monitor, Sun, Volume2 } from "lucide-react";
 import { useState } from "react";
 import { AUTHOR, copyText, openExternal } from "@/lib/about";
 import { useT } from "@/lib/i18n";
@@ -50,6 +50,7 @@ export function Contacts() {
   return (
     <div className="contacts">
       <ContactRow icon={Github} label={t("contact.github")} value={AUTHOR.github} url={AUTHOR.githubUrl} />
+      <ContactRow icon={Globe} label={t("contact.portfolio")} value={AUTHOR.portfolio} url={AUTHOR.portfolioUrl} />
       <ContactRow icon={Mail} label={t("contact.email")} value={AUTHOR.email} url={`mailto:${AUTHOR.email}`} />
     </div>
   );
