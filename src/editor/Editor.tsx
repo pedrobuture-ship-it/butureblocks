@@ -12,11 +12,13 @@ import {
 } from "@codemirror/language";
 import { lintGutter, setDiagnostics, type Diagnostic as CmDiag } from "@codemirror/lint";
 import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
-import { EditorState, RangeSet, StateEffect, StateField, type Extension } from "@codemirror/state";
+import { Compartment, EditorState, RangeSet, StateEffect, StateField, type Extension } from "@codemirror/state";
+import { showMinimap } from "@replit/codemirror-minimap";
 import {
   Decoration,
   EditorView,
   GutterMarker,
+  WidgetType,
   drawSelection,
   gutter,
   highlightActiveLine,
@@ -34,19 +36,24 @@ import { activeTab, useApp } from "@/store/app";
 import { belongsToTab, liveEligible, pathOfTab, scheduleAutosave, scheduleLiveCheck, setDoc } from "@/store/actions";
 import { useSettings } from "@/store/settings";
 import { cCompletions } from "./completions";
+import { asmCompletions, asmHover, asmLanguage, regMid, regNarrow, regWide } from "@/asm/language";
 import { setEditorView } from "./viewRef";
 import { dropPending, flushEditor, markDirty, setFlushHandler, setSynced, syncedDoc } from "@/lib/editorSync";
 
 const highlight = HighlightStyle.define([
-  { tag: [t.keyword, t.controlKeyword, t.modifier, t.operatorKeyword], color: "var(--syn-keyword)", fontWeight: "650" },
+  { tag: [t.keyword, t.controlKeyword, t.modifier, t.operatorKeyword], color: "var(--syn-keyword)", fontWeight: "700" },
   { tag: [t.typeName, t.standard(t.typeName)], color: "var(--syn-type)" },
   { tag: [t.string, t.special(t.string)], color: "var(--syn-string)" },
   { tag: [t.number, t.bool, t.null, t.character], color: "var(--syn-number)" },
-  { tag: [t.comment, t.lineComment, t.blockComment], color: "var(--ink-faint)", fontStyle: "italic" },
+  { tag: [t.comment, t.lineComment, t.blockComment], color: "var(--syn-comment)" },
   { tag: [t.processingInstruction, t.meta], color: "var(--syn-meta)" },
   { tag: [t.function(t.variableName), t.function(t.propertyName)], color: "var(--syn-func)" },
   { tag: [t.operator, t.punctuation], color: "var(--ink-dim)" },
   { tag: t.invalid, color: "var(--red)" },
+  { tag: regWide, color: "var(--syn-type)", fontWeight: "700" },
+  { tag: regMid, color: "color-mix(in srgb, var(--syn-type) 60%, var(--syn-string))" },
+  { tag: regNarrow, color: "color-mix(in srgb, var(--syn-type) 55%, var(--syn-func))" },
+  { tag: t.variableName, color: "var(--ink)" },
 ]);
 
 const theme = EditorView.theme(
@@ -85,9 +92,13 @@ const theme = EditorView.theme(
     ".cm-panels input, .cm-panels button": { borderRadius: "999px", border: "none", backgroundColor: "var(--fill)", color: "var(--ink)", backgroundImage: "none", padding: "2px 10px" },
     ".cm-searchMatch": { backgroundColor: "color-mix(in srgb, var(--yellow) 35%, transparent)" },
     ".cm-foldPlaceholder": { backgroundColor: "var(--fill)", border: "none", color: "var(--accent)" },
-    ".cm-bp-gutter": { width: "18px", cursor: "pointer" },
-    ".cm-bp": { color: "var(--red)", textAlign: "center", fontSize: "13px" },
-    ".cm-debug-line": { backgroundColor: "var(--peach)", boxShadow: "inset 3px 0 0 var(--brand-fill)" },
+    ".cm-bp-gutter": { width: "24px", cursor: "pointer" },
+    ".cm-bp": {
+      width: "20px", height: "12px", margin: "6px 0 0 2px", backgroundColor: "var(--accent)", fontSize: "0",
+      clipPath: "polygon(0 12%, 76% 12%, 100% 50%, 76% 88%, 0 88%)",
+    },
+    ".cm-debug-line": { backgroundColor: "color-mix(in srgb, var(--green) 24%, transparent)" },
+    ".cm-minimap-gutter": { backgroundColor: "transparent" },
   },
   { dark: false },
 );
@@ -118,6 +129,68 @@ const bpField = StateField.define<RangeSet<GutterMarker>>({
     return tr.docChanged ? v.map(tr.changes) : v;
   },
 });
+
+/* ── mensagem de erro no fim da linha (como o Xcode) ── */
+class InlineDiag extends WidgetType {
+  constructor(readonly text: string, readonly sev: string) {
+    super();
+  }
+  override eq(o: InlineDiag): boolean {
+    return o.text === this.text && o.sev === this.sev;
+  }
+  override toDOM(): HTMLElement {
+    const el = document.createElement("span");
+    el.className = `cm-inline-diag ${this.sev}`;
+    el.textContent = this.text;
+    return el;
+  }
+  override ignoreEvent(): boolean {
+    return true;
+  }
+}
+interface InlineItem {
+  line: number;
+  text: string;
+  sev: "error" | "warning";
+}
+/** Uma enxurrada de avisos no fim das linhas só atrapalha (e custa na digitação): mostra os primeiros. */
+const MAX_INLINE = 12;
+const setInline = StateEffect.define<InlineItem[]>();
+const inlineField = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(v, tr) {
+    for (const e of tr.effects) {
+      if (e.is(setInline)) {
+        const doc = tr.state.doc;
+        const seen = new Set<number>();
+        const ranges = e.value
+          .filter((i) => i.line >= 1 && i.line <= doc.lines && !seen.has(i.line) && seen.add(i.line))
+          .sort((a, b) => a.line - b.line)
+          .slice(0, MAX_INLINE)
+          .map((i) => Decoration.widget({ widget: new InlineDiag(i.text.length > 110 ? `${i.text.slice(0, 109)}…` : i.text, i.sev), side: 1 }).range(doc.line(i.line).to));
+        return Decoration.set(ranges, true);
+      }
+    }
+    return v.map(tr.changes);
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
+
+/* ── minimapa: liga e desliga em qualquer aba, sem recriar o estado ── */
+const MINIMAP_MAX_LINES = 400;
+const minimapC = new Compartment();
+/** Arquivos grandes ficam sem minimapa: ele redesenha a cada tecla e custava ~25 ms por tecla em 700 linhas. */
+const minimapExt = (on: boolean, lines: number): Extension =>
+  on && lines <= MINIMAP_MAX_LINES
+    ? showMinimap.compute(["doc"], () => ({ create: () => ({ dom: document.createElement("div") }), displayText: "blocks", showOverlay: "mouse-over" }))
+    : [];
+const minimapLast = new WeakMap<EditorView, boolean>();
+function syncMinimap(v: EditorView): void {
+  const want = useSettings.getState().minimap && v.state.doc.lines <= MINIMAP_MAX_LINES;
+  if (minimapLast.get(v) === want) return;
+  minimapLast.set(v, want);
+  v.dispatch({ effects: minimapC.reconfigure(minimapExt(useSettings.getState().minimap, v.state.doc.lines)) });
+}
 
 /* ── linha atual do depurador ── */
 const setDebugLine = StateEffect.define<number | null>();
@@ -176,6 +249,7 @@ function toCm(view: EditorView, ds: Diagnostic[]): CmDiag[] {
 }
 
 function stateFor(tabId: string, doc: string): EditorState {
+  const asm = useApp.getState().tabs.find((x) => x.id === tabId)?.mode === "asm";
   const bpGutter = gutter({
     class: "cm-bp-gutter",
     markers: (v) => v.state.field(bpField),
@@ -204,18 +278,23 @@ function stateFor(tabId: string, doc: string): EditorState {
     highlightSelectionMatches(),
     indentUnit.of("    "),
     EditorState.tabSize.of(4),
-    cpp(),
+    ...(asm ? [asmLanguage, asmHover] : [cpp()]),
     syntaxHighlighting(highlight),
-    autocompletion({ override: [cCompletions], activateOnTyping: true, icons: false }),
+    autocompletion({ override: [asm ? asmCompletions : cCompletions], activateOnTyping: true, icons: false }),
     keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...completionKeymap, indentWithTab]),
     bpField,
     debugLineField,
+    inlineField,
+    minimapC.of(minimapExt(useSettings.getState().minimap, doc.split("\n").length)),
     theme,
     EditorView.updateListener.of((u) => {
       // nada de store/React por tecla: só marca e agenda
       if (u.docChanged) {
         remapBreakpoints(tabId, u);
         markDirty(tabId, u.view);
+        // cruzou o limite de linhas do minimapa: liga/desliga depois da transação atual
+        const want = useSettings.getState().minimap && u.state.doc.lines <= MINIMAP_MAX_LINES;
+        if (minimapLast.get(u.view) !== undefined && minimapLast.get(u.view) !== want) queueMicrotask(() => syncMinimap(u.view));
       }
       if (u.selectionSet || u.docChanged) scheduleCursor(u.view);
     }),
@@ -274,6 +353,7 @@ export function Editor() {
   const bps = useApp((s) => s.breakpoints);
   const dbg = useApp((s) => s.debug);
   const fontSize = useSettings((s) => s.fontSize);
+  const minimap = useSettings((s) => s.minimap);
   const gotoReq = useApp((s) => s.goto);
   const tab = useMemo(() => activeTab({ tabs, activeId }), [tabs, activeId]);
 
@@ -301,6 +381,8 @@ export function Editor() {
       states.current.set(current.current, v.state);
       const saved = states.current.get(tab.id);
       v.setState(saved && saved.doc.toString() === tab.doc ? saved : stateFor(tab.id, tab.doc));
+      minimapLast.delete(v);
+      syncMinimap(v);
       current.current = tab.id;
       v.focus();
     } else if (tab.doc !== syncedDoc(tab.id)) {
@@ -319,7 +401,19 @@ export function Editor() {
     const useLive = liveEligible(t) && liveDiags && liveTabId === tab.id;
     const src = useLive ? liveDiags : diagnostics.filter((d) => belongsToTab(t, d));
     v.dispatch(setDiagnostics(v.state, toCm(v, src)));
+    v.dispatch({
+      effects: setInline.of(src.filter((d) => d.line >= 1).map((d) => ({ line: d.line, text: d.friendly?.title ?? d.message, sev: d.severity }))),
+    });
   }, [tab.id, tab.path, tab.name, diagnostics, liveTabId, liveDiags]);
+
+  // minimapa: aplica a configuração à aba atual (as outras recebem ao serem abertas)
+  useEffect(() => {
+    const v = view.current;
+    if (v) {
+      minimapLast.delete(v);
+      syncMinimap(v);
+    }
+  }, [minimap]);
 
   // breakpoints e linha de depuração
   useEffect(() => {

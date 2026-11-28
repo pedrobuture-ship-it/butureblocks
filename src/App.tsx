@@ -1,8 +1,12 @@
 import { useEffect } from "react";
-import { dbgContinue, dbgFinish, dbgNext, dbgStep } from "@/debug/session";
+import { dbgContinue, dbgFinish, dbgNext, dbgStep, toggleBreakpoint } from "@/debug/session";
 import { Editor } from "@/editor/Editor";
 import { TabBar } from "@/editor/TabBar";
-import { About, Settings, Shortcuts, ToolchainSetup, Toasts } from "@/hud/Dialogs";
+import { About, Settings, Shortcuts, ToolchainSetup, Toasts, Welcome } from "@/hud/Dialogs";
+import { Inspector } from "@/hud/Inspector";
+import { QuickOpen } from "@/hud/QuickOpen";
+import { JumpBar } from "@/editor/JumpBar";
+import { actionFor } from "@/lib/keys";
 import { MenuBar } from "@/hud/MenuBar";
 import { LearnPane } from "@/learn/LearnPane";
 import { getItem } from "@/learn/tracks";
@@ -16,13 +20,14 @@ import {
   newTab,
   openFileDialog,
   openFolderDialog,
+  pathOfTab,
   runActive,
   saveTab,
   startDebug,
   stopDebug,
   stopRun,
 } from "@/store/actions";
-import { useApp } from "@/store/app";
+import { activeTab, useApp } from "@/store/app";
 import { formatDocument } from "@/format/apply";
 import { applyTheme } from "@/lib/theme";
 import { useSettings } from "@/store/settings";
@@ -31,53 +36,39 @@ function useGlobalKeys(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const s = useApp.getState();
-      const ctrl = e.ctrlKey || e.metaKey;
-      const prevent = () => {
-        e.preventDefault();
-        e.stopPropagation();
-      };
-      if (e.altKey && e.shiftKey && e.code === "KeyF") {
-        prevent();
-        void formatDocument();
-      } else if (e.key === "F9") {
-        prevent();
-        void runActive();
-      } else if (e.key === "F8") {
-        prevent();
-        void build();
-      } else if (e.key === "F5") {
-        prevent();
-        if (e.shiftKey) void (s.debug.status !== "off" ? stopDebug() : stopRun());
-        else if (s.debug.status === "paused") void dbgContinue();
-        else void startDebug();
-      } else if (e.key === "F10" && s.debug.status === "paused") {
-        prevent();
-        void dbgNext();
-      } else if (e.key === "F11" && s.debug.status === "paused") {
-        prevent();
-        void (e.shiftKey ? dbgFinish() : dbgStep());
-      } else if (e.key === "F1") {
-        prevent();
-        s.set({ shortcutsOpen: true });
-      } else if (ctrl && e.key.toLowerCase() === "s") {
-        prevent();
-        void saveTab(s.activeId, e.shiftKey);
-      } else if (ctrl && e.key.toLowerCase() === "o") {
-        prevent();
-        void (e.shiftKey ? openFolderDialog() : openFileDialog());
-      } else if (ctrl && e.key.toLowerCase() === "n") {
-        prevent();
-        newTab();
-      } else if (ctrl && e.key.toLowerCase() === "w") {
-        prevent();
-        void closeTab(s.activeId);
-      } else if (ctrl && e.key.toLowerCase() === "b") {
-        prevent();
-        const st = useSettings.getState();
-        st.set({ sidebar: !st.sidebar });
-      } else if (ctrl && e.key === ",") {
-        prevent();
-        s.set({ settingsOpen: true });
+      const st = useSettings.getState();
+      const action = actionFor(e, st.keyScheme);
+      if (!action) return;
+      const paused = s.debug.status === "paused";
+      // F6/F7/F8 e afins só são nossos quando o programa está pausado
+      if ((action === "stepOver" || action === "stepInto" || action === "stepOut") && !paused) return;
+      if (action === "continue" && !paused) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const tab = activeTab(s);
+      switch (action) {
+        case "run": void runActive(); break;
+        case "build": void build(); break;
+        case "stop": void (s.debug.status !== "off" ? stopDebug() : stopRun()); break;
+        case "debug": void (paused ? dbgContinue() : startDebug()); break;
+        case "continue": void dbgContinue(); break;
+        case "stepOver": void dbgNext(); break;
+        case "stepInto": void dbgStep(); break;
+        case "stepOut": void dbgFinish(); break;
+        case "format": void formatDocument(); break;
+        case "save": void saveTab(s.activeId); break;
+        case "saveAs": void saveTab(s.activeId, true); break;
+        case "open": void openFileDialog(); break;
+        case "openFolder": void openFolderDialog(); break;
+        case "new": newTab(); break;
+        case "close": void closeTab(s.activeId); break;
+        case "settings": s.set({ settingsOpen: true }); break;
+        case "help": s.set({ shortcutsOpen: true }); break;
+        case "navigator": st.set({ sidebar: !st.sidebar }); break;
+        case "debugArea": st.set({ bottomOpen: !st.bottomOpen }); break;
+        case "inspector": st.set({ inspector: !st.inspector }); break;
+        case "quickOpen": s.set({ quickOpen: !s.quickOpen }); break;
+        case "toggleBreakpoint": toggleBreakpoint(tab.id, pathOfTab(tab), s.cursor.line); break;
       }
     };
     window.addEventListener("keydown", onKey, true);
@@ -91,11 +82,24 @@ export default function App() {
   const aboutOpen = useApp((s) => s.aboutOpen);
   const shortcutsOpen = useApp((s) => s.shortcutsOpen);
   const readId = useApp((s) => s.readId);
+  const quickOpen = useApp((s) => s.quickOpen);
+  const welcomeOpen = useApp((s) => s.welcomeOpen);
+  const running = useApp((s) => s.running);
+  const dbgStatus = useApp((s) => s.debug.status);
+  const buildStatus = useApp((s) => s.build.status);
+  const bottomTab = useApp((s) => s.bottomTab);
   const tabLearn = useApp((s) => s.tabs.find((t) => t.id === s.activeId)?.learnId);
   const learnItem = getItem(readId ?? tabLearn);
   const reading = !!learnItem && (learnItem.kind === "lesson" || learnItem.kind === "quiz");
 
   useGlobalKeys();
+  // executar, depurar, falhar ou pedir outra aba do painel de baixo abre a área de depuração
+  useEffect(() => {
+    if ((running || dbgStatus !== "off" || buildStatus === "fail") && !useSettings.getState().bottomOpen) useSettings.getState().set({ bottomOpen: true });
+  }, [running, dbgStatus, buildStatus]);
+  useEffect(() => {
+    if (bottomTab !== "terminal" && !useSettings.getState().bottomOpen) useSettings.getState().set({ bottomOpen: true });
+  }, [bottomTab]);
   useEffect(() => {
     void initApp();
   }, []);
@@ -110,12 +114,12 @@ export default function App() {
     }
     mq?.addEventListener("change", applyTheme);
     return () => mq?.removeEventListener("change", applyTheme);
-  }, [settings.mode]);
+  }, [settings.mode, settings.reduceTransparency]);
 
   return (
     <div className="app">
       <MenuBar />
-      <div className={`main ${settings.sidebar ? "" : "no-side"}`}>
+      <div className="main" style={{ gridTemplateColumns: `${settings.sidebar ? "auto " : ""}minmax(0, 1fr)${settings.inspector ? " auto" : ""}` }}>
         {settings.sidebar && <Sidebar />}
         <section className="center">
           <TabBar />
@@ -123,18 +127,24 @@ export default function App() {
           <div className={`stage ${learnItem && !reading ? "with-learn" : ""} ${reading ? "hidden" : ""}`}>
             {learnItem && !reading && <LearnPane item={learnItem} full={false} />}
             <div className="work">
-              <div className="editor-wrap panel">
-                <Editor />
+              <div className="editor-col panel">
+                <JumpBar />
+                <div className="editor-wrap">
+                  <Editor />
+                </div>
               </div>
-              <BottomPanel />
+              {settings.bottomOpen && <BottomPanel />}
             </div>
           </div>
         </section>
+        {settings.inspector && <Inspector />}
       </div>
       <StatusBar />
       {settingsOpen && <Settings />}
       {aboutOpen && <About />}
       {shortcutsOpen && <Shortcuts />}
+      {welcomeOpen && <Welcome />}
+      {quickOpen && <QuickOpen />}
       <ToolchainSetup />
       <Toasts />
     </div>

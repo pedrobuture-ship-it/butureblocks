@@ -1,14 +1,17 @@
-import { Copy, Download, Moon, Monitor, RefreshCw, Sun, X, type LucideIcon } from "lucide-react";
+import { Copy, Download, FilePlus, FolderOpen, Keyboard, Moon, Monitor, Palette, PenLine, RefreshCw, SlidersHorizontal, Sun, Trophy, X, type LucideIcon } from "lucide-react";
 import { useEffect } from "react";
 import { api } from "@/lib/api";
 import { useT } from "@/lib/i18n";
-import { refreshToolchain } from "@/store/actions";
+import { labelFor, SCHEMES, bindingLabel, type Action } from "@/lib/keys";
+import { basename } from "@/lib/paths";
+import { hasSourceExt } from "@/lib/modes";
+import { newTab, openFileDialog, openFolderDialog, openPath, openProject, refreshToolchain } from "@/store/actions";
 import { useApp } from "@/store/app";
 import type { StyleId } from "@/format/style";
 import { useSettings, type Mode } from "@/store/settings";
 import { useState } from "react";
 
-function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);
@@ -16,7 +19,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   }, [onClose]);
   return (
     <div className="modal-back" onMouseDown={onClose}>
-      <div className="modal panel" onMouseDown={(e) => e.stopPropagation()}>
+      <div className={`modal panel ${wide ? "wide" : ""}`} onMouseDown={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <span className="stitle">{title}</span>
           <button className="tclose" onClick={onClose} aria-label="close">
@@ -29,73 +32,125 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   );
 }
 
+type SetTab = "general" | "editor" | "appearance" | "keys";
+
 export function Settings() {
   const t = useT();
   const s = useSettings();
+  const mode = useApp((st) => st.mode);
+  const [tab, setTab] = useState<SetTab>("general");
   const close = () => useApp.getState().set({ settingsOpen: false });
   const stds = ["", "c99", "c11", "c17", "c23", "gnu11", "gnu17"];
   const modes: Mode[] = ["light", "dark", "system"];
   const modeIcon: Record<Mode, LucideIcon> = { light: Sun, dark: Moon, system: Monitor };
+  const tabs: [SetTab, string, LucideIcon][] = [
+    ["general", t("set.tab.general"), SlidersHorizontal],
+    ["editor", t("set.tab.editor"), PenLine],
+    ["appearance", t("set.tab.appearance"), Palette],
+    ["keys", t("set.tab.keys"), Keyboard],
+  ];
   return (
     <Modal title={t("set.title")} onClose={close}>
-      <div className="form">
-        <label>
-          {t("set.mode")}
-          <div className="seg">
-            {modes.map((m) => (
-              <button key={m} className={s.mode === m ? "on" : ""} onClick={() => s.set({ mode: m })}>
-                {(() => {
-                  const I = modeIcon[m];
-                  return <I size={15} />;
-                })()}
-                {t(`set.mode.${m}` as const)}
-              </button>
-            ))}
-          </div>
-        </label>
-        <label>
-          {t("set.lang")}
-          <select value={s.lang} onChange={(e) => s.set({ lang: e.target.value as "pt" | "en" })}>
-            <option value="pt">Português (BR)</option>
-            <option value="en">English</option>
-          </select>
-        </label>
-        <label>
-          {t("set.font")}: {s.fontSize}px
-          <input type="range" min={11} max={24} value={s.fontSize} onChange={(e) => s.set({ fontSize: Number(e.target.value) })} />
-        </label>
-        <label>
-          {t("set.std")}
-          <select value={s.std} onChange={(e) => s.set({ std: e.target.value })}>
-            {stds.map((x) => (
-              <option key={x} value={x}>
-                {x || "default"}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t("set.formatStyle")}
-          <select value={s.formatStyle} onChange={(e) => s.set({ formatStyle: e.target.value as StyleId })}>
-            {(["buture", "kr", "allman"] as StyleId[]).map((id) => (
-              <option key={id} value={id}>
-                {t(`set.fmt.${id}` as const)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="check">
-          <input type="checkbox" checked={s.formatOnSave} onChange={(e) => s.set({ formatOnSave: e.target.checked })} />
-          {t("set.formatOnSave")}
-        </label>
-        <label className="check">
-          <input type="checkbox" checked={s.sound} onChange={(e) => s.set({ sound: e.target.checked })} />
-          {t("set.sound")}
-        </label>
-        <label className="check">
-          <input type="checkbox" checked={s.autosave} onChange={(e) => s.set({ autosave: e.target.checked })} />
-          {t("set.autosave")}
-        </label>
+      <div className="settabs" role="tablist">
+        {tabs.map(([id, label, Icon]) => (
+          <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>
+            <Icon size={18} />
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="form" style={{ marginTop: 16 }}>
+        {tab === "general" && (
+          <>
+            <label>
+              {t("set.lang")}
+              <select value={s.lang} onChange={(e) => s.set({ lang: e.target.value as "pt" | "en" })}>
+                <option value="pt">Português (BR)</option>
+                <option value="en">English</option>
+              </select>
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={s.autosave} onChange={(e) => s.set({ autosave: e.target.checked })} />
+              {t("set.autosave")}
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={s.showWelcome} onChange={(e) => s.set({ showWelcome: e.target.checked })} />
+              {t("set.welcome")}
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={s.sound} onChange={(e) => s.set({ sound: e.target.checked })} />
+              {t("set.sound")}
+            </label>
+          </>
+        )}
+        {tab === "editor" && (
+          <>
+            <label>
+              {t("set.font")}: {s.fontSize}px
+              <input type="range" min={11} max={24} value={s.fontSize} onChange={(e) => s.set({ fontSize: Number(e.target.value) })} />
+            </label>
+            <label>
+              {t("set.std")}
+              <select value={s.std} disabled={mode === "asm"} onChange={(e) => s.set({ std: e.target.value })}>
+                {stds.map((x) => (
+                  <option key={x} value={x}>
+                    {x || "default"}
+                  </option>
+                ))}
+              </select>
+              {mode === "asm" && <small className="dim">{t("set.asmNote")}</small>}
+            </label>
+            <label>
+              {t("set.formatStyle")}
+              <select value={s.formatStyle} onChange={(e) => s.set({ formatStyle: e.target.value as StyleId })}>
+                {(["buture", "kr", "allman"] as StyleId[]).map((id) => (
+                  <option key={id} value={id}>
+                    {t(`set.fmt.${id}` as const)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={s.formatOnSave} onChange={(e) => s.set({ formatOnSave: e.target.checked })} />
+              {t("set.formatOnSave")}
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={s.minimap} onChange={(e) => s.set({ minimap: e.target.checked })} />
+              {t("set.minimap")}
+            </label>
+          </>
+        )}
+        {tab === "appearance" && (
+          <>
+            <label>
+              {t("set.mode")}
+              <div className="seg">
+                {modes.map((m) => (
+                  <button key={m} className={s.mode === m ? "on" : ""} onClick={() => s.set({ mode: m })}>
+                    {(() => {
+                      const I = modeIcon[m];
+                      return <I size={15} />;
+                    })()}
+                    {t(`set.mode.${m}` as const)}
+                  </button>
+                ))}
+              </div>
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={s.reduceTransparency} onChange={(e) => s.set({ reduceTransparency: e.target.checked })} />
+              {t("set.reduce")}
+            </label>
+          </>
+        )}
+        {tab === "keys" && (
+          <label>
+            {t("set.keys")}
+            <select value={s.keyScheme} onChange={(e) => s.set({ keyScheme: e.target.value as "buture" | "xcode" })}>
+              <option value="buture">{t("set.keys.buture")}</option>
+              <option value="xcode">{t("set.keys.xcode")}</option>
+            </select>
+          </label>
+        )}
       </div>
     </Modal>
   );
@@ -112,36 +167,119 @@ export function About() {
   );
 }
 
-const SHORTCUTS: [string, string][] = [
-  ["F9", "run.run"],
-  ["⇧Alt+F", "run.format"],
-  ["F8", "run.build"],
-  ["F5 / ⇧F5", "run.debug"],
-  ["F10 / F11 / ⇧F11", "dbg.next"],
-  ["Ctrl+S", "file.save"],
-  ["Ctrl+O", "file.open"],
-  ["Ctrl+N", "file.new"],
-  ["Ctrl+W", "file.close"],
-  ["Ctrl+B", "view.sidebar"],
-  ["Ctrl+,", "view.settings"],
+const SHORT_GROUPS: [string, Action[]][] = [
+  ["short.group.general", ["run", "build", "stop", "format", "save", "saveAs", "open", "openFolder", "new", "close", "quickOpen", "settings", "help"]],
+  ["short.group.panels", ["navigator", "debugArea", "inspector"]],
+  ["short.group.debug", ["debug", "continue", "stepOver", "stepInto", "stepOut", "toggleBreakpoint"]],
 ];
+
+const ACTION_LABEL: Record<Action, string> = {
+  run: "run.run", build: "run.build", stop: "run.stop", format: "run.format", save: "file.save", saveAs: "file.saveAs", open: "file.open",
+  openFolder: "file.openFolder", new: "file.new", close: "file.close", quickOpen: "view.quickOpen", settings: "view.settings", help: "help.shortcuts",
+  navigator: "view.navigator", debugArea: "view.debugArea", inspector: "view.inspector", debug: "run.debug", continue: "dbg.continue",
+  stepOver: "dbg.next", stepInto: "dbg.step", stepOut: "dbg.finish", toggleBreakpoint: "nav.breakpoints",
+};
 
 export function Shortcuts() {
   const t = useT();
+  const scheme = useSettings((s) => s.keyScheme);
   return (
     <Modal title={t("short.title")} onClose={() => useApp.getState().set({ shortcutsOpen: false })}>
-      <table className="vars">
-        <tbody>
-          {SHORTCUTS.map(([k, label]) => (
-            <tr key={k}>
-              <td className="vn">
-                <kbd>{k}</kbd>
-              </td>
-              <td className="vv">{t(label as Parameters<typeof t>[0])}</td>
-            </tr>
+      <p className="dim">{t(`set.keys.${scheme}` as const)}</p>
+      {SHORT_GROUPS.map(([group, actions]) => (
+        <div key={group}>
+          <h5 className="stitle" style={{ margin: "12px 0 4px" }}>{t(group as Parameters<typeof t>[0])}</h5>
+          <table className="vars">
+            <tbody>
+              {actions.map((a) => {
+                const list = SCHEMES[scheme][a];
+                if (!list?.length) return null;
+                return (
+                  <tr key={a}>
+                    <td className="vn">
+                      {list.map((b) => (
+                        <kbd key={bindingLabel(b)}>{bindingLabel(b)}</kbd>
+                      ))}
+                    </td>
+                    <td className="vv">{t(ACTION_LABEL[a] as Parameters<typeof t>[0])}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ))}
+    </Modal>
+  );
+}
+
+/** Janela de boas-vindas, como a do Xcode: o lobo, as ações principais e os recentes. */
+export function Welcome() {
+  const t = useT();
+  const mode = useApp((s) => s.mode);
+  const recent = useApp((s) => s.recent);
+  const show = useSettings((s) => s.showWelcome);
+  const scheme = useSettings((s) => s.keyScheme);
+  const set = useApp((s) => s.set);
+  const close = () => set({ welcomeOpen: false });
+  const acts: [LucideIcon, string, string, () => void][] = [
+    [FilePlus, t("welcome.new"), t("welcome.newSub"), () => newTab()],
+    [FolderOpen, t("welcome.open"), t("welcome.openSub"), () => void openFileDialog()],
+    [FolderOpen, t("welcome.folder"), t("welcome.folderSub"), () => void openFolderDialog()],
+    [Trophy, t("welcome.trails"), t("welcome.trailsSub"), () => {
+      set({ sideTab: "missions" });
+      useSettings.getState().set({ sidebar: true });
+    }],
+  ];
+  return (
+    <Modal title={t("welcome.title")} onClose={close} wide>
+      <div className="welcome">
+        <div className="l">
+          <img src="/logo.svg" alt="" />
+          <h2>{mode === "asm" ? "Assembly Buture" : "C-Buture"}</h2>
+          <p>{t("welcome.sub")}</p>
+          <p>{labelFor(scheme, "run")} · {labelFor(scheme, "quickOpen")}</p>
+        </div>
+        <div className="r">
+          {acts.map(([Icon, title, sub, run]) => (
+            <button
+              key={title}
+              className="act"
+              onClick={() => {
+                close();
+                run();
+              }}
+            >
+              <Icon size={22} />
+              <span>
+                <b>{title}</b>
+                <span>{sub}</span>
+              </span>
+            </button>
           ))}
-        </tbody>
-      </table>
+          {recent.length > 0 && <h5>{t("welcome.recent")}</h5>}
+          {recent.slice(0, 5).map((p) => (
+            <button
+              key={p}
+              className="act"
+              title={p}
+              onClick={() => {
+                close();
+                void (hasSourceExt(p) ? openPath(p) : openProject(p));
+              }}
+            >
+              <span>
+                <b>{basename(p)}</b>
+                <span>{p}</span>
+              </span>
+            </button>
+          ))}
+          <label className="check">
+            <input type="checkbox" checked={show} onChange={(e) => useSettings.getState().set({ showWelcome: e.target.checked })} />
+            {t("welcome.show")}
+          </label>
+        </div>
+      </div>
     </Modal>
   );
 }

@@ -3,6 +3,7 @@ import { translate } from "@/lib/i18n";
 import { activeTab, useApp } from "@/store/app";
 import { useSettings } from "@/store/settings";
 import { diffToEdits } from "./diff";
+import { formatAsm } from "@/asm/format";
 import { formatCode } from "./formatter";
 import { findProjectStyle } from "./style";
 
@@ -16,7 +17,7 @@ export async function formatDocument(silent = false): Promise<FormatResult> {
   const view = getEditorView();
   const app = useApp.getState();
   const tab = activeTab(app);
-  if (!view || busy || !/\.[ch]$/i.test(tab.name)) return "skipped";
+  if (!view || busy || !/\.(c|h|s|asm)$/i.test(tab.name)) return "skipped";
   busy = true;
   try {
     const doc = view.state.doc;
@@ -29,6 +30,17 @@ export async function formatDocument(silent = false): Promise<FormatResult> {
       lines = [a, b];
     }
     const src = doc.toString();
+    if (tab.mode === "asm") {
+      const outAsm = formatAsm(src);
+      const editsAsm = diffToEdits(src, outAsm);
+      if (editsAsm.length === 0) {
+        if (!silent) app.toast(tr("fmt.nothing"));
+        return "same";
+      }
+      view.dispatch({ changes: editsAsm, userEvent: "format" });
+      if (!silent) app.toast(tr("fmt.done"), "good");
+      return "changed";
+    }
     const projectStyle = await findProjectStyle(tab.path, app.project?.dir ?? null);
     const out = await formatCode(src, useSettings.getState().formatStyle, { projectStyle, lines });
     // o aluno continuou digitando durante o await: não aplica edição velha

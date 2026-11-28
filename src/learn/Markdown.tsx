@@ -145,8 +145,8 @@ export function Markdown({ source }: { source: string }): ReactNode {
                 <pre>
                   <code>{b.code}</code>
                 </pre>
-                {b.lang === "c" && (
-                  <button className="btn small" onClick={() => newTab(b.code.endsWith("\n") ? b.code : `${b.code}\n`)}>
+                {(b.lang === "c" || b.lang === "asm") && (
+                  <button className="btn small" onClick={() => newTab(b.code.endsWith("\n") ? b.code : `${b.code}\n`, undefined, undefined, b.lang === "asm" ? "asm" : "c")}>
                     <Code2 size={13} /> {t("learn.toEditor")}
                   </button>
                 )}

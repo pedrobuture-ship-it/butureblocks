@@ -4,6 +4,7 @@ import { useT } from "@/lib/i18n";
 import { basename } from "@/lib/paths";
 import { startDebug, stopDebug, tabForPath } from "@/store/actions";
 import { useApp } from "@/store/app";
+import { AsmDebug } from "./AsmDebug";
 import { MemoryMap } from "./MemoryMap";
 
 export function DebugPanel() {
@@ -11,6 +12,7 @@ export function DebugPanel() {
   const d = useApp((s) => s.debug);
   const off = d.status === "off";
   const paused = d.status === "paused";
+  const asm = useApp((s) => s.mode) === "asm";
   return (
     <div className="debugpanel">
       <div className="dbar">
@@ -23,10 +25,10 @@ export function DebugPanel() {
           <Play size={16} fill="currentColor" /> {t("dbg.continue")} <kbd>F5</kbd>
         </button>
         <button className="btn" disabled={!paused} onClick={() => void dbgNext()}>
-          <StepForward size={16} /> {t("dbg.next")} <kbd>F10</kbd>
+          <StepForward size={16} /> {asm ? t("dbg.nexti") : t("dbg.next")} <kbd>F10</kbd>
         </button>
         <button className="btn" disabled={!paused} onClick={() => void dbgStep()}>
-          <ArrowDownToLine size={16} /> {t("dbg.step")} <kbd>F11</kbd>
+          <ArrowDownToLine size={16} /> {asm ? t("dbg.stepi") : t("dbg.step")} <kbd>F11</kbd>
         </button>
         <button className="btn" disabled={!paused} onClick={() => void dbgFinish()}>
           <ArrowUpFromLine size={16} /> {t("dbg.finish")} <kbd>⇧F11</kbd>
@@ -34,9 +36,10 @@ export function DebugPanel() {
         <button className="btn danger" disabled={off} onClick={() => void stopDebug()}>
           <Square size={14} fill="currentColor" /> {t("dbg.stop")} <kbd>⇧F5</kbd>
         </button>
-        <span className={`dstate ${d.status}`}>{d.message ?? (off ? t("dbg.idle") : d.status)}</span>
+        <span className={`dstate ${d.status}`}>{d.message ?? (off ? t(asm ? "asm.idle" : "dbg.idle") : d.status)}</span>
       </div>
-      {!off && (
+      {!off && asm && <AsmDebug />}
+      {!off && !asm && (
         <div className="dgrid">
           <section>
             <h4 className="stitle">{t("dbg.vars")}</h4>

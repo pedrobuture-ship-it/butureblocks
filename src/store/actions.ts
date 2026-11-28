@@ -10,11 +10,15 @@ import { flushEditor, forgetTab } from "@/lib/editorSync";
 import { basename, dirname, isInside, joinPath, samePath } from "@/lib/paths";
 import { sound } from "@/lib/sound";
 import { translate } from "@/lib/i18n";
-import { TEMPLATES } from "@/lib/templates";
+import { extOf, helloCode, loadMode, MODE_KEY, modeOfName, templatesFor, type CodeMode } from "@/lib/modes";
+import { parseAsmOutput } from "@/errors/asm";
+import { parseGccAsm, toAsmSource } from "@/asm/crossref";
+import { formatAsm } from "@/asm/format";
 import { sameOutput } from "@/learn/check";
 import { compose, needsCompose } from "@/learn/compose";
+import { asmNeedsCompose, composeAsm, countInstructions } from "@/learn/asm/compose";
 import { fitClass } from "@/learn/fit";
-import { getItem } from "@/learn/tracks";
+import { getItem, modeOfItem } from "@/learn/tracks";
 import { val, type Lab, type Program } from "@/learn/types";
 import { termCtl } from "@/terminal/controller";
 import { activeTab, helloTab, isDirty, newTabId, untitledName, useApp, type Tab } from "./app";
@@ -36,7 +40,7 @@ export function pathOfTab(tab: Pick<Tab, "id" | "path">): string | null {
 
 async function scratchFor(tab: Tab): Promise<string> {
   const dir = await appCacheDir();
-  const p = joinPath(joinPath(dir, "scratch"), `scratch-${tab.id}.c`);
+  const p = joinPath(joinPath(dir, "scratch"), `scratch-${tab.id}.${extOf(tab.mode)}`);
   scratchPaths.set(tab.id, p);
   return p;
 }
@@ -59,6 +63,8 @@ export function belongsToTab(tab: Pick<Tab, "id" | "path">, d: Diagnostic): bool
 
 export function liveEligible(tab: Pick<Tab, "name" | "path">): boolean {
   if (tab.name.endsWith(".h")) return false;
+  // o montador checa um arquivo isolado sem problema; só o C precisa dos #include do projeto
+  if (modeOfName(tab.name) === "asm") return true;
   const proj = app().project;
   return !(proj && tab.path && isInside(proj.dir, tab.path));
 }
@@ -93,28 +99,86 @@ function rememberRecent(path: string): void {
   }
 }
 
-export function newTab(doc?: string, name?: string, learnId?: string): Tab {
+export function newTab(doc?: string, name?: string, learnId?: string, mode?: CodeMode): Tab {
   const s = app();
+  const m = mode ?? s.mode;
   const tab: Tab = {
     id: newTabId(),
     path: null,
-    name: name ?? untitledName(s.tabs, "main"),
-    doc: doc ?? (TEMPLATES[0]?.code(lang()) ?? ""),
+    name: name ?? untitledName(s.tabs, "main", m),
+    doc: doc ?? helloCode(m, lang()),
     saved: "",
     learnId,
+    mode: m,
   };
-  s.set({ tabs: [...s.tabs, tab], activeId: tab.id, readId: null, learnRun: null });
+  s.set({ tabs: [...s.tabs, tab], activeId: tab.id, readId: null, learnRun: null, mode: m });
   return tab;
 }
 
 export function activateTab(id: string): void {
-  app().set({ activeId: id, readId: null });
+  const tab = app().tabs.find((t) => t.id === id);
+  app().set({ activeId: id, readId: null, ...(tab ? { mode: tab.mode } : {}) });
 }
 
 export function insertTemplate(id: string): void {
-  const t = TEMPLATES.find((x) => x.id === id);
+  const m = app().mode;
+  const t = templatesFor(m).find((x) => x.id === id);
   if (!t) return;
-  newTab(t.code(lang()), untitledName(app().tabs, t.id === "hello" ? "main" : t.id));
+  newTab(t.code(lang()), untitledName(app().tabs, t.id === "hello" ? "main" : t.id, m), undefined, m);
+}
+
+/* ───────────── modo C / Assembly ───────────── */
+
+const lastActive: Partial<Record<CodeMode, string>> = {};
+
+/** Liga o modo no <html> (cor de destaque) e guarda a escolha. */
+export function applyModeAttr(m: CodeMode): void {
+  document.documentElement.dataset.mode = m;
+  try {
+    localStorage.setItem(MODE_KEY, m);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Troca entre C e Assembly. Cada modo guarda as próprias abas; abre um modelo se ainda não tem nenhuma. */
+export function setMode(m: CodeMode): boolean {
+  const s = app();
+  if (s.mode === m) return true;
+  if (s.running || s.debug.status !== "off") {
+    s.toast(tr("mode.busy"), "bad");
+    return false;
+  }
+  flushEditor();
+  lastActive[s.mode] = s.activeId;
+  let tabs = s.tabs;
+  const mine = tabs.filter((t) => t.mode === m);
+  let id: string;
+  if (mine.length === 0) {
+    const t = helloTab(m);
+    tabs = [...tabs, t];
+    id = t.id;
+  } else {
+    const remembered = lastActive[m];
+    id = (mine.find((t) => t.id === remembered) ?? (mine[0] as Tab)).id;
+  }
+  s.set({
+    mode: m,
+    tabs,
+    activeId: id,
+    readId: null,
+    learnRun: null,
+    diagnostics: [],
+    live: null,
+    rawOutput: "",
+    profile: null,
+    asmView: null,
+    bottomTab: "terminal",
+    build: { status: "idle", ms: 0 },
+  });
+  applyModeAttr(m);
+  scheduleLiveCheck();
+  return true;
 }
 
 export async function openPath(path: string): Promise<void> {
@@ -125,10 +189,12 @@ export async function openPath(path: string): Promise<void> {
     const s = app();
     // substitui a aba inicial intocada
     const only = s.tabs.length === 1 ? s.tabs[0] : undefined;
-    const tab: Tab = { id: newTabId(), path, name: basename(path), doc, saved: doc };
-    if (only && !only.path && !isDirty(only) && only.saved === "" && only.doc === (TEMPLATES[0]?.code(lang()) ?? "")) {
-      s.set({ tabs: [tab], activeId: tab.id });
-    } else s.set({ tabs: [...s.tabs, tab], activeId: tab.id });
+    const m = modeOfName(path);
+    const tab: Tab = { id: newTabId(), path, name: basename(path), doc, saved: doc, mode: m };
+    if (only && !only.path && !isDirty(only) && only.saved === "" && only.doc === helloCode(only.mode, lang())) {
+      s.set({ tabs: [tab], activeId: tab.id, mode: m });
+    } else s.set({ tabs: [...s.tabs, tab], activeId: tab.id, mode: m });
+    applyModeAttr(m);
     rememberRecent(path);
   } catch (e) {
     app().toast(String(e), "bad");
@@ -136,7 +202,13 @@ export async function openPath(path: string): Promise<void> {
 }
 
 export async function openFileDialog(): Promise<void> {
-  const picked = await open({ multiple: false, filters: [{ name: "C", extensions: ["c", "h"] }] });
+  const picked = await open({
+    multiple: false,
+    filters: [
+      { name: app().mode === "asm" ? "Assembly" : "C", extensions: app().mode === "asm" ? ["s", "S", "asm"] : ["c", "h"] },
+      { name: tr("misc.allSources"), extensions: ["c", "h", "s", "S", "asm"] },
+    ],
+  });
   if (typeof picked === "string") await openPath(picked);
 }
 
@@ -146,7 +218,8 @@ export async function openProject(dir: string): Promise<void> {
     app().set({ project: { dir, files }, sideTab: "files" });
     useSettings.getState().set({ sidebar: true });
     rememberRecent(dir);
-    const firstC = files.find((f) => f.name.endsWith(".c"));
+    const isMine = (n: string) => (app().mode === "asm" ? /\.(s|asm)$/i.test(n) : n.endsWith(".c"));
+    const firstC = files.find((f) => isMine(f.name)) ?? files.find((f) => /\.(c|s|asm)$/i.test(f.name));
     if (firstC) await openPath(firstC.path);
   } catch (e) {
     app().toast(String(e), "bad");
@@ -175,10 +248,10 @@ export async function saveTab(id: string, forceAs = false): Promise<boolean> {
     const proj = app().project;
     const chosen = await save({
       defaultPath: proj ? joinPath(proj.dir, tab.name) : tab.name,
-      filters: [{ name: "C", extensions: ["c", "h"] }],
+      filters: [{ name: tab.mode === "asm" ? "Assembly" : "C", extensions: tab.mode === "asm" ? ["s", "S", "asm"] : ["c", "h"] }],
     });
     if (!chosen) return false;
-    path = /\.[ch]$/i.test(chosen) ? chosen : `${chosen}.c`;
+    path = /\.(c|h|s|asm)$/i.test(chosen) ? chosen : `${chosen}.${extOf(tab.mode)}`;
   }
   try {
     await api.writeText(path, tab.doc);
@@ -197,15 +270,17 @@ export async function closeTab(id: string): Promise<void> {
   const s = app();
   const tab = s.tabs.find((t) => t.id === id);
   if (!tab) return;
-  const hasContent = tab.path ? isDirty(tab) : tab.doc.trim() !== "" && tab.doc !== (TEMPLATES[0]?.code(lang()) ?? "") && !tab.learnId;
+  const hasContent = tab.path ? isDirty(tab) : tab.doc.trim() !== "" && tab.doc !== helloCode(tab.mode, lang()) && !tab.learnId;
   if (hasContent && isDirty(tab)) {
     const ok = await confirm(tr("misc.unsaved"), { kind: "warning" });
     if (!ok) return;
   }
   let tabs = s.tabs.filter((t) => t.id !== id);
-  if (tabs.length === 0) tabs = [helloTab()];
-  const idx = s.tabs.findIndex((t) => t.id === id);
-  const next = s.activeId === id ? (tabs[Math.min(idx, tabs.length - 1)] as Tab).id : s.activeId;
+  // cada modo precisa de pelo menos uma aba
+  if (!tabs.some((t) => t.mode === tab.mode)) tabs = [...tabs, helloTab(tab.mode)];
+  const mine = tabs.filter((t) => t.mode === tab.mode);
+  const idxMine = s.tabs.filter((t) => t.mode === tab.mode).findIndex((t) => t.id === id);
+  const next = s.activeId === id ? (mine[Math.min(idxMine, mine.length - 1)] as Tab).id : s.activeId;
   scratchPaths.delete(id);
   forgetTab(id);
   const { [id]: _drop, ...bps } = s.breakpoints;
@@ -246,8 +321,11 @@ async function runLiveCheck(): Promise<void> {
   const doc = tab.doc;
   // mesmo texto já checado para esta aba: não chama o gcc de novo
   if (s.live && s.live.tabId === tab.id && s.live.doc === doc) return;
-  const out = await api.checkSyntax(doc, useSettings.getState().std || undefined).catch(() => "");
-  const diags = parseCompilerOutput(out, lang());
+  const out =
+    tab.mode === "asm"
+      ? await api.checkAsm(doc).catch(() => "")
+      : await api.checkSyntax(doc, useSettings.getState().std || undefined).catch(() => "");
+  const diags = tab.mode === "asm" ? parseAsmOutput(out, lang(), doc) : parseCompilerOutput(out, lang());
   if (activeTab(app()).id === tab.id && activeTab(app()).doc === doc) {
     // resultado idêntico ao anterior: mantém a mesma referência e evita redesenhar editor e painel
     const prev = app().live;
@@ -265,20 +343,34 @@ interface Prepared {
   name: string;
 }
 
-async function prepare(compose?: (doc: string) => string): Promise<Prepared> {
+/** Exercícios de assembly com harness em C geram vários arquivos (o primeiro é o do aluno). */
+export type ComposeFn = (doc: string) => string | { name: string; content: string }[];
+
+async function prepare(compose?: ComposeFn): Promise<Prepared> {
   flushEditor();
   const s = app();
   const tab = activeTab(s);
   if (compose) {
     const p = await scratchFor(tab);
-    await api.writeText(p, compose(tab.doc));
-    return { files: [p], cwd: null, name: tab.name };
+    const made = compose(tab.doc);
+    if (typeof made === "string") {
+      await api.writeText(p, made);
+      return { files: [p], cwd: null, name: tab.name };
+    }
+    const files: string[] = [];
+    for (const f of made) {
+      const fp = joinPath(dirname(p), `${tab.id}-${f.name}`);
+      await api.writeText(fp, f.content);
+      files.push(fp);
+    }
+    return { files, cwd: null, name: tab.name };
   }
   const proj = s.project;
   if (proj && tab.path && isInside(proj.dir, tab.path)) {
     for (const t of s.tabs) if (t.path && isInside(proj.dir, t.path) && isDirty(t)) await saveTab(t.id);
     await refreshProject();
-    const cs = (app().project?.files ?? []).filter((f) => f.name.endsWith(".c")).map((f) => f.path);
+    const mine = (n: string) => (tab.mode === "asm" ? /\.(s|asm)$/i.test(n) : n.endsWith(".c"));
+    const cs = (app().project?.files ?? []).filter((f) => mine(f.name)).map((f) => f.path);
     return { files: cs, cwd: proj.dir, name: basename(proj.dir) };
   }
   if (tab.path) {
@@ -298,7 +390,7 @@ export interface BuildOutcome {
   name: string;
 }
 
-export async function build(composeFn?: (doc: string) => string): Promise<BuildOutcome | null> {
+export async function build(composeFn?: ComposeFn): Promise<BuildOutcome | null> {
   const s = app();
   if (!s.toolchain) {
     s.toast(tr("tc.missing"), "bad");
@@ -315,12 +407,16 @@ export async function build(composeFn?: (doc: string) => string): Promise<BuildO
   }
   if (prep.files.length === 0) {
     s.set({ build: { status: "fail", ms: 0 } });
-    s.toast("Nenhum arquivo .c no projeto", "bad");
+    s.toast(tr(activeTab(s).mode === "asm" ? "build.noAsm" : "build.noC"), "bad");
     return null;
   }
   try {
-    const res = await api.compile(prep.files, useSettings.getState().std || undefined);
-    const diags = parseCompilerOutput(res.stderr, lang());
+    const t0 = activeTab(app());
+    const res =
+      t0.mode === "asm"
+        ? await api.compileAsm(prep.files)
+        : await api.compile(prep.files, useSettings.getState().std || undefined);
+    const diags = t0.mode === "asm" ? parseAsmOutput(res.stderr, lang(), t0.doc) : parseCompilerOutput(res.stderr, lang());
     const ok = res.ok;
     app().set({
       diagnostics: diags,
@@ -418,7 +514,7 @@ export async function startDebug(): Promise<void> {
     .tabs.filter((t) => (app().breakpoints[t.id]?.length ?? 0) > 0)
     .map((t) => ({ tabId: t.id, path: pathOfTab(t) }))
     .filter((f): f is { tabId: string; path: string } => f.path != null);
-  await debugStart({ exe: out.exe, files, resolveTab: (p) => tabForPath(p)?.id ?? null });
+  await debugStart({ exe: out.exe, mode: activeTab(app()).mode, files, resolveTab: (p) => tabForPath(p)?.id ?? null });
 }
 
 export async function stopDebug(): Promise<void> {
@@ -443,7 +539,7 @@ export function openItem(id: string): void {
   }
   const existing = s.tabs.find((t) => t.learnId === id);
   if (existing) s.set({ activeId: existing.id, readId: null, learnRun: null });
-  else newTab(item.starter, `${id}.c`, id);
+  else newTab(item.starter, `${id}.${extOf(modeOfItem(id))}`, id, modeOfItem(id));
 }
 
 export function closeReading(): void {
@@ -468,10 +564,28 @@ export async function testItem(): Promise<void> {
   const p = learnTarget("program");
   if (!p) return;
   app().set({ learnRun: { id: p.id, status: "running", results: [], compileError: false, passed: false } });
-  const out = await build(needsCompose(p) ? (doc) => compose(p, doc) : undefined);
+  const isAsm = modeOfItem(p.id) === "asm";
+  const out = await build(isAsm ? (asmNeedsCompose(p) ? (doc) => composeAsm(p, doc) : undefined) : needsCompose(p) ? (doc) => compose(p, doc) : undefined);
   if (!out?.ok || !out.exe) {
     app().set({ learnRun: { id: p.id, status: "done", results: [], compileError: true, passed: false } });
     return;
+  }
+  // desafio de tamanho: conta as instruções do aluno antes de rodar
+  if (isAsm && p.asm?.maxInsns) {
+    const used = countInstructions(activeTab(app()).doc);
+    if (used > p.asm.maxInsns) {
+      app().set({
+        learnRun: {
+          id: p.id,
+          status: "done",
+          results: [{ ok: false, input: "", expected: tr("learn.maxInsns", { n: p.asm.maxInsns }), got: tr("learn.usedInsns", { n: used }), timedOut: false }],
+          compileError: false,
+          passed: false,
+        },
+      });
+      sound.denied();
+      return;
+    }
   }
   const cwd = p.files ? `${dirname(out.exe)}/run-${p.id}` : undefined;
   const results = [];
@@ -544,6 +658,7 @@ interface SavedTab {
   name: string;
   doc?: string;
   learnId?: string;
+  mode?: CodeMode;
   /** nome antigo do campo, de sessões salvas antes das trilhas */
   missionId?: string;
 }
@@ -556,6 +671,7 @@ function persistSession(): void {
     name: t.name,
     doc: t.path ? undefined : t.doc,
     learnId: t.learnId,
+    mode: t.mode,
   }));
   const active = s.tabs.findIndex((t) => t.id === s.activeId);
   try {
@@ -580,9 +696,9 @@ function readSession(): SavedSession | null {
   }
 }
 
-async function restoreSession(): Promise<void> {
+async function restoreSession(): Promise<boolean> {
   const saved = readSession();
-  if (!saved) return;
+  if (!saved) return false;
   if (saved.project) {
     const files = await api.listProject(saved.project).catch(() => null);
     if (files) app().set({ project: { dir: saved.project, files }, sideTab: "files" });
@@ -591,14 +707,19 @@ async function restoreSession(): Promise<void> {
   for (const st of saved.tabs) {
     if (st.path) {
       const doc = await api.readText(st.path).catch(() => null);
-      if (doc != null) tabs.push({ id: newTabId(), path: st.path, name: st.name, doc, saved: doc });
+      if (doc != null) tabs.push({ id: newTabId(), path: st.path, name: st.name, doc, saved: doc, mode: st.mode ?? modeOfName(st.name) });
     } else if (st.doc != null) {
-      tabs.push({ id: newTabId(), path: null, name: st.name, doc: st.doc, saved: "", learnId: st.learnId ?? st.missionId });
+      tabs.push({ id: newTabId(), path: null, name: st.name, doc: st.doc, saved: "", learnId: st.learnId ?? st.missionId, mode: st.mode ?? modeOfName(st.name) });
     }
   }
-  if (tabs.length === 0) return;
-  const active = tabs[Math.min(Math.max(saved.active, 0), tabs.length - 1)] as Tab;
-  app().set({ tabs, activeId: active.id });
+  if (tabs.length === 0) return false;
+  // o modo atual vem da escolha salva; a aba ativa tem de ser dele
+  const m = loadMode();
+  if (!tabs.some((t) => t.mode === m)) tabs.push(helloTab(m));
+  const wanted = tabs[Math.min(Math.max(saved.active, 0), tabs.length - 1)] as Tab;
+  const active = wanted.mode === m ? wanted : (tabs.find((t) => t.mode === m) as Tab);
+  app().set({ tabs, activeId: active.id, mode: m });
+  return true;
 }
 
 /* ───────────── inicialização ───────────── */
@@ -608,9 +729,15 @@ export async function initApp(): Promise<void> {
   if (inited) return;
   inited = true;
   startHub();
+  applyModeAttr(app().mode);
+  useApp.subscribe((st, prev) => {
+    if (st.mode !== prev.mode) applyModeAttr(st.mode);
+  });
   initDebugListeners();
   void events.toolchain((p) => app().set({ toolProgress: p }));
-  await Promise.all([restoreSession(), refreshToolchain()]);
+  const [restored] = await Promise.all([restoreSession(), refreshToolchain()]);
+  // primeira vez (ou sem sessão salva): janela de boas-vindas
+  if (!restored && useSettings.getState().showWelcome && !import.meta.env.VITE_SELFTEST) app().set({ welcomeOpen: true });
   let t: ReturnType<typeof setTimeout> | undefined;
   useApp.subscribe((st, prev) => {
     if (st.tabs !== prev.tabs || st.activeId !== prev.activeId || st.project !== prev.project) {
@@ -624,4 +751,53 @@ export async function initApp(): Promise<void> {
     const dir = await invoke<string | null>("selftest_dir").catch(() => null);
     if (dir) void import("@/selftest").then((m) => m.runSelftest(dir));
   }
+}
+
+/* ───────────── C → Assembly ───────────── */
+
+/** Pede ao GCC o assembly do programa em C aberto e guarda para o painel "Assembly". */
+export async function generateAsmView(opt: number): Promise<void> {
+  flushEditor();
+  const tab = activeTab(app());
+  if (tab.mode !== "c") return;
+  const source = tab.doc;
+  app().set({ asmView: { opt, entries: [], source, error: null, busy: true }, bottomTab: "asmview" });
+  try {
+    const raw = await api.emitAsm(source, opt, useSettings.getState().std || undefined);
+    app().set({ asmView: { opt, entries: parseGccAsm(raw), source, error: null, busy: false } });
+  } catch (e) {
+    app().set({ asmView: { opt, entries: [], source, error: String(e), busy: false } });
+  }
+}
+
+/** Leva o assembly gerado para uma aba nova do modo ASM, com a linha de C como comentário. */
+export function openGeneratedAsm(): void {
+  const v = app().asmView;
+  if (!v || v.entries.length === 0) return;
+  const code = formatAsm(toAsmSource(v.entries, v.source));
+  const name = untitledName(app().tabs, "gcc", "asm");
+  setMode("asm");
+  newTab(code, name, undefined, "asm");
+}
+
+/** Move o cursor do editor para uma linha (usado pelo painel Assembly). */
+export function gotoLine(line: number): void {
+  const t = activeTab(app());
+  app().set({ goto: { tabId: t.id, line, col: 1, n: Date.now() } });
+}
+
+/* ───────────── navegação entre arquivos e linhas ───────────── */
+
+/** Vai até uma linha de uma aba aberta ou de um arquivo (abrindo-o se preciso). */
+export async function gotoLocation(loc: { tabId?: string; path?: string }, line: number, col = 1): Promise<void> {
+  let tab = loc.tabId ? app().tabs.find((t) => t.id === loc.tabId) : undefined;
+  if (!tab && loc.path) {
+    tab = tabForPath(loc.path);
+    if (!tab) {
+      await openPath(loc.path);
+      tab = tabForPath(loc.path);
+    }
+  }
+  if (!tab) return;
+  app().set({ activeId: tab.id, readId: null, mode: tab.mode, goto: { tabId: tab.id, line, col, n: Date.now() } });
 }

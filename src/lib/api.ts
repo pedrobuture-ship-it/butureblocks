@@ -42,6 +42,9 @@ export const api = {
   install: () => invoke<Toolchain | null>("toolchain_install"),
   compile: (files: string[], std?: string) => invoke<CompileResult>("compile", { files, std }),
   checkSyntax: (source: string, std?: string) => invoke<string>("check_syntax", { source, std }),
+  compileAsm: (files: string[]) => invoke<CompileResult>("compile_asm", { files }),
+  checkAsm: (source: string) => invoke<string>("check_asm", { source }),
+  emitAsm: (source: string, opt: number, std?: string) => invoke<string>("emit_asm", { source, opt, std }),
   runProgram: (exe: string, cwd: string | null, cols: number, rows: number) =>
     invoke<number>("run_program", { exe, cwd, cols, rows }),
   ptyOpenBare: (cols: number, rows: number) =>

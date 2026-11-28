@@ -14,7 +14,21 @@ export interface Settings {
   sidebar: boolean;
   formatStyle: StyleId;
   formatOnSave: boolean;
+  /** troca o vidro translúcido por cores sólidas (como "Reduzir transparência" do macOS) */
+  reduceTransparency: boolean;
+  /** larguras e alturas dos painéis, em px */
+  sidebarW: number;
+  bottomH: number;
+  inspectorW: number;
+  inspector: boolean;
+  bottomOpen: boolean;
+  /** "buture" (F9, F5…) ou "xcode" (Ctrl+R, Ctrl+B, F6/F7/F8…) */
+  keyScheme: KeyScheme;
+  minimap: boolean;
+  showWelcome: boolean;
 }
+
+export type KeyScheme = "buture" | "xcode";
 
 const KEY = "buture.settings.v2";
 
@@ -26,7 +40,17 @@ function defaults(): Settings {
     /* ignore */
   }
   // padrão do guia de design: modo claro
-  return { lang, mode: "light", sound: false, fontSize: 15, std: "", autosave: true, sidebar: true, formatStyle: "buture", formatOnSave: false };
+  let reduce = false;
+  try {
+    reduce = window.matchMedia("(prefers-reduced-transparency: reduce)").matches;
+  } catch {
+    /* sem matchMedia */
+  }
+  return {
+    lang, mode: "light", sound: false, fontSize: 14, std: "", autosave: true, sidebar: true, formatStyle: "buture", formatOnSave: false,
+    reduceTransparency: reduce, sidebarW: 264, bottomH: 300, inspectorW: 260, inspector: false, bottomOpen: true,
+    keyScheme: "buture", minimap: true, showWelcome: true,
+  };
 }
 
 function load(): Settings {

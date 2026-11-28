@@ -23,6 +23,18 @@ export interface Lesson extends Base {
   body: string;
 }
 
+/** Como um exercício de assembly é montado e testado. */
+export interface AsmSpec {
+  /** Rótulos que o aluno implementa. O app acrescenta `.globl` por conta própria. */
+  fns?: string[];
+  /** Declarações extras em C do harness (ex.: ponteiros de função com `sysv_abi`). */
+  decls?: string;
+  /** Corpo do `main` em C do harness. Chame as funções do aluno com `CALL(nome, a, b, c, d)`. */
+  main?: string;
+  /** Desafio de tamanho: no máximo N instruções no código do aluno. */
+  maxInsns?: number;
+}
+
 export interface Program extends Base {
   kind: "program";
   brief: string;
@@ -39,11 +51,14 @@ export interface Program extends Base {
   files?: boolean;
   /** Exercício de desempenho: só passa a solução eficiente. */
   perf?: boolean;
+  /** Só no modo Assembly: harness em C, funções do aluno e limites. */
+  asm?: AsmSpec;
 }
 
 export type Question = { q: string; explain: string } & (
   | { type: "choice"; options: string[]; answer: number }
-  | { type: "num"; answer: number }
+  /** `verify` (opcional): trecho de assembly que deixa a resposta em rax; os testes o executam de verdade. */
+  | { type: "num"; answer: number; verify?: string }
   /** `items` na ordem CORRETA; a tela embaralha. */
   | { type: "order"; items: string[] }
 );

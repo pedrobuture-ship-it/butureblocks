@@ -1,6 +1,6 @@
 // Roteiro de autoteste do app real. Só entra no bundle com VITE_SELFTEST=1 e só roda em debug com BUTURE_SELFTEST=<pasta>.
 import { invoke } from "@tauri-apps/api/core";
-import { dbgContinue, dbgNext, toggleBreakpoint } from "@/debug/session";
+import { dbgContinue, dbgFinish, dbgNext, dbgStep, readMemory, toggleBreakpoint } from "@/debug/session";
 import { api } from "@/lib/api";
 import { applyTheme } from "@/lib/theme";
 import { TEMPLATES } from "@/lib/templates";
@@ -10,7 +10,7 @@ import { redo, undo } from "@codemirror/commands";
 import { formatDocument } from "@/format/apply";
 import { getEditorView } from "@/editor/viewRef";
 import {
-  build, insertTemplate, openPath, saveTab, newTab, openItem, openProject, runActive, scheduleLiveCheck,
+  build, generateAsmView, openGeneratedAsm, setMode, insertTemplate, openPath, saveTab, newTab, openItem, openProject, runActive, scheduleLiveCheck,
   sendTerminalInput, setDoc, startDebug, stopDebug, testItem, runLab, confirmLab,
 } from "@/store/actions";
 import { activeTab, helloTab, useApp } from "@/store/app";
@@ -126,11 +126,13 @@ export async function runSelftest(dir: string): Promise<void> {
     useProgress.getState().reset();
     const first = helloTab();
     first.doc = TEMPLATES[0]?.code("pt") ?? "";
-    app().set({ tabs: [first], activeId: first.id, project: null, breakpoints: {}, profile: null, diagnostics: [] });
+    app().set({ tabs: [first], activeId: first.id, mode: "c", project: null, breakpoints: {}, profile: null, diagnostics: [] });
+    delete document.documentElement.dataset.mode;
+    useSettings.getState().set({ sidebar: true });
     await waitFor(() => app().toolchain !== undefined);
     check("toolchain detectada", !!app().toolchain, app().toolchain?.version ?? "");
     check("gdb detectado", !!app().toolchain?.gdb, app().toolchain?.gdb ?? "");
-    app().set({ sideTab: "templates" });
+    app().set({ sideTab: "files" });
     check("modo claro é o padrão", document.documentElement.dataset.theme === "light", document.documentElement.dataset.theme ?? "");
     check("nenhuma animação rodando (CSS)", document.getAnimations().length === 0, String(document.getAnimations().length));
     await scene("01-light-main");
@@ -144,7 +146,7 @@ export async function runSelftest(dir: string): Promise<void> {
     wolf?.click();
     await sleep(150);
     check("clicar de novo mostra a barra lateral", useSettings.getState().sidebar && !!document.querySelector(".sidebar"));
-    check("ícones svg nos menus e botões", document.querySelectorAll(".menubar svg").length >= 7, String(document.querySelectorAll(".menubar svg").length));
+    check("ícones svg nos menus e botões", document.querySelectorAll(".menubar svg").length >= 5, String(document.querySelectorAll(".menubar svg").length));
     await typingBench("digitação em arquivo de 700 linhas");
     await typingBench("repetição");
 
@@ -343,7 +345,7 @@ export async function runSelftest(dir: string): Promise<void> {
     app().set({ learnRun: null });
 
     // 6) depurador: breakpoint, variáveis, passo, continuar
-    app().set({ sideTab: "templates" });
+    app().set({ sideTab: "files" });
     insertTemplate("loops");
     const lt = activeTab(app());
     const bpLine = lineOf(lt.doc, 'printf("while');
@@ -431,7 +433,7 @@ export async function runSelftest(dir: string): Promise<void> {
     useSettings.getState().set({ mode: "dark" });
     await sleep(200);
     check("modo escuro aplicado", document.documentElement.dataset.theme === "dark" && useSettings.getState().resolved === "dark");
-    check("terminal segue o modo escuro", getComputedStyle(document.documentElement).getPropertyValue("--surface").trim() === "#171c22");
+    check("terminal segue o modo escuro", getComputedStyle(document.documentElement).getPropertyValue("--surface").trim() === "#1f1f24");
     app().set({ bottomTab: "problems", sideTab: "missions" });
     await build();
     await scene("10-dark-main");
@@ -451,6 +453,327 @@ export async function runSelftest(dir: string): Promise<void> {
     await scene("13-light-settings");
     app().set({ settingsOpen: false });
     check("nenhuma animação rodando (fim)", document.getAnimations().length === 0);
+
+    // 9) modo Assembly (x86-64, sintaxe Intel)
+    check("modo C é o padrão", app().mode === "c" && !!document.querySelector(".scheme > button"));
+    const { ASM_TEMPLATES } = await import("@/asm/templates");
+    (document.querySelector(".scheme > button") as HTMLButtonElement).click();
+    await sleep(120);
+    check("seletor de esquema lista C e ASM", document.querySelectorAll(".scheme .dropdown button").length === 2 && document.querySelector(".scheme .dropdown button.cur")?.getAttribute("data-mode") === "c");
+    (document.querySelector('.scheme .dropdown button[data-mode="asm"]') as HTMLButtonElement).click();
+    await sleep(300);
+    check("clicar em ASM troca o modo", app().mode === "asm" && document.documentElement.dataset.mode === "asm" && activeTab(app()).name === "main.s", `${app().mode} ${activeTab(app()).name}`);
+    check("marca vira Assembly Buture", document.querySelector(".brand-name")?.textContent === "Assembly Buture", document.querySelector(".brand-name")?.textContent ?? "");
+    check("só as abas do modo aparecem", document.querySelectorAll(".tabbar .tab").length === 1);
+    check("azul nos dois modos (como o Xcode)", getComputedStyle(document.documentElement).getPropertyValue("--brand-fill").trim() === "#007aff", getComputedStyle(document.documentElement).getPropertyValue("--brand-fill").trim());
+    check("editor usa a linguagem asm", !!document.querySelector(".cm-line") && (getEditorView()?.state.doc.toString() ?? "").includes("print_str"));
+    app().set({ bottomTab: "terminal" });
+    await scene("20-asm-hello");
+    await runActive();
+    await waitFor(() => app().profile != null, 15000);
+    check("asm: olá mundo compila e roda", app().build.status === "ok" && app().profile?.exitCode === 0, `${app().build.status} ${app().rawOutput.slice(0, 200)} ${JSON.stringify(app().profile)}`);
+    check("asm: terminal mostra a saída", await waitFor(() => term().includes("Olá, mundo!")), JSON.stringify(term().slice(0, 80)));
+
+    // todos os modelos montam e rodam
+    for (const tp of ASM_TEMPLATES) {
+      insertTemplate(tp.id);
+      const out = await build();
+      const run = out?.exe ? await api.runCaptured(out.exe, "7\n5\n", 5000) : null;
+      check(`asm modelo ${tp.id} roda`, !!out?.ok && run?.code === 0 && (run?.stdout.trim().length ?? 0) > 0, `${app().rawOutput.slice(0, 160)} -> ${JSON.stringify(run?.stdout)}`);
+      if (tp.id === "soma") check("asm: modelo soma lê 7 e 5 e imprime 12", !!run?.stdout.includes("12"), JSON.stringify(run?.stdout));
+      if (tp.id === "recursao") check("asm: fatorial(5) = 120", !!run?.stdout.includes("120"), JSON.stringify(run?.stdout));
+    }
+
+    // erros traduzidos
+    const bad = newTab("    .globl main\n    .text\nmain:\n    mvo rax, 1\n    mov [rbx], 1\n    ret # ok ; x\n", "ruim.s", undefined, "asm");
+    await build();
+    const ds = app().diagnostics;
+    check("asm: erro de instrução tem linha 4", ds.some((d) => d.line === 4 && d.severity === "error"), JSON.stringify(ds.map((d) => [d.line, d.message])));
+    check("asm: sugere mov", !!ds.find((d) => d.line === 4)?.friendly?.tip?.includes("mov"), JSON.stringify(ds.find((d) => d.line === 4)?.friendly));
+    check("asm: tamanho ambíguo traduzido", !!ds.find((d) => d.line === 5)?.friendly?.tip?.includes("qword ptr"), JSON.stringify(ds.find((d) => d.line === 5)?.friendly));
+    app().set({ bottomTab: "problems" });
+    await scene("21-asm-errors");
+    setDoc(bad.id, "    .text\nfoo:\n    ret\n");
+    await build();
+    check("asm: falta main é explicada", app().diagnostics.some((d) => d.friendly?.title.includes("main")), JSON.stringify(app().diagnostics.map((d) => d.friendly?.title ?? d.message)));
+    setDoc(bad.id, "main:\n    mov rax, 1\n");
+    useApp.getState().set({ live: null });
+    scheduleLiveCheck();
+    setDoc(bad.id, "main:\n    mov rax, 1 ; comentario\n");
+    scheduleLiveCheck();
+    await waitFor(() => (app().live?.diags.length ?? 0) > 0, 6000);
+    check("asm: checagem ao vivo acha o ';'", !!app().live?.diags[0]?.friendly?.tip?.includes("#"), JSON.stringify(app().live?.diags[0]?.friendly));
+
+    // formatador
+    setDoc(bad.id, "    .globl main\n.text\nmain:\nmov rax,5 # cinco\n   add  rax,rbx\nret\n");
+    await sleep(300);
+    const fr = await formatDocument(true);
+    check("asm: formatar alinha as instruções", fr === "changed" && (getEditorView()?.state.doc.toString() ?? "").includes("    mov     rax, 5"), JSON.stringify(getEditorView()?.state.doc.toString().slice(0, 100)));
+
+    // depurador de instruções
+    const dprog = [
+      "    .globl main",
+      "    .data",
+      "vetor:  .quad 11, 22, 33",
+      "    .text",
+      "main:",
+      "    mov rax, 5",
+      "    mov rbx, 7",
+      "    add rax, rbx",
+      "    cmp rax, 12",
+      "    je .igual",
+      "    xor eax, eax",
+      "    ret",
+      ".igual:",
+      "    push rax",
+      "    mov rdi, rax",
+      "    call print_int",
+      "    pop rax",
+      "    xor eax, eax",
+      "    ret",
+      "",
+    ].join("\n");
+    const dt = newTab(dprog, "dbg.s", undefined, "asm");
+    toggleBreakpoint(dt.id, null, 8);
+    await startDebug();
+    await waitFor(() => app().debug.status === "paused", 12000);
+    check("asm: depurador para em main", app().debug.status === "paused" && app().debug.line === 6, `${app().debug.status} L${app().debug.line} ${app().debug.message ?? ""}`);
+    await waitFor(() => Object.keys(app().asmDbg.regs).length > 5, 4000);
+    check("asm: registradores chegaram", !!app().asmDbg.regs.rip && !!app().asmDbg.regs.rsp && !!app().asmDbg.regs.eflags, JSON.stringify(Object.keys(app().asmDbg.regs)));
+    check("asm: instrução atual", /^mov\b/.test(app().asmDbg.insn ?? ""), app().asmDbg.insn ?? "null");
+    await dbgContinue();
+    await waitFor(() => app().debug.status === "paused" && app().debug.line === 8, 6000);
+    await waitFor(() => app().asmDbg.regs.rax === "5", 3000);
+    check("asm: breakpoint na linha do add; rax=5, rbx=7", app().debug.line === 8 && app().asmDbg.regs.rax === "5" && app().asmDbg.regs.rbx === "7", `L${app().debug.line} rax=${app().asmDbg.regs.rax} rbx=${app().asmDbg.regs.rbx}`);
+    await dbgNext();
+    await waitFor(() => app().debug.line === 9, 6000);
+    await waitFor(() => app().asmDbg.regs.rax === "c", 3000);
+    check("asm: depois do add, rax = 12 e rax destacado", app().asmDbg.regs.rax === "c" && app().asmDbg.prev.rax === "5", `rax=${app().asmDbg.regs.rax} prev=${app().asmDbg.prev.rax}`);
+    await dbgNext();
+    await waitFor(() => app().debug.line === 10, 6000);
+    await waitFor(() => /^je\b/.test(app().asmDbg.insn ?? ""), 3000);
+    const flags = (await import("@/debug/regs")).flagsOf(app().asmDbg.regs);
+    check("asm: depois do cmp, ZF = 1", flags?.ZF === true, JSON.stringify(flags));
+    await sleep(300);
+    app().set({ bottomTab: "debug" });
+    await scene("22-asm-debug");
+    check("asm: painel mostra a previsão do salto", !!document.querySelector(".jumpnote.taken"), document.querySelector(".jumpnote")?.textContent ?? "sem nota");
+    check("asm: painel de registradores e flags desenhado", document.querySelectorAll(".regs tr").length === 17 && document.querySelectorAll(".flag").length === 6);
+    await dbgNext();
+    await waitFor(() => app().debug.line === 14, 6000);
+    await dbgNext();
+    await waitFor(() => app().debug.line === 15, 6000);
+    await waitFor(() => app().asmDbg.stack[0]?.value === 12n, 4000);
+    check("asm: push colocou 12 no topo da pilha", app().asmDbg.stack[0]?.value === 12n && app().asmDbg.stack[0]?.tags.includes("rsp") === true, JSON.stringify(app().asmDbg.stack.slice(0, 2).map((x) => [x.addr.toString(16), x.value.toString(), x.tags])));
+    await readMemory("&vetor");
+    await waitFor(() => !!app().asmDbg.mem?.data, 3000);
+    const mb = app().asmDbg.mem?.data?.bytes ?? [];
+    check("asm: memória de &vetor tem 11, 22, 33", mb[0] === 11 && mb[8] === 22 && mb[16] === 33, JSON.stringify(mb.slice(0, 24)));
+    // entra na rotina da biblioteca (sem linha de código) e volta
+    await dbgNext();
+    await waitFor(() => app().debug.line === 16, 6000);
+    await dbgStep();
+    await waitFor(() => app().debug.status === "paused" && app().debug.line === null, 6000);
+    check("asm: stepi entra em print_int (sem linha de código)", app().debug.line === null && app().debug.stack[0]?.func === "print_int", JSON.stringify(app().debug.stack[0]));
+    await dbgFinish();
+    await waitFor(() => app().debug.status === "paused" && app().debug.line === 17, 8000);
+    check("asm: sair da rotina volta à linha seguinte do call", app().debug.line === 17, `L${app().debug.line} ${app().debug.status}`);
+    await dbgContinue();
+    await waitFor(() => app().debug.status === "exited", 8000);
+    check("asm: saída 12 apareceu no terminal", term().includes("12"), JSON.stringify(term().slice(0, 60)));
+    await stopDebug();
+
+    // falha em tempo de execução vira dica
+    const crash = newTab("    .globl main\n    .text\nmain:\n    mov rax, 0\n    mov rbx, [rax]\n    ret\n", "crash.s", undefined, "asm");
+    void crash;
+    await startDebug();
+    await waitFor(() => app().debug.status === "paused", 12000);
+    await dbgContinue();
+    await waitFor(() => (app().debug.message ?? "").includes("SIGSEGV"), 8000);
+    await waitFor(() => !!app().asmDbg.hint, 4000);
+    check("asm: SIGSEGV traduzido com dica", (app().debug.message ?? "").includes("SIGSEGV") && !!app().asmDbg.hint?.includes("memória"), `${app().debug.message} | ${app().asmDbg.hint}`);
+    await stopDebug();
+
+    // trilhas de assembly pelo app de verdade (inclui o harness em C compilado à parte)
+    const { SOL: ASOL } = await import("@/learn/asm/solutions");
+    const solveAsm = async (id: string, code: string): Promise<boolean> => {
+      openItem(id);
+      setDoc(activeTab(app()).id, code);
+      await sleep(80);
+      await testItem();
+      await waitFor(() => app().learnRun?.status === "done", 25000);
+      return app().learnRun?.passed === true;
+    };
+    const xpA = useProgress.getState().xp();
+    check("asm: item abre como aba .s no modo ASM", (openItem("s1-p-soma"), app().mode === "asm" && activeTab(app()).name === "s1-p-soma.s" && activeTab(app()).learnId === "s1-p-soma"));
+    check("asm: código inicial reprova", !(await solveAsm("s1-p-soma", activeTab(app()).doc)));
+    check("asm: exercício de programa inteiro passa (s1-p-soma)", await solveAsm("s1-p-soma", ASOL["s1-p-soma"] ?? ""), JSON.stringify(app().learnRun?.results.map((r) => r.got)));
+    check("asm: XP aumentou", useProgress.getState().xp() > xpA);
+    check("asm: exercício de função com harness em C passa (s3-f-quadrado)", await solveAsm("s3-f-quadrado", ASOL["s3-f-quadrado"] ?? ""), `${app().rawOutput.slice(0, 200)} ${JSON.stringify(app().learnRun?.results.map((r) => r.got))}`);
+    check(
+      "asm: função que estraga rbx é reprovada com aviso",
+      !(await solveAsm("s3-f-quadrado", "quadrado:\n    mov rbx, 5\n    mov rax, rdi\n    imul rax, rdi\n    ret\n")) && (app().learnRun?.results[0]?.got ?? "").includes("ERRO"),
+      JSON.stringify(app().learnRun?.results[0]?.got),
+    );
+    check("asm: função recursiva passa (s3-f-fibonacci)", await solveAsm("s3-f-fibonacci", ASOL["s3-f-fibonacci"] ?? ""));
+    check(
+      "asm: desafio de tamanho reprova solução longa",
+      !(await solveAsm("s4-f-minimo", "minimo:\n    mov rax, rdi\n    cmp rdi, rsi\n    jle .f\n    mov rax, rsi\n.f:\n    ret\n")) && (app().learnRun?.results[0]?.got ?? "").includes("instru"),
+      JSON.stringify(app().learnRun?.results[0]),
+    );
+    check("asm: desafio de tamanho aceita a solução curta", await solveAsm("s4-f-minimo", ASOL["s4-f-minimo"] ?? ""));
+    check("asm: SSE com double (s4-f-media)", await solveAsm("s4-f-media", ASOL["s4-f-media"] ?? ""), JSON.stringify(app().learnRun?.results.map((r) => r.got)));
+    openItem("s1-l-regs");
+    await sleep(300);
+    check("asm: aula abre em tela cheia com exemplo ASM", !!document.querySelector(".learn.full .md") && !!document.querySelector(".mdcode .btn") || app().readId === "s1-l-regs", String(app().readId));
+    openItem("s1-l-estrutura");
+    await sleep(300);
+    (document.querySelector(".mdcode .btn") as HTMLButtonElement | null)?.click();
+    await sleep(300);
+    check("asm: botão de exemplo abre aba .s", app().mode === "asm" && activeTab(app()).doc.includes("print_str"), activeTab(app()).name);
+    app().set({ sideTab: "missions", readId: null });
+    await sleep(300);
+    check("asm: barra lateral mostra 4 trilhas de assembly", document.querySelectorAll(".tfolder").length === 4, String(document.querySelectorAll(".tfolder").length));
+    await scene("24-asm-trails");
+
+    // C → Assembly
+    check("asm: troca de volta para C", setMode("c") && app().mode === "c" && document.documentElement.dataset.mode === "c");
+    check("C: as abas do C voltam", activeTab(app()).mode === "c");
+    insertTemplate("hello");
+    await generateAsmView(0);
+    const av = app().asmView;
+    check("C→ASM: gerou instruções ligadas às linhas de C", !!av && av.entries.some((e) => e.kind === "ins" && e.cline != null) && av.entries.some((e) => e.text === "main:"), `${av?.entries.length} ${av?.error ?? ""}`);
+    await scene("23-c-asmview");
+    await generateAsmView(2);
+    check("C→ASM: -O2 também gera", (app().asmView?.entries.length ?? 0) > 0 && app().asmView?.opt === 2);
+    openGeneratedAsm();
+    await sleep(300);
+    check("C→ASM: abrir como programa ASM troca de modo", app().mode === "asm" && activeTab(app()).name.startsWith("gcc"), `${app().mode} ${activeTab(app()).name}`);
+    const gen = await build();
+    const grun = gen?.exe ? await api.runCaptured(gen.exe, "", 5000) : null;
+    check("C→ASM: o assembly gerado monta e roda", !!gen?.ok && grun?.code === 0 && (grun?.stdout ?? "").includes("Olá, mundo!"), `${app().rawOutput.slice(0, 200)} ${JSON.stringify(grun?.stdout)}`);
+    setMode("c");
+
+    // 10) visual estilo Xcode: barra de ferramentas, navegadores, inspetor, busca rápida, atalhos e transparência
+    const setS = (p: Partial<ReturnType<typeof useSettings.getState>>) => useSettings.getState().set(p);
+    setS({ sidebar: true, bottomOpen: true, inspector: false });
+    insertTemplate("hello");
+    await sleep(200);
+    check("interface usa Inter", getComputedStyle(document.body).fontFamily.includes("Inter"), getComputedStyle(document.body).fontFamily.slice(0, 60));
+    await build();
+    await sleep(200);
+    check("área de atividade mostra o build", /concluído|succeeded/i.test(document.querySelector(".activity .what")?.textContent ?? ""), document.querySelector(".activity")?.textContent ?? "");
+    app().set({ bottomTab: "debug" });
+    await sleep(200);
+    const flat = document.querySelector(".dbar .btn:not(.primary)") as HTMLElement | null;
+    const fs = flat ? getComputedStyle(flat) : null;
+    check("botões planos (sem sombra, raio pequeno)", !!fs && fs.boxShadow === "none" && parseFloat(fs.borderRadius) <= 8, `${fs?.boxShadow} ${fs?.borderRadius}`);
+    const prim = document.querySelector(".dbar .btn.primary") as HTMLElement | null;
+    check("botão primário azul sólido", !!prim && getComputedStyle(prim).backgroundImage === "none", prim ? getComputedStyle(prim).backgroundImage : "sem botão");
+    app().set({ cursor: { line: 4, col: 1 } });
+    await sleep(400);
+    check("jump bar mostra arquivo e função", /main\d*\.c/.test(document.querySelector(".jumpbar")?.textContent ?? "") && (document.querySelector(".jumpbar")?.textContent ?? "").includes("main()"), document.querySelector(".jumpbar")?.textContent ?? "");
+    check("abas têm ícone de tipo", !!document.querySelector(".tab .tfi"));
+    check("minimapa aparece", !!document.querySelector(".cm-minimap-gutter, [class*='minimap']"));
+
+    setS({ inspector: true });
+    app().set({ cursor: { line: 4, col: 8 } });
+    await sleep(300);
+    check("inspetor mostra a ajuda de printf", document.querySelector(".qh-title")?.textContent === "printf", document.querySelector(".insp-body")?.textContent?.slice(0, 80) ?? "");
+    setS({ inspector: false });
+
+    // navegadores
+    app().set({ sideTab: "search", navFilter: "" });
+    await sleep(200);
+    const sbox = document.querySelector(".navsearch input") as HTMLInputElement | null;
+    if (sbox) {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(sbox, "printf");
+      sbox.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    await waitFor(() => document.querySelectorAll(".hit").length > 0, 3000);
+    check("busca acha printf nas abas", document.querySelectorAll(".hit").length >= 1, String(document.querySelectorAll(".hit").length));
+    const ht = activeTab(app());
+    toggleBreakpoint(ht.id, null, 4);
+    app().set({ sideTab: "breakpoints" });
+    await sleep(200);
+    check("navegador de breakpoints lista a seta", document.querySelectorAll(".bpitem .arrow").length >= 1);
+    toggleBreakpoint(ht.id, null, 4);
+    const brk = newTab("#include <stdio.h>\nint main(void) {\n    printf(\"x\")\n    return 0;\n}\n", "erro-ui.c", undefined, "c");
+    await build();
+    app().set({ sideTab: "problems" });
+    await sleep(300);
+    check("navegador de problemas lista o erro", document.querySelectorAll(".bpitem").length >= 1, String(document.querySelectorAll(".bpitem").length));
+    check("erro aparece no fim da linha", !!document.querySelector(".cm-inline-diag.error"), document.querySelector(".cm-inline-diag")?.textContent ?? "sem");
+    check("contagem de erros na barra de atividade", !!document.querySelector(".activity .counts .e"));
+    void brk;
+    insertTemplate("hello");
+
+    // busca rápida
+    app().set({ quickOpen: true });
+    await sleep(250);
+    const qin = document.querySelector(".quick input") as HTMLInputElement | null;
+    check("busca rápida abre com lista", !!qin && document.querySelectorAll(".quick li").length > 0);
+    if (qin) {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(qin, "main");
+      qin.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    await sleep(250);
+    check("busca rápida filtra por símbolo", Array.from(document.querySelectorAll(".quick li")).some((l) => (l.textContent ?? "").includes("main")));
+    app().set({ quickOpen: false });
+
+    // atalhos estilo Xcode
+    setS({ keyScheme: "xcode" });
+    app().set({ profile: null });
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "r", ctrlKey: true, bubbles: true, cancelable: true }));
+    await waitFor(() => app().profile != null, 15000);
+    check("Ctrl+R executa (esquema Xcode)", app().profile?.exitCode === 0 && app().build.status === "ok");
+    app().set({ profile: null });
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "F9", bubbles: true, cancelable: true }));
+    await sleep(800);
+    check("F9 não executa no esquema Xcode", app().profile == null && app().build.status === "ok" && !app().running);
+    setS({ keyScheme: "buture" });
+
+    // painéis redimensionáveis e escondíveis
+    setS({ sidebarW: 320, bottomH: 260 });
+    await sleep(200);
+    check("larguras e alturas vêm das configurações", (document.querySelector(".sidebar") as HTMLElement | null)?.style.width === "320px" && (document.querySelector(".bottom") as HTMLElement | null)?.style.height === "260px");
+    setS({ bottomOpen: false });
+    await sleep(150);
+    check("área de depuração some e volta", !document.querySelector(".bottom"));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "y", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    await sleep(150);
+    check("Ctrl+Shift+Y reabre a área de depuração", !!document.querySelector(".bottom"));
+    setS({ sidebarW: 264, bottomH: 300 });
+
+    // reduzir transparência
+    setS({ reduceTransparency: true });
+    applyTheme();
+    await sleep(150);
+    check("reduzir transparência remove o vidro", document.documentElement.dataset.solid === "1" && getComputedStyle(document.querySelector(".sidebar") as HTMLElement).backdropFilter === "none");
+    setS({ reduceTransparency: false });
+    applyTheme();
+    await sleep(100);
+    check("vidro volta quando desligado", document.documentElement.dataset.solid === "0");
+
+    // boas-vindas e configurações com abas
+    app().set({ welcomeOpen: true });
+    await sleep(200);
+    check("boas-vindas com lobo e ações", !!document.querySelector(".welcome img") && document.querySelectorAll(".welcome .act").length >= 4);
+    await scene("25-welcome");
+    app().set({ welcomeOpen: false, settingsOpen: true });
+    await sleep(200);
+    check("configurações têm 4 abas", document.querySelectorAll(".settabs button").length === 4);
+    app().set({ settingsOpen: false });
+    setS({ inspector: true });
+    app().set({ sideTab: "files", cursor: { line: 4, col: 8 } });
+    await sleep(300);
+    await scene("26-xcode-light");
+    setS({ mode: "dark" });
+    applyTheme();
+    await sleep(300);
+    await scene("27-xcode-dark");
+    setS({ mode: "light", inspector: false });
+    applyTheme();
     scheduleLiveCheck();
   } catch (e) {
     failures++;

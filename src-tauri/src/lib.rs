@@ -1,3 +1,4 @@
+mod asm;
 mod compile;
 mod debugger;
 mod exec;
@@ -23,6 +24,9 @@ pub fn run() {
             toolchain::toolchain_install,
             compile::compile,
             compile::check_syntax,
+            asm::compile_asm,
+            asm::check_asm,
+            asm::emit_asm,
             runner::run_program,
             runner::pty_open_bare,
             runner::pty_write,

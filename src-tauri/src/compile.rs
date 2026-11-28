@@ -16,7 +16,7 @@ pub struct CompileResult {
     pub duration_ms: u64,
 }
 
-fn out_dir(app: &AppHandle) -> Result<PathBuf, String> {
+pub(crate) fn out_dir(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = app
         .path()
         .app_cache_dir()
@@ -26,7 +26,7 @@ fn out_dir(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(dir)
 }
 
-fn hash(s: &str) -> u64 {
+pub(crate) fn hash(s: &str) -> u64 {
     // FNV-1a: estável entre execuções (DefaultHasher não é).
     let mut h: u64 = 0xcbf29ce484222325;
     for b in s.bytes() {
@@ -36,7 +36,7 @@ fn hash(s: &str) -> u64 {
     h
 }
 
-fn base_cmd(cc: &str) -> Command {
+pub(crate) fn base_cmd(cc: &str) -> Command {
     let mut cmd = Command::new(cc);
     cmd.env("LC_ALL", "C").env("LANGUAGE", "en").env("LANG", "C");
     cmd

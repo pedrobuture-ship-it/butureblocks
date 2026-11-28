@@ -3,8 +3,10 @@ import { activateTab, closeTab, newTab } from "@/store/actions";
 import { isDirty, useApp } from "@/store/app";
 
 export function TabBar() {
-  const tabs = useApp((s) => s.tabs);
+  const all = useApp((s) => s.tabs);
+  const mode = useApp((s) => s.mode);
   const activeId = useApp((s) => s.activeId);
+  const tabs = all.filter((t) => t.mode === mode);
   return (
     <div className="tabbar">
       {tabs.map((t) => (
@@ -15,6 +17,7 @@ export function TabBar() {
           onAuxClick={(e) => e.button === 1 && void closeTab(t.id)}
           title={t.path ?? t.name}
         >
+          <span className={`tfi ${/\.h$/i.test(t.name) ? "h" : t.mode === "asm" ? "s" : "c"}`}>{/\.h$/i.test(t.name) ? "H" : t.mode === "asm" ? "S" : "C"}</span>
           {t.learnId && <Trophy size={13} className="tmis" />}
           <span className="tname">{t.name}</span>
           {t.path && isDirty(t) && <span className="tdirty">●</span>}

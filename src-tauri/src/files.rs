@@ -24,7 +24,7 @@ pub struct Entry {
     pub path: String,
 }
 
-/// Lista arquivos .c e .h de uma pasta (até 3 níveis), ignorando pastas ocultas.
+/// Lista arquivos .c, .h e de assembly (.s, .S, .asm) de uma pasta (até 3 níveis), ignorando pastas ocultas.
 #[tauri::command]
 pub fn list_project(dir: String) -> Result<Vec<Entry>, String> {
     fn walk(dir: &Path, root: &Path, depth: u8, out: &mut Vec<Entry>) {
@@ -41,7 +41,7 @@ pub fn list_project(dir: String) -> Result<Vec<Entry>, String> {
                 if depth < 3 {
                     walk(&p, root, depth + 1, out);
                 }
-            } else if matches!(p.extension().and_then(|x| x.to_str()), Some("c" | "h")) {
+            } else if matches!(p.extension().and_then(|x| x.to_str()), Some("c" | "h" | "s" | "S" | "asm")) {
                 let rel = p.strip_prefix(root).unwrap_or(&p).to_string_lossy().replace('\\', "/");
                 out.push(Entry { name: rel, path: p.to_string_lossy().into_owned() });
             }
@@ -61,12 +61,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn lists_only_c_and_h_skipping_hidden_dirs() {
+    fn lists_only_source_files_skipping_hidden_dirs() {
         let d = tempfile::tempdir().unwrap();
         let p = d.path();
         std::fs::write(p.join("main.c"), "").unwrap();
         std::fs::write(p.join("util.h"), "").unwrap();
         std::fs::write(p.join("notes.txt"), "").unwrap();
+        std::fs::write(p.join("boot.s"), "").unwrap();
         std::fs::create_dir(p.join(".git")).unwrap();
         std::fs::write(p.join(".git/x.c"), "").unwrap();
         std::fs::create_dir(p.join("src")).unwrap();
@@ -76,7 +77,7 @@ mod tests {
             .into_iter()
             .map(|e| e.name)
             .collect();
-        assert_eq!(names, vec!["main.c", "src/lib.c", "util.h"]);
+        assert_eq!(names, vec!["boot.s", "main.c", "src/lib.c", "util.h"]);
     }
 
     #[test]

@@ -1,16 +1,27 @@
 # C-Buture
 
-IDE de **C para iniciantes** — o espírito do Code::Blocks, só que moderna: compilador embutido, erros traduzidos para português, depurador visual e um visual limpo em azul e branco, **modo claro e escuro**, sem animações. Windows e Linux.
+IDE de **C para iniciantes** — o espírito do Code::Blocks, só que moderna: compilador embutido, erros traduzidos para português, depurador visual e uma interface **inspirada no Xcode** (painéis arredondados com vidro fosco, azul do sistema, botões planos), **modo claro e escuro**, sem animações. Windows e Linux.
+
+Um seletor de esquema **C / ASM** na barra de ferramentas transforma o app no **Assembly Buture**: assembly **x86-64 em sintaxe Intel**, montado com o mesmo GCC (sem instalar nada novo), com depurador de instruções (registradores, flags, pilha e memória) e trilhas de estudo próprias.
 
 Stack: **Tauri 2 (Rust) + React + TypeScript**, CodeMirror 6, xterm.js + PTY real (`portable-pty`), GDB/MI.
 
 ## Recursos
+- **Interface estilo Xcode**: barra de ferramentas com ▶/■ e depurar, **seletor de esquema** (C ou ASM) e **área de atividade** no centro ("Build concluído · 52 ms", contagem de ⛔ e ⚠, "Pausado na linha 10"). À esquerda o **navegador** (Projeto, Busca, Problemas, Breakpoints, Trilhas, com filtro no rodapé); à direita o **inspetor** (**Ajuda rápida** do que está sob o cursor: instruções, registradores, funções da libc; e dados do arquivo); embaixo a **área de depuração**. Os três painéis são redimensionáveis (arraste a borda; duplo clique restaura) e escondíveis; as larguras ficam salvas.
+- **Editor**: abas com ícone de tipo (C, H, S), **jump bar** (pasta › arquivo › função ou rótulo + posição do cursor), **minimapa** (arquivos de até 400 linhas), **breakpoint como seta azul** no número da linha, **mensagem de erro no fim da linha**, e a paleta de cores do tema padrão do Xcode. **Abrir rapidamente** (`Ctrl+P`): abas, arquivos, símbolos e aulas.
+- **Reduzir transparência** (Configurações › Aparência, e acompanha a preferência do sistema): troca o vidro fosco por cores sólidas. Fontes Inter e JetBrains Mono embutidas.
+- **Dois esquemas de atalhos** (Configurações › Atalhos): *C-Buture* (`F9`, `F8`, `F5`…) e *estilo Xcode* (`Ctrl+R` executa, `Ctrl+B` compila, `Ctrl+.` para, `F6`/`F7`/`F8` passo a passo, `Ctrl+Alt+Y` continua). Nos dois: `Ctrl+P` abrir rapidamente, `Ctrl+0` navegador, `Ctrl+⇧+Y` área de depuração, `Ctrl+Alt+0` inspetor, `Ctrl+\` breakpoint na linha.
+- **Boas-vindas** (como a do Xcode) na primeira execução, e **Configurações com abas** (Geral, Editor, Aparência, Atalhos).
 - **F9** compila e roda. Terminal interativo real (`scanf`, `Ctrl+C`, cores).
 - **Erros em linguagem simples** (PT/EN): ~40 regras sobre as mensagens do GCC, com dicas e sublinhado na linha. Checagem de sintaxe ao digitar (`gcc -fsyntax-only`).
 - **Formatador** (clang-format em WebAssembly, sem instalar nada): `⇧Alt+F` ou Executar › Formatar código. Só mexe em espaços (se mexesse em outra coisa, recusa), vira um passo de desfazer e os breakpoints acompanham as linhas. Formata só a seleção, se houver uma. 3 estilos (C-Buture, K&R, Allman), "formatar ao salvar" opcional e um `.clang-format` do projeto, se existir, vence.
 - **Modo arquivo único** (sem "projeto" obrigatório) e **modo projeto**: abra uma pasta e todos os `.c` são compilados juntos.
 - **Depurador** (GDB): breakpoints na margem, `F10` próxima linha, `F11` entrar, `⇧F11` sair, variáveis, pilha, **mapa de memória** (arrays, structs, ponteiros → variável apontada), explicação de `SIGSEGV`.
 - **Trilhas de estudo** (134 itens, todas abertas): **Algoritmos**, **Estrutura de Dados 1**, **Estrutura de Dados 2** e **Análise de Algoritmos**. Aulas, quizzes, exercícios com testes automáticos (programas, funções com um `main` escondido, arquivos, detector de vazamento de memória e limite de tempo) e laboratórios que medem o crescimento do seu código e desenham o gráfico. XP e ranks.
+- **Modo Assembly (ASM)**: `mov rax, 5` em vez de `movq $5, %rax`. **F9** monta e roda com o `gcc`/`as` que já vêm com o compilador. Biblioteca **Buture** (`print_int`, `print_str`, `read_int`…) igual no Linux e no Windows, que preserva todos os registradores e alinha a pilha sozinha. Destaque de sintaxe, autocompletar, dica ao passar o mouse (instrução, flags, registrador), formatador próprio, checagem enquanto digita e **erros do montador em português** ("`mvo` não é uma instrução. Você quis dizer `mov`?").
+- **Depurador de instruções**: `F10` executa uma instrução, `F11` entra nas chamadas. Registradores (hex, com sinal, sem sinal, binário, caractere) com destaque do que mudou, **flags** com explicação, **previsão do salto** ("vai pular porque ZF=1"), **pilha** com `rsp` e `rbp` marcados, visão de memória de rótulos de `.data`, e `SIGSEGV` explicado (pilha desalinhada, `ret` com pilha desequilibrada, divisão inválida…).
+- **C → Assembly**: no modo C, Executar › *Ver assembly gerado pelo GCC* mostra o que o compilador produz (`-O0` a `-O3`), cada trecho ligado à linha de C que o gerou. Um botão leva o resultado para o modo ASM.
+- **Trilhas de Assembly** (113 itens): **Fundamentos**, **Controle de fluxo**, **Memória e funções** e **Por dentro do C**. Exercícios de função são chamados por um harness em C e conferem se `rbx`, `rbp` e `r12–r15` foram preservados; desafios de tamanho limitam o número de instruções; há exercícios de ponto flutuante (SSE).
 - **Perfil do programa**: tempo, memória (pico, Linux), código de saída, nível de ameaça (avisos).
 - 10 modelos de código, autocompletar com snippets e `#include`, abas, autosave, sessão restaurada.
 - **Claro, escuro ou seguir o sistema** (Configurações › Aparência). Nenhuma animação. Sons opcionais.
@@ -33,7 +44,7 @@ npx tauri build             # instaladores (deb/rpm/AppImage; exe/msi no Windows
 Linux precisa de `webkit2gtk-4.1`, `gtk3`, `librsvg`, `patchelf`.
 
 ### Autoteste do app real
-`VITE_SELFTEST=1 npx tauri build --debug --no-bundle` e execute com `BUTURE_SELFTEST=<pasta>`: o app roda um roteiro de mais de 70 verificações (compila, executa no PTY, depura com GDB, trilhas (função, vazamento, arquivos, desempenho, laboratório), projeto multi-arquivo…) e grava `result.txt`; a cada cena cria `scene-N` e espera `ack-N` (útil para tirar screenshots). Em builds normais esse código nem entra no bundle.
+`VITE_SELFTEST=1 npx tauri build --debug --no-bundle` e execute com `BUTURE_SELFTEST=<pasta>`: o app roda um roteiro de mais de 150 verificações (compila, executa no PTY, depura com GDB, trilhas (função, vazamento, arquivos, desempenho, laboratório), projeto multi-arquivo…) e grava `result.txt`; a cada cena cria `scene-N` e espera `ack-N` (útil para tirar screenshots). Em builds normais esse código nem entra no bundle.
 
 ## Release e atualização automática
 1. Chave de assinatura do updater (já gerada em `~/.tauri/c-buture.key`; **a pública está em `tauri.conf.json`**). Guarde a privada em segredo e cadastre no GitHub: `TAURI_SIGNING_PRIVATE_KEY` (conteúdo do arquivo) e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (vazio, a chave foi gerada sem senha).

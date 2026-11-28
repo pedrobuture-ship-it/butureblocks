@@ -8,7 +8,7 @@ import { sameOutput } from "./check";
 import { compose, needsCompose } from "./compose";
 import { fitClass } from "./fit";
 import { SOL as SA } from "./solutions/algoritmos";
-import { ITEMS, TRACKS } from "./tracks";
+import { C_ITEMS as ITEMS, TRACKS } from "./tracks";
 import { COMPLEXITIES, val, type Program } from "./types";
 import { SLOW } from "./solutions/slow";
 import { SOL as S1 } from "./solutions/ed1";
