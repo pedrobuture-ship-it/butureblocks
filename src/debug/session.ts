@@ -39,8 +39,22 @@ function mi(cmd: string): Promise<MiRecord> {
   });
 }
 
+/** Últimas linhas que o GDB escreveu para o usuário (console e log): mostram a causa quando o programa não parte. */
+let gdbLog: string[] = [];
+let watchdog: ReturnType<typeof setTimeout> | null = null;
+const WATCHDOG_MS = 20000;
+
+function clearWatchdog(): void {
+  if (watchdog) clearTimeout(watchdog);
+  watchdog = null;
+}
+
 function onLine(line: string): void {
   const r = parseMi(line);
+  if ((r.kind === "console" || r.kind === "log") && r.text?.trim()) {
+    gdbLog.push(r.text.trim());
+    if (gdbLog.length > 12) gdbLog.shift();
+  }
   if (r.kind === "result" && r.token != null) {
     const cb = pending.get(r.token);
     if (cb) {
@@ -51,7 +65,10 @@ function onLine(line: string): void {
   }
   if (r.kind === "exec") {
     if (r.cls === "running") app().set({ debug: { ...app().debug, status: "running", message: tr("dbg.running") } });
-    else if (r.cls === "stopped") void onStopped(r);
+    else if (r.cls === "stopped") {
+      clearWatchdog();
+      void onStopped(r);
+    }
   }
 }
 
@@ -71,6 +88,7 @@ function cleanup(status: "off" | "exited"): void {
 }
 
 async function onStopped(r: MiRecord): Promise<void> {
+  clearWatchdog();
   const seq = ++stopSeq;
   const data = r.data ?? {};
   const reason = asString(data.reason);
@@ -206,6 +224,8 @@ export async function debugStart(l: DebugLaunch): Promise<void> {
   await mi("-gdb-set confirm off");
   await mi("-gdb-set pagination off");
   await mi("-gdb-set breakpoint pending off");
+  // sem shell intermediário: no Windows o GDB passaria o programa por cmd/PowerShell, que quebra com espaços ou acentos no caminho
+  await mi("-gdb-set startup-with-shell off");
   if (mode === "asm") await mi("-gdb-set disassembly-flavor intel");
   if (pty.tty) await mi(`-gdb-set inferior-tty ${pty.tty}`);
   else await mi("-gdb-set new-console on");
@@ -217,7 +237,22 @@ export async function debugStart(l: DebugLaunch): Promise<void> {
   // em assembly, `*main` para exatamente na primeira instrução (sem pular o prólogo)
   await mi(mode === "asm" ? "-break-insert -t *main" : "-break-insert -t main");
   term.focus();
-  await mi("-exec-run");
+  gdbLog = [];
+  // se o programa não chegar ao `main` em 20 s, mostra o que o GDB disse em vez de ficar parado em silêncio
+  clearWatchdog();
+  watchdog = setTimeout(() => {
+    if (app().debug.status === "paused" || app().debug.status === "off" || app().debug.status === "exited") return;
+    const why = gdbLog.slice(-4).join(" ").slice(0, 300);
+    app().set({ debug: { ...app().debug, message: `${tr("dbg.noStart")}${why ? `: ${why}` : ""}` } });
+    app().toast(tr("dbg.noStart"), "bad");
+  }, WATCHDOG_MS);
+  const run = await mi("-exec-run");
+  if (run.cls === "error") {
+    clearWatchdog();
+    const msg = asString(run.data?.msg);
+    app().set({ debug: { ...app().debug, status: "off", message: `${tr("dbg.noStart")}: ${msg}` }, running: false });
+    app().toast(`${tr("dbg.noStart")}: ${msg}`, "bad");
+  }
 }
 
 async function insertBp(tabId: string, path: string, line: number): Promise<void> {
@@ -263,6 +298,7 @@ export async function dbgFinish(): Promise<MiRecord> {
 }
 
 export async function debugStop(clearStatus = true): Promise<void> {
+  clearWatchdog();
   await api.gdbStop().catch(() => undefined);
   const id = app().sessionId;
   if (id != null) await api.ptyClose(id).catch(() => undefined);

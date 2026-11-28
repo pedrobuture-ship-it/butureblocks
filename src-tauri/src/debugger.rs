@@ -30,10 +30,19 @@ pub fn gdb_start(app: AppHandle, state: State<'_, Gdb>, exe: String) -> Result<(
         .env("LC_ALL", "C")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null());
+        .stderr(Stdio::piped());
     let mut child = quiet(&mut cmd).spawn().map_err(|e| e.to_string())?;
     let stdin = child.stdin.take().ok_or("sem stdin")?;
     let stdout = child.stdout.take().ok_or("sem stdout")?;
+    // o que o GDB escreve em stderr (falhas ao iniciar o programa, DLLs que faltam…) vira uma linha de log
+    if let Some(stderr) = child.stderr.take() {
+        let app2 = app.clone();
+        std::thread::spawn(move || {
+            for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+                let _ = app2.emit("gdb-line", format!("&\"{}\\n\"", line.replace('\\', "\\\\").replace('"', "\\\"")));
+            }
+        });
+    }
     std::thread::spawn(move || {
         for line in BufReader::new(stdout).lines().map_while(Result::ok) {
             let _ = app.emit("gdb-line", line);

@@ -71,6 +71,7 @@ const pt = {
   "dbg.segv": "Acesso inválido à memória (segmentation fault). Normalmente um ponteiro nulo ou um índice fora do vetor.",
   "dbg.paused": "pausado na linha",
   "dbg.running": "executando…",
+  "dbg.noStart": "O programa não chegou ao main",
   "dbg.needBuild": "Corrija os erros de compilação antes de depurar.",
   // settings
   "set.title": "Configurações",
@@ -355,6 +356,7 @@ const en: Record<Key, string> = {
   "dbg.segv": "Invalid memory access (segmentation fault). Usually a null pointer or an index outside the array.",
   "dbg.paused": "paused at line",
   "dbg.running": "running…",
+  "dbg.noStart": "The program did not reach main",
   "dbg.needBuild": "Fix the build errors before debugging.",
   "set.title": "Settings",
   "set.lang": "Language",
