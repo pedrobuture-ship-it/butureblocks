@@ -154,7 +154,11 @@ pub fn pty_open_bare(
 ) -> Result<BarePty, String> {
     let pair = native_pty_system().openpty(size(cols, rows)).map_err(|e| e.to_string())?;
     let id = sessions.next.fetch_add(1, Ordering::SeqCst) + 1;
+    // `tty_name` só existe em sistemas Unix; no Windows o depurador usa uma console nova (`new-console`)
+    #[cfg(unix)]
     let tty = pair.master.tty_name().map(|p| p.to_string_lossy().into_owned());
+    #[cfg(not(unix))]
+    let tty: Option<String> = None;
     let reader = pair.master.try_clone_reader().map_err(|e| e.to_string())?;
     let writer = pair.master.take_writer().map_err(|e| e.to_string())?;
     sessions
