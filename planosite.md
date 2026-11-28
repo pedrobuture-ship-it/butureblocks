@@ -12,7 +12,7 @@
 **Recomendação: PolyForm Noncommercial 1.0.0** para o código do app e do site.
 - É uma licença pronta e escrita para software, sem precisar de texto próprio.
 - Proíbe uso comercial, incluindo vender ou cobrar pelo app.
-- Exige manter o aviso de autoria (*Required Notice*). No arquivo `NOTICE` vai: `Required Notice: Copyright (c) 2026 Pedro Buture — https://github.com/pedrobuture`.
+- Exige manter o aviso de autoria (*Required Notice*). No arquivo `NOTICE` vai: `Required Notice: Copyright (c) 2026 Pedro Buture — https://github.com/pedrobuture-ship-it`.
 - Permite estudar, modificar e usar em escola ou faculdade.
 
 **Para textos, foto e trailer do site: CC BY-NC 4.0** (atribuição obrigatória, sem uso comercial). A Creative Commons não recomenda as licenças CC para código; por isso o código fica na PolyForm.
@@ -66,7 +66,7 @@ Sem framework e sem etapa de build: HTML, CSS e um pouco de JS carregam rápido 
    - Versão, data, tamanho e **SHA-256** de cada arquivo.
    - Instruções rápidas: o aviso do SmartScreen ("Mais informações › Executar assim mesmo", porque o instalador não é assinado) e o `chmod +x` do AppImage.
 5. **Código aberto:** link para o repositório, o texto "código aberto para estudo e uso não comercial — não pode ser vendido e deve citar o autor", o nome da licença com link e um resumo em três linhas (pode / não pode / precisa citar).
-6. **Sobre mim:** foto, nome, um parágrafo seu, GitHub `pedrobuture` e e-mail.
+6. **Sobre mim:** foto, nome, um parágrafo seu, GitHub `pedrobuture-ship-it` e e-mail.
 7. **Perguntas frequentes:** "Preciso instalar o GCC?", "Funciona no Mac?" (não), "É grátis?", "Posso usar na minha aula?".
 8. **Rodapé:** licença, repositório, versão e "Feito por Pedro Buture".
 

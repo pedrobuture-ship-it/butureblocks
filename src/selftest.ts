@@ -813,7 +813,7 @@ export async function runSelftest(dir: string): Promise<void> {
     await scene("28-onboarding-1");
     ([...document.querySelectorAll(".onb-foot .btn.primary")][0] as HTMLButtonElement).click();
     await sleep(250);
-    check("segundo passo mostra a foto e os contatos", !!document.querySelector(".onb-photo") && (document.querySelector(".contacts")?.textContent ?? "").includes("pedrobuture") && (document.querySelector(".contacts")?.textContent ?? "").includes("pedrobuture@gmail.com"), document.querySelector(".contacts")?.textContent ?? "");
+    check("segundo passo mostra a foto e os contatos", !!document.querySelector(".onb-photo") && (document.querySelector(".contacts")?.textContent ?? "").includes("pedrobuture-ship-it") && (document.querySelector(".contacts")?.textContent ?? "").includes("pedrobuture@gmail.com"), document.querySelector(".contacts")?.textContent ?? "");
     check("a foto carrega", await new Promise<boolean>((res) => { const im = document.querySelector(".onb-photo") as HTMLImageElement; if (im.complete) res(im.naturalWidth > 0); else { im.onload = () => res(true); im.onerror = () => res(false); } }));
     await scene("29-onboarding-2");
     ([...document.querySelectorAll(".onb-foot .btn")].find((b) => b.classList.contains("primary")) as HTMLButtonElement).click();
@@ -824,7 +824,7 @@ export async function runSelftest(dir: string): Promise<void> {
     applyTheme();
     app().set({ aboutOpen: true });
     await sleep(250);
-    check("Sobre tem a foto e os contatos", !!document.querySelector(".modal .onb-photo") && (document.querySelector(".modal")?.textContent ?? "").includes("pedrobuture@gmail.com") && (document.querySelector(".modal")?.textContent ?? "").includes("pedrobuture"));
+    check("Sobre tem a foto e os contatos", !!document.querySelector(".modal .onb-photo") && (document.querySelector(".modal")?.textContent ?? "").includes("pedrobuture@gmail.com") && (document.querySelector(".modal")?.textContent ?? "").includes("pedrobuture-ship-it"));
     await scene("30-about");
     app().set({ aboutOpen: false });
     const dirty = newTab("int x;\n", "sujo.c", undefined, "c");

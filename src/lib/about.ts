@@ -3,8 +3,8 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 /** Quem fez o C-Buture e como falar com a pessoa. */
 export const AUTHOR = {
   name: "Pedro Buture",
-  github: "pedrobuture",
-  githubUrl: "https://github.com/pedrobuture",
+  github: "pedrobuture-ship-it",
+  githubUrl: "https://github.com/pedrobuture-ship-it",
   email: "pedrobuture@gmail.com",
   photo: "/pedro.jpg",
 };
