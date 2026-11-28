@@ -10,7 +10,7 @@ Stack: **Tauri 2 (Rust) + React + TypeScript**, CodeMirror 6, xterm.js + PTY rea
 - **Formatador** (clang-format em WebAssembly, sem instalar nada): `⇧Alt+F` ou Executar › Formatar código. Só mexe em espaços (se mexesse em outra coisa, recusa), vira um passo de desfazer e os breakpoints acompanham as linhas. Formata só a seleção, se houver uma. 3 estilos (C-Buture, K&R, Allman), "formatar ao salvar" opcional e um `.clang-format` do projeto, se existir, vence.
 - **Modo arquivo único** (sem "projeto" obrigatório) e **modo projeto**: abra uma pasta e todos os `.c` são compilados juntos.
 - **Depurador** (GDB): breakpoints na margem, `F10` próxima linha, `F11` entrar, `⇧F11` sair, variáveis, pilha, **mapa de memória** (arrays, structs, ponteiros → variável apontada), explicação de `SIGSEGV`.
-- **Missões**: 11 contratos com testes automáticos, XP e ranks.
+- **Trilhas de estudo** (134 itens, todas abertas): **Algoritmos**, **Estrutura de Dados 1**, **Estrutura de Dados 2** e **Análise de Algoritmos**. Aulas, quizzes, exercícios com testes automáticos (programas, funções com um `main` escondido, arquivos, detector de vazamento de memória e limite de tempo) e laboratórios que medem o crescimento do seu código e desenham o gráfico. XP e ranks.
 - **Perfil do programa**: tempo, memória (pico, Linux), código de saída, nível de ameaça (avisos).
 - 10 modelos de código, autocompletar com snippets e `#include`, abas, autosave, sessão restaurada.
 - **Claro, escuro ou seguir o sistema** (Configurações › Aparência). Nenhuma animação. Sons opcionais.
@@ -33,7 +33,7 @@ npx tauri build             # instaladores (deb/rpm/AppImage; exe/msi no Windows
 Linux precisa de `webkit2gtk-4.1`, `gtk3`, `librsvg`, `patchelf`.
 
 ### Autoteste do app real
-`VITE_SELFTEST=1 npx tauri build --debug --no-bundle` e execute com `BUTURE_SELFTEST=<pasta>`: o app roda um roteiro de mais de 60 verificações (compila, executa no PTY, depura com GDB, missões, projeto multi-arquivo…) e grava `result.txt`; a cada cena cria `scene-N` e espera `ack-N` (útil para tirar screenshots). Em builds normais esse código nem entra no bundle.
+`VITE_SELFTEST=1 npx tauri build --debug --no-bundle` e execute com `BUTURE_SELFTEST=<pasta>`: o app roda um roteiro de mais de 70 verificações (compila, executa no PTY, depura com GDB, trilhas (função, vazamento, arquivos, desempenho, laboratório), projeto multi-arquivo…) e grava `result.txt`; a cada cena cria `scene-N` e espera `ack-N` (útil para tirar screenshots). Em builds normais esse código nem entra no bundle.
 
 ## Release e atualização automática
 1. Chave de assinatura do updater (já gerada em `~/.tauri/c-buture.key`; **a pública está em `tauri.conf.json`**). Guarde a privada em segredo e cadastre no GitHub: `TAURI_SIGNING_PRIVATE_KEY` (conteúdo do arquivo) e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (vazio, a chave foi gerada sem senha).
@@ -48,5 +48,5 @@ Linux precisa de `webkit2gtk-4.1`, `gtk3`, `librsvg`, `patchelf`.
 ```
 src-tauri/src/  toolchain · compile · runner (PTY) · exec · debugger (GDB/MI) · files · selftest
 src/            format (clang-format WASM + diff por linha) · editor · terminal · errors (parser + tradução) · debug (MI + mapa de memória)
-                missions · hud · panels · boot · store · lib
+                learn · hud · panels · boot · store · lib
 ```

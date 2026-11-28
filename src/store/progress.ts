@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { MISSIONS } from "@/missions/missions";
+import { ITEMS } from "@/learn/tracks";
 
 const KEY = "buture.progress.v1";
 
@@ -25,7 +25,7 @@ interface ProgressStore {
 }
 
 const xpOf = (completed: string[]) =>
-  MISSIONS.filter((m) => completed.includes(m.id)).reduce((s, m) => s + m.xp, 0);
+  ITEMS.filter((m) => completed.includes(m.id)).reduce((s, m) => s + m.xp, 0);
 
 export const useProgress = create<ProgressStore>((set, get) => ({
   completed: load().completed,

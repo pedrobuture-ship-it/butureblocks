@@ -4,6 +4,8 @@ import { Editor } from "@/editor/Editor";
 import { TabBar } from "@/editor/TabBar";
 import { About, Settings, Shortcuts, ToolchainSetup, Toasts } from "@/hud/Dialogs";
 import { MenuBar } from "@/hud/MenuBar";
+import { LearnPane } from "@/learn/LearnPane";
+import { getItem } from "@/learn/tracks";
 import { Sidebar } from "@/hud/Sidebar";
 import { StatusBar } from "@/hud/StatusBar";
 import { BottomPanel } from "@/panels/BottomPanel";
@@ -88,6 +90,10 @@ export default function App() {
   const settingsOpen = useApp((s) => s.settingsOpen);
   const aboutOpen = useApp((s) => s.aboutOpen);
   const shortcutsOpen = useApp((s) => s.shortcutsOpen);
+  const readId = useApp((s) => s.readId);
+  const tabLearn = useApp((s) => s.tabs.find((t) => t.id === s.activeId)?.learnId);
+  const learnItem = getItem(readId ?? tabLearn);
+  const reading = !!learnItem && (learnItem.kind === "lesson" || learnItem.kind === "quiz");
 
   useGlobalKeys();
   useEffect(() => {
@@ -113,10 +119,16 @@ export default function App() {
         {settings.sidebar && <Sidebar />}
         <section className="center">
           <TabBar />
-          <div className="editor-wrap panel">
-            <Editor />
+          {reading && learnItem && <LearnPane item={learnItem} full />}
+          <div className={`stage ${learnItem && !reading ? "with-learn" : ""} ${reading ? "hidden" : ""}`}>
+            {learnItem && !reading && <LearnPane item={learnItem} full={false} />}
+            <div className="work">
+              <div className="editor-wrap panel">
+                <Editor />
+              </div>
+              <BottomPanel />
+            </div>
           </div>
-          <BottomPanel />
         </section>
       </div>
       <StatusBar />

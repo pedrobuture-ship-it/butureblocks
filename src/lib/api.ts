@@ -49,8 +49,8 @@ export const api = {
   ptyWrite: (id: number, data: string) => invoke<null>("pty_write", { id, data }),
   ptyResize: (id: number, cols: number, rows: number) => invoke<null>("pty_resize", { id, cols, rows }),
   ptyClose: (id: number) => invoke<null>("pty_close", { id }),
-  runCaptured: (exe: string, stdin: string, timeoutMs: number) =>
-    invoke<Captured>("run_captured", { exe, stdin, timeoutMs }),
+  runCaptured: (exe: string, stdin: string, timeoutMs: number, cwd?: string) =>
+    invoke<Captured>("run_captured", { exe, stdin, timeoutMs, cwd }),
   gdbStart: (exe: string) => invoke<null>("gdb_start", { exe }),
   gdbSend: (command: string) => invoke<null>("gdb_send", { command }),
   gdbStop: () => invoke<null>("gdb_stop"),

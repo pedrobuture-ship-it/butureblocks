@@ -11,7 +11,11 @@ import { basename, dirname, isInside, joinPath, samePath } from "@/lib/paths";
 import { sound } from "@/lib/sound";
 import { translate } from "@/lib/i18n";
 import { TEMPLATES } from "@/lib/templates";
-import { MISSIONS, sameOutput } from "@/missions/missions";
+import { sameOutput } from "@/learn/check";
+import { compose, needsCompose } from "@/learn/compose";
+import { fitClass } from "@/learn/fit";
+import { getItem } from "@/learn/tracks";
+import { val, type Lab, type Program } from "@/learn/types";
 import { termCtl } from "@/terminal/controller";
 import { activeTab, helloTab, isDirty, newTabId, untitledName, useApp, type Tab } from "./app";
 import { useProgress } from "./progress";
@@ -89,7 +93,7 @@ function rememberRecent(path: string): void {
   }
 }
 
-export function newTab(doc?: string, name?: string, missionId?: string): Tab {
+export function newTab(doc?: string, name?: string, learnId?: string): Tab {
   const s = app();
   const tab: Tab = {
     id: newTabId(),
@@ -97,14 +101,14 @@ export function newTab(doc?: string, name?: string, missionId?: string): Tab {
     name: name ?? untitledName(s.tabs, "main"),
     doc: doc ?? (TEMPLATES[0]?.code(lang()) ?? ""),
     saved: "",
-    missionId,
+    learnId,
   };
-  s.set({ tabs: [...s.tabs, tab], activeId: tab.id });
+  s.set({ tabs: [...s.tabs, tab], activeId: tab.id, readId: null, learnRun: null });
   return tab;
 }
 
 export function activateTab(id: string): void {
-  app().set({ activeId: id });
+  app().set({ activeId: id, readId: null });
 }
 
 export function insertTemplate(id: string): void {
@@ -193,7 +197,7 @@ export async function closeTab(id: string): Promise<void> {
   const s = app();
   const tab = s.tabs.find((t) => t.id === id);
   if (!tab) return;
-  const hasContent = tab.path ? isDirty(tab) : tab.doc.trim() !== "" && tab.doc !== (TEMPLATES[0]?.code(lang()) ?? "") && !tab.missionId;
+  const hasContent = tab.path ? isDirty(tab) : tab.doc.trim() !== "" && tab.doc !== (TEMPLATES[0]?.code(lang()) ?? "") && !tab.learnId;
   if (hasContent && isDirty(tab)) {
     const ok = await confirm(tr("misc.unsaved"), { kind: "warning" });
     if (!ok) return;
@@ -261,10 +265,15 @@ interface Prepared {
   name: string;
 }
 
-async function prepare(): Promise<Prepared> {
+async function prepare(compose?: (doc: string) => string): Promise<Prepared> {
   flushEditor();
   const s = app();
   const tab = activeTab(s);
+  if (compose) {
+    const p = await scratchFor(tab);
+    await api.writeText(p, compose(tab.doc));
+    return { files: [p], cwd: null, name: tab.name };
+  }
   const proj = s.project;
   if (proj && tab.path && isInside(proj.dir, tab.path)) {
     for (const t of s.tabs) if (t.path && isInside(proj.dir, t.path) && isDirty(t)) await saveTab(t.id);
@@ -289,7 +298,7 @@ export interface BuildOutcome {
   name: string;
 }
 
-export async function build(): Promise<BuildOutcome | null> {
+export async function build(composeFn?: (doc: string) => string): Promise<BuildOutcome | null> {
   const s = app();
   if (!s.toolchain) {
     s.toast(tr("tc.missing"), "bad");
@@ -298,7 +307,7 @@ export async function build(): Promise<BuildOutcome | null> {
   s.set({ build: { status: "compiling", ms: 0 } });
   let prep: Prepared;
   try {
-    prep = await prepare();
+    prep = await prepare(composeFn);
   } catch (e) {
     s.set({ build: { status: "fail", ms: 0 } });
     s.toast(String(e), "bad");
@@ -418,49 +427,112 @@ export async function stopDebug(): Promise<void> {
 
 /* ───────────── missões ───────────── */
 
-export function openMission(id: string): void {
-  const m = MISSIONS.find((x) => x.id === id);
-  if (!m) return;
+/* ───────────── trilhas de estudo ───────────── */
+
+const clip = (x: string, n = 240): string => (x.length > n ? `${x.slice(0, n)}… (${x.length} caracteres)` : x);
+
+/** Abre uma aula/quiz em tela cheia ou um exercício/laboratório numa aba com o código inicial. */
+export function openItem(id: string): void {
+  const item = getItem(id);
+  if (!item) return;
+  flushEditor();
   const s = app();
-  const existing = s.tabs.find((t) => t.missionId === id);
-  if (existing) s.set({ activeId: existing.id, activeMission: id, missionRun: null });
-  else {
-    newTab(m.starter[lang()], `${id.slice(0, 3)}-${id.slice(4)}.c`, id);
-    app().set({ activeMission: id, missionRun: null });
+  if (item.kind === "lesson" || item.kind === "quiz") {
+    s.set({ readId: id, learnRun: null });
+    return;
+  }
+  const existing = s.tabs.find((t) => t.learnId === id);
+  if (existing) s.set({ activeId: existing.id, readId: null, learnRun: null });
+  else newTab(item.starter, `${id}.c`, id);
+}
+
+export function closeReading(): void {
+  app().set({ readId: null });
+}
+
+/** Marca o item como concluído (uma vez) e avisa o ganho de XP. */
+export function completeItem(id: string): void {
+  const { xpGained } = useProgress.getState().complete(id);
+  if (xpGained > 0) {
+    sound.level();
+    app().toast(`${tr("learn.done")} +${xpGained} XP`, "good");
   }
 }
 
-export async function testMission(): Promise<void> {
-  const s = app();
-  const m = MISSIONS.find((x) => x.id === s.activeMission);
-  if (!m) return;
-  s.set({ missionRun: { status: "running", results: [], compileError: false, passed: false } });
-  const out = await build();
+function learnTarget<K extends "program" | "lab">(kind: K): (K extends "program" ? Program : Lab) | null {
+  const item = getItem(activeTab(app()).learnId);
+  return item && item.kind === kind ? (item as K extends "program" ? Program : Lab) : null;
+}
+
+export async function testItem(): Promise<void> {
+  const p = learnTarget("program");
+  if (!p) return;
+  app().set({ learnRun: { id: p.id, status: "running", results: [], compileError: false, passed: false } });
+  const out = await build(needsCompose(p) ? (doc) => compose(p, doc) : undefined);
   if (!out?.ok || !out.exe) {
-    app().set({ missionRun: { status: "done", results: [], compileError: true, passed: false } });
+    app().set({ learnRun: { id: p.id, status: "done", results: [], compileError: true, passed: false } });
     return;
   }
+  const cwd = p.files ? `${dirname(out.exe)}/run-${p.id}` : undefined;
   const results = [];
-  for (const t of m.tests) {
-    const r = await api.runCaptured(out.exe, t.input, 4000).catch(() => null);
+  for (const t of p.tests) {
+    const input = val(t.input);
+    const expected = val(t.expected);
+    const r = await api.runCaptured(out.exe, input, t.ms ?? 4000, cwd).catch(() => null);
     const got = r?.stdout ?? "";
     results.push({
-      ok: !!r && !r.timed_out && sameOutput(got, t.expected),
-      input: t.input,
-      expected: t.expected,
-      got,
+      ok: !!r && !r.timed_out && sameOutput(got, expected),
+      input: clip(input),
+      expected: clip(expected),
+      got: clip(got),
       timedOut: r?.timed_out ?? false,
     });
   }
   const passed = results.every((r) => r.ok);
-  app().set({ missionRun: { status: "done", results, compileError: false, passed } });
-  if (passed) {
-    const { xpGained } = useProgress.getState().complete(m.id);
-    sound.level();
-    app().toast(`${tr("mis.allPassed")}${xpGained ? ` +${xpGained} XP` : ""}`, "good");
-  } else {
-    sound.denied();
+  app().set({ learnRun: { id: p.id, status: "done", results, compileError: false, passed } });
+  if (passed) completeItem(p.id);
+  else sound.denied();
+}
+
+/** Roda o programa do laboratório com n crescente e guarda a contagem de operações. */
+export async function runLab(): Promise<void> {
+  const l = learnTarget("lab");
+  if (!l) return;
+  app().set({ learnRun: { id: l.id, status: "running", results: [], compileError: false, passed: false, points: [] } });
+  const out = await build();
+  if (!out?.ok || !out.exe) {
+    app().set({ learnRun: { id: l.id, status: "done", results: [], compileError: true, passed: false, points: [] } });
+    return;
   }
+  const points = [];
+  let error: string | undefined;
+  for (const n of l.ns) {
+    const r = await api.runCaptured(out.exe, `${n}\n`, 8000).catch(() => null);
+    if (!r || r.timed_out) {
+      error = `Tempo esgotado com n = ${n}.`;
+      break;
+    }
+    const ops = Number(r.stdout.trim());
+    if (!r.stdout.trim() || !Number.isFinite(ops) || ops < 0) {
+      error = "O programa deve imprimir um único número: o valor de ops.";
+      break;
+    }
+    points.push({ n, ops, ms: r.duration_ms });
+  }
+  if (!error && points.every((p) => p.ops === 0)) error = "A contagem ficou em 0: coloque ops++ dentro do laço.";
+  app().set({ learnRun: { id: l.id, status: "done", results: [], compileError: false, passed: false, points, error } });
+}
+
+/** Confere a classificação escolhida contra a resposta e contra a medição do programa. */
+export function confirmLab(choice: string): "ok" | "choice" | "measure" {
+  const l = learnTarget("lab");
+  const run = app().learnRun;
+  if (!l || !run?.points || run.error) return "measure";
+  if (choice !== l.answer) return "choice";
+  if (fitClass(run.points) !== l.answer) return "measure";
+  completeItem(l.id);
+  app().set({ learnRun: { ...run, passed: true } });
+  return "ok";
 }
 
 /* ───────────── sessão (restaurar abas) ───────────── */
@@ -471,6 +543,8 @@ interface SavedTab {
   path: string | null;
   name: string;
   doc?: string;
+  learnId?: string;
+  /** nome antigo do campo, de sessões salvas antes das trilhas */
   missionId?: string;
 }
 
@@ -481,7 +555,7 @@ function persistSession(): void {
     path: t.path,
     name: t.name,
     doc: t.path ? undefined : t.doc,
-    missionId: t.missionId,
+    learnId: t.learnId,
   }));
   const active = s.tabs.findIndex((t) => t.id === s.activeId);
   try {
@@ -519,12 +593,12 @@ async function restoreSession(): Promise<void> {
       const doc = await api.readText(st.path).catch(() => null);
       if (doc != null) tabs.push({ id: newTabId(), path: st.path, name: st.name, doc, saved: doc });
     } else if (st.doc != null) {
-      tabs.push({ id: newTabId(), path: null, name: st.name, doc: st.doc, saved: "", missionId: st.missionId });
+      tabs.push({ id: newTabId(), path: null, name: st.name, doc: st.doc, saved: "", learnId: st.learnId ?? st.missionId });
     }
   }
   if (tabs.length === 0) return;
   const active = tabs[Math.min(Math.max(saved.active, 0), tabs.length - 1)] as Tab;
-  app().set({ tabs, activeId: active.id, activeMission: active.missionId ?? null });
+  app().set({ tabs, activeId: active.id });
 }
 
 /* ───────────── inicialização ───────────── */

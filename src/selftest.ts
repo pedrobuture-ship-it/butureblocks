@@ -10,8 +10,8 @@ import { redo, undo } from "@codemirror/commands";
 import { formatDocument } from "@/format/apply";
 import { getEditorView } from "@/editor/viewRef";
 import {
-  build, insertTemplate, openPath, saveTab, newTab, openMission, openProject, runActive, scheduleLiveCheck,
-  sendTerminalInput, setDoc, startDebug, stopDebug, testMission,
+  build, insertTemplate, openPath, saveTab, newTab, openItem, openProject, runActive, scheduleLiveCheck,
+  sendTerminalInput, setDoc, startDebug, stopDebug, testItem, runLab, confirmLab,
 } from "@/store/actions";
 import { activeTab, helloTab, useApp } from "@/store/app";
 import { useProgress } from "@/store/progress";
@@ -271,23 +271,76 @@ export async function runSelftest(dir: string): Promise<void> {
     app().set({ bottomTab: "terminal" });
     await scene("05-light-terminal");
 
-    // 4) missão com solução correta
+    // 4) exercício com solução correta
     app().set({ sideTab: "missions" });
-    openMission("m02-double");
+    openItem("m02-double");
     const mt = activeTab(app());
     setDoc(mt.id, '#include <stdio.h>\nint main(void){int n; scanf("%d",&n); printf("%d\\n", n*2); return 0;}\n');
     await sleep(100);
     const xp0 = useProgress.getState().xp();
-    await testMission();
-    check("missão m02 passou", app().missionRun?.passed === true, JSON.stringify(app().missionRun?.results.map((r) => r.ok)));
+    await testItem();
+    check("exercício m02 passou", app().learnRun?.passed === true, JSON.stringify(app().learnRun?.results.map((r) => r.ok)));
     check("XP aumentou", useProgress.getState().xp() > xp0);
     await scene("06-light-mission", 600);
 
-    // 5) missão com solução errada
+    // 5) exercício com solução errada
     setDoc(mt.id, '#include <stdio.h>\nint main(void){int n; scanf("%d",&n); printf("%d\\n", n+2); return 0;}\n');
     await sleep(100);
-    await testMission();
-    check("missão errada reprova", app().missionRun?.passed === false && app().missionRun?.results.some((r) => !r.ok) === true);
+    await testItem();
+    check("exercício errado reprova", app().learnRun?.passed === false && app().learnRun?.results.some((r) => !r.ok) === true);
+
+    // 5b) trilhas: aula, quiz, função com harness, vazamento, arquivo, desempenho e laboratório
+    openItem("a-l-programa");
+    await sleep(300);
+    check("aula abre em tela cheia", app().readId === "a-l-programa" && !!document.querySelector(".learn.full .md h4"));
+    check("aula tem exemplo C com botão", !!document.querySelector(".mdcode .btn"));
+    await scene("06b-lesson", 400);
+    openItem("a-q-decisoes");
+    await sleep(300);
+    check("quiz aparece com perguntas", document.querySelectorAll(".qcard").length === 5);
+    app().set({ readId: null });
+
+    const solve = async (id: string, code: string): Promise<boolean> => {
+      openItem(id);
+      const t = activeTab(app());
+      setDoc(t.id, code);
+      await sleep(80);
+      await testItem();
+      return app().learnRun?.passed === true;
+    };
+    check("função com harness (a-trocar)", await solve("a-trocar", "#include <stdio.h>\nvoid trocar(int *a, int *b){int t=*a;*a=*b;*b=t;}\n"));
+    await scene("06c-exercise-split", 500);
+    const leaky = '#include <stdio.h>\n#include <stdlib.h>\nint main(void){int n;scanf("%d",&n);int*v=malloc(n*sizeof(int));long s=0;for(int i=0;i<n;i++){scanf("%d",&v[i]);s+=v[i];}printf("%ld\\n",s);return 0;}\n';
+    check("vazamento é acusado", !(await solve("a-vetor-dinamico", leaky)) && (app().learnRun?.results[0]?.got ?? "").includes("VAZAMENTO"));
+    check("sem vazamento passa", await solve("a-vetor-dinamico", leaky.replace("return 0;", "free(v);return 0;")));
+    check(
+      "exercício com arquivos",
+      await solve("a-arquivo-contar", '#include <stdio.h>\n#include <string.h>\nint main(void){FILE*f=fopen("entrada.txt","r");FILE*o=fopen("saida.txt","w");char l[256];int ln=0,w=0;while(fgets(l,sizeof l,f)){ln++;for(char*t=strtok(l," \\t\\r\\n");t;t=strtok(NULL," \\t\\r\\n"))w++;}fprintf(o,"LINHAS: %d\\nPALAVRAS: %d\\n",ln,w);fclose(f);fclose(o);return 0;}\n')
+    );
+    const t0p = Date.now();
+    check(
+      "desempenho: solução eficiente passa dentro do limite",
+      await solve("an-potencia", '#include <stdio.h>\nint main(void){long long a,b,m;scanf("%lld %lld %lld",&a,&b,&m);long long r=1%m;a%=m;while(b>0){if(b&1)r=r*a%m;a=a*a%m;b>>=1;}printf("%lld\\n",r);return 0;}\n'),
+      `${Date.now() - t0p} ms`
+    );
+    check(
+      "desempenho: solução lenta estoura o tempo",
+      !(await solve("an-potencia", '#include <stdio.h>\nint main(void){long long a,b,m;scanf("%lld %lld %lld",&a,&b,&m);long long r=1%m;for(long long i=0;i<b;i++)r=r*(a%m)%m;printf("%lld\\n",r);return 0;}\n')) &&
+        app().learnRun?.results.some((r) => r.timedOut) === true
+    );
+    // laboratório: código instrumentado → pontos, gráfico e confirmação
+    openItem("an-lab-selecao");
+    setDoc(activeTab(app()).id, '#include <stdio.h>\nint main(void){int n;scanf("%d",&n);long ops=0;for(int i=0;i<n-1;i++){for(int j=i+1;j<n;j++){ops++;}}printf("%ld\\n",ops);return 0;}\n');
+    await sleep(80);
+    await runLab();
+    const lp = app().learnRun?.points ?? [];
+    check("laboratório mediu todos os tamanhos", lp.length === 6 && !app().learnRun?.error, JSON.stringify(lp.map((p) => p.ops)));
+    await sleep(300);
+    check("gráfico desenhado", !!document.querySelector("svg.chart .cline"));
+    await scene("06d-lab", 500);
+    check("classificação errada é recusada", confirmLab("O(n)") === "choice");
+    check("classificação certa conclui o laboratório", confirmLab("O(n²)") === "ok" && useProgress.getState().completed.includes("an-lab-selecao"));
+    app().set({ learnRun: null });
 
     // 6) depurador: breakpoint, variáveis, passo, continuar
     app().set({ sideTab: "templates" });
@@ -378,7 +431,7 @@ export async function runSelftest(dir: string): Promise<void> {
     useSettings.getState().set({ mode: "dark" });
     await sleep(200);
     check("modo escuro aplicado", document.documentElement.dataset.theme === "dark" && useSettings.getState().resolved === "dark");
-    check("terminal segue o modo escuro", getComputedStyle(document.documentElement).getPropertyValue("--surface").trim() === "#221c17");
+    check("terminal segue o modo escuro", getComputedStyle(document.documentElement).getPropertyValue("--surface").trim() === "#171c22");
     app().set({ bottomTab: "problems", sideTab: "missions" });
     await build();
     await scene("10-dark-main");

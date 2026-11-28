@@ -15,7 +15,7 @@ export function TabBar() {
           onAuxClick={(e) => e.button === 1 && void closeTab(t.id)}
           title={t.path ?? t.name}
         >
-          {t.missionId && <Trophy size={13} className="tmis" />}
+          {t.learnId && <Trophy size={13} className="tmis" />}
           <span className="tname">{t.name}</span>
           {t.path && isDirty(t) && <span className="tdirty">●</span>}
           <button

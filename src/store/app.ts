@@ -10,7 +10,7 @@ export interface Tab {
   name: string;
   doc: string;
   saved: string;
-  missionId?: string;
+  learnId?: string;
 }
 
 export type BottomTab = "terminal" | "problems" | "debug" | "profile";
@@ -40,6 +40,23 @@ export interface DebugFrame {
   file: string;
 }
 export type DebugStatus = "off" | "starting" | "paused" | "running" | "exited";
+
+export interface LabPoint {
+  n: number;
+  ops: number;
+  ms: number;
+}
+
+export interface LearnRun {
+  id: string;
+  status: "running" | "done";
+  results: MissionResult[];
+  compileError: boolean;
+  passed: boolean;
+  /** Só nos laboratórios: medições e erro, se houver. */
+  points?: LabPoint[];
+  error?: string;
+}
 
 export interface MissionResult {
   ok: boolean;
@@ -73,8 +90,9 @@ interface AppState {
   running: boolean;
   breakpoints: Record<string, number[]>;
   debug: { status: DebugStatus; line: number | null; file: string | null; vars: DebugVar[]; stack: DebugFrame[]; message: string | null; tabId: string | null };
-  activeMission: string | null;
-  missionRun: { status: "idle" | "running" | "done"; results: MissionResult[]; compileError: boolean; passed: boolean } | null;
+  /** Aula ou quiz aberto em tela cheia (exercícios aparecem pela aba ativa). */
+  readId: string | null;
+  learnRun: LearnRun | null;
   settingsOpen: boolean;
   aboutOpen: boolean;
   shortcutsOpen: boolean;
@@ -132,8 +150,8 @@ export const useApp = create<AppState>((set, get) => ({
   running: false,
   breakpoints: {},
   debug: { status: "off", line: null, file: null, vars: [], stack: [], message: null, tabId: null },
-  activeMission: null,
-  missionRun: null,
+  readId: null,
+  learnRun: null,
   settingsOpen: false,
   aboutOpen: false,
   shortcutsOpen: false,

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as wasm from "@wasm-fmt/clang-format/node";
-import { MISSIONS } from "@/missions/missions";
+import { ITEMS } from "@/learn/tracks";
 import { TEMPLATES } from "@/lib/templates";
 import { runWithInput } from "@/lib/test-run";
 import { formatCode, setBackend, stripSpace } from "./formatter";
@@ -92,7 +92,7 @@ describe("formatar nunca muda o programa", () => {
     }
   });
   it("modelos e starters compilam e produzem a mesma saída antes e depois, nos 3 estilos", async () => {
-    const programs = [...TEMPLATES.map((t) => ({ id: t.id, src: t.code("pt"), input: "Ana\n30\n7\n" })), ...MISSIONS.map((m) => ({ id: m.id, src: m.starter.pt, input: "3\n1 2 3\n" }))];
+    const programs = [...TEMPLATES.map((t) => ({ id: t.id, src: t.code("pt"), input: "Ana\n30\n7\n" })), ...ITEMS.flatMap((m) => (m.kind === "program" && !m.harness && !m.wrapMain && !m.leaks ? [{ id: m.id, src: m.starter, input: "3\n1 2 3\n" }] : [])).slice(0, 14)];
     for (const p of programs) {
       // bagunça só FORA das strings (dentro delas o espaço faz parte do programa)
       const messy = strip(p.src).replace(/"(?:[^"\\]|\\.)*"|[ \t]?([=+<>])[ \t]?/g, (m, op?: string) => op ?? m).replace(/\) \{/g, "){");

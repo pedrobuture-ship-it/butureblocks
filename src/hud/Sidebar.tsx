@@ -1,9 +1,12 @@
-import { ArrowLeft, Check, Code2, File, FileCode2, Folder, FolderOpen, Files as FilesIcon, LayoutTemplate, Play, Trophy, type LucideIcon } from "lucide-react";
+import { BookOpen, Check, ChevronDown, ChevronRight, CircleHelp, Code2, File, FileCode2, FlaskConical, Folder, FolderOpen, Files as FilesIcon, LayoutTemplate, Trophy, type LucideIcon } from "lucide-react";
+import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import { basename } from "@/lib/paths";
 import { TEMPLATES } from "@/lib/templates";
-import { MISSIONS, TOTAL_XP, rankFor } from "@/missions/missions";
-import { insertTemplate, openMission, openPath, openProject, testMission } from "@/store/actions";
+import { rankFor } from "@/learn/check";
+import { TOTAL_XP, TRACKS, itemsOfTrack, trackOf } from "@/learn/tracks";
+import type { Item } from "@/learn/types";
+import { insertTemplate, openItem, openPath, openProject } from "@/store/actions";
 import { useApp, type SideTab } from "@/store/app";
 import { useProgress } from "@/store/progress";
 import { useSettings } from "@/store/settings";
@@ -66,15 +69,38 @@ function Templates() {
   );
 }
 
-function Missions() {
+const KIND_ICON: Record<Item["kind"], LucideIcon> = { lesson: BookOpen, program: Code2, quiz: CircleHelp, lab: FlaskConical };
+
+const OPEN_KEY = "buture.trails.open";
+function loadOpen(): Record<string, boolean> {
+  try {
+    return JSON.parse(localStorage.getItem(OPEN_KEY) ?? "{}") as Record<string, boolean>;
+  } catch {
+    return {};
+  }
+}
+
+function Trails() {
   const t = useT();
-  const lang = useSettings((s) => s.lang);
   const completed = useProgress((s) => s.completed);
   const xp = useProgress((s) => s.xp)();
-  const activeMission = useApp((s) => s.activeMission);
-  const run = useApp((s) => s.missionRun);
-  const set = useApp((s) => s.set);
-  const mission = MISSIONS.find((m) => m.id === activeMission);
+  const tabLearn = useApp((s) => s.tabs.find((x) => x.id === s.activeId)?.learnId);
+  const readId = useApp((s) => s.readId);
+  const current = readId ?? tabLearn;
+  const [open, setOpen] = useState<Record<string, boolean>>(() => {
+    const saved = loadOpen();
+    if (Object.keys(saved).length > 0) return saved;
+    return { [trackOf(current ?? "")?.id ?? "algoritmos"]: true };
+  });
+  const toggle = (id: string) => {
+    const next = { ...open, [id]: !open[id] };
+    setOpen(next);
+    try {
+      localStorage.setItem(OPEN_KEY, JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
+  };
   const pct = Math.min(100, Math.round((xp / TOTAL_XP) * 100));
 
   return (
@@ -82,7 +108,7 @@ function Missions() {
       <div className="rank">
         <div>
           <span className="tk">{t("mis.rank")}</span>
-          <b>{rankFor(xp, lang)}</b>
+          <b>{rankFor(xp, TOTAL_XP)}</b>
         </div>
         <div className="xp">
           {xp} / {TOTAL_XP} {t("mis.xp")}
@@ -91,53 +117,48 @@ function Missions() {
           <i style={{ width: `${pct}%` }} />
         </div>
       </div>
-
-      {mission ? (
-        <div className="mission-detail">
-          <button className="link" onClick={() => set({ activeMission: null, missionRun: null })}>
-            <ArrowLeft size={14} /> {t("mis.back")}
-          </button>
-          <h3>
-            {mission.title[lang]} {completed.includes(mission.id) && <span className="ok"><Check size={13} /> {t("mis.done")}</span>}
-          </h3>
-          <p className="brief">{mission.briefing[lang]}</p>
-          <p className="dim">
-            +{mission.xp} {t("mis.xp")} · {t("mis.hint")}: {mission.hint[lang]}
-          </p>
-          <button className="btn primary wide" disabled={run?.status === "running"} onClick={() => void testMission()}>
-            <Play size={15} fill="currentColor" /> {t("mis.test")}
-          </button>
-          {run?.compileError && <p className="bad">{t("mis.compileFirst")}</p>}
-          {run?.status === "done" && !run.compileError && (
-            <>
-              {run.passed && <div className="banner good">{t("mis.allPassed")}</div>}
-              <ul className="results">
-                {run.results.map((r, i) => (
-                  <li key={i} className={r.ok ? "pass" : "fail"}>
-                    <span>
-                      {r.ok ? "✓" : "✕"} #{i + 1} {r.ok ? t("mis.passed") : t("mis.failed")}
-                    </span>
-                    {!r.ok && (
-                      <pre>
-                        {r.input && `${t("mis.input")}: ${r.input.trim()}\n`}
-                        {r.timedOut ? t("mis.timeout") : `${t("mis.expected")}: ${r.expected}\n${t("mis.got")}: ${r.got.trim() || "∅"}`}
-                      </pre>
-                    )}
-                  </li>
+      {TRACKS.map((tr) => {
+        const items = itemsOfTrack(tr);
+        const doneN = items.filter((i) => completed.includes(i.id)).length;
+        const isOpen = !!open[tr.id];
+        const FolderIcon = isOpen ? FolderOpen : Folder;
+        return (
+          <div key={tr.id} className="tfolder" data-track={tr.id}>
+            <button className="thead" onClick={() => toggle(tr.id)} aria-expanded={isOpen}>
+              {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+              <FolderIcon size={16} className="fico" />
+              <span className="ttitle">{tr.title}</span>
+              <small>
+                {doneN}/{items.length}
+              </small>
+            </button>
+            <div className="tbar">
+              <i style={{ width: `${items.length ? (doneN / items.length) * 100 : 0}%` }} />
+            </div>
+            {isOpen && (
+              <div className="tbody">
+                <p className="tblurb">{tr.blurb}</p>
+                {tr.modules.map((m) => (
+                  <div key={m.id} className="tmod">
+                    <div className="tmodtitle">{m.title}</div>
+                    {m.items.map((it) => {
+                      const Icon = KIND_ICON[it.kind];
+                      const done = completed.includes(it.id);
+                      return (
+                        <button key={it.id} className={`item learn-item ${done ? "done" : ""} ${current === it.id ? "on" : ""}`} data-item={it.id} onClick={() => openItem(it.id)}>
+                          <span className="ext">{done ? <Check size={12} /> : <Icon size={12} />}</span>
+                          <span className="mtitle">{it.title}</span>
+                          <small>{it.xp}</small>
+                        </button>
+                      );
+                    })}
+                  </div>
                 ))}
-              </ul>
-            </>
-          )}
-        </div>
-      ) : (
-        MISSIONS.map((m, i) => (
-          <button key={m.id} className={`item mission ${completed.includes(m.id) ? "done" : ""}`} onClick={() => openMission(m.id)}>
-            <span className="ext">{completed.includes(m.id) ? <Check size={12} /> : String(i + 1).padStart(2, "0")}</span>
-            <span className="mtitle">{m.title[lang]}</span>
-            <small>{m.xp}</small>
-          </button>
-        ))
-      )}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -163,7 +184,7 @@ export function Sidebar() {
       </div>
       {tab === "files" && <Files />}
       {tab === "templates" && <Templates />}
-      {tab === "missions" && <Missions />}
+      {tab === "missions" && <Trails />}
     </aside>
   );
 }
