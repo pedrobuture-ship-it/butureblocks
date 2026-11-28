@@ -102,6 +102,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, "JetBrains Mono", monospace;
 .dl-card .btn-primary { text-align: center; }
 .dl-alt { font-size: 16px; padding: 4px 0; }
 .dl-meta { font-size: 13px; color: var(--ink-2); margin-left: 6px; }
+/* dentro do botão azul, o tamanho precisa de contraste (branco, um pouco mais fraco que o texto) */
+.btn-primary .dl-meta { color: rgb(255 255 255 / 0.85); }
 .howto { margin-top: 8px; font-size: 15px; }
 .howto summary { cursor: pointer; color: var(--link); }
 .howto p { margin: 8px 0 0; color: var(--ink-2); }
