@@ -38,6 +38,8 @@ export function Term() {
   const t = useT();
   const resolved = useSettings((s) => s.resolved);
   const fontSize = useSettings((s) => s.fontSize);
+  const termFull = useApp((s) => s.termFull);
+  const termFont = useSettings((s) => s.termFont);
   const hint = t("term.hint");
   const used = useApp((s) => s.running || s.profile != null || s.debug.status !== "off");
 
@@ -121,8 +123,25 @@ export function Term() {
 
   useEffect(() => {
     const term = termRef.current;
-    if (term) term.options.fontSize = Math.max(11, fontSize - 1);
-  }, [fontSize]);
+    if (term) term.options.fontSize = termFull ? termFont : Math.max(11, fontSize - 1);
+  }, [fontSize, termFull, termFont]);
+
+  // em tela cheia, Ctrl + e Ctrl - mudam só a letra do terminal
+  useEffect(() => {
+    if (!termFull) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const up = e.key === "+" || e.key === "=";
+      const down = e.key === "-" || e.key === "_";
+      if (!up && !down) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const cur = useSettings.getState().termFont;
+      useSettings.getState().set({ termFont: Math.max(10, Math.min(40, cur + (up ? 2 : -2))) });
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [termFull]);
 
   return (
     <div className="term-wrap">

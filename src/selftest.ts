@@ -10,7 +10,7 @@ import { redo, undo } from "@codemirror/commands";
 import { formatDocument } from "@/format/apply";
 import { getEditorView } from "@/editor/viewRef";
 import {
-  build, closeTab, generateAsmView, openGeneratedAsm, setMode, insertTemplate, openPath, saveTab, newTab, openItem, openProject, runActive, scheduleLiveCheck,
+  build, closeTab, toggleTermFull, stopRun, generateAsmView, openGeneratedAsm, setMode, insertTemplate, openPath, saveTab, newTab, openItem, openProject, runActive, scheduleLiveCheck,
   sendTerminalInput, setDoc, startDebug, stopDebug, testItem, runLab, confirmLab,
 } from "@/store/actions";
 import { activeTab, helloTab, useApp } from "@/store/app";
@@ -928,6 +928,251 @@ export async function runSelftest(dir: string): Promise<void> {
       app().set({ settingsOpen: false });
       d2.on = false;
       setS({ sound: false, keySounds: false, keyStyle: "soft", volume: 60 });
+    }
+
+    // painel de baixo: arrastar para aumentar
+    {
+      setS({ bottomOpen: true, bottomMax: false, bottomH: 300, inspector: false, sidebar: true });
+      app().set({ bottomTab: "terminal" });
+      await sleep(300);
+      const rz = () => document.querySelector(".bottom .rz.y") as HTMLElement;
+      const bar = () => document.querySelector(".bottom .btabs") as HTMLElement;
+      const hOf = () => (document.querySelector(".bottom") as HTMLElement).getBoundingClientRect().height;
+      const ptr = (el: HTMLElement, type: string, y: number, btn = 0) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: 400, clientY: y, button: btn, pointerId: 9 }));
+      const dragBy = (el: HTMLElement, dy: number) => {
+        const y0 = 500;
+        ptr(el, "pointerdown", y0);
+        ptr(el, "pointermove", y0 - 10 * Math.sign(dy));
+        ptr(el, "pointermove", y0 - dy);
+        ptr(el, "pointerup", y0 - dy);
+      };
+      const hostH0 = (document.querySelector(".bottom") as HTMLElement).parentElement?.clientHeight ?? 0;
+      const before = hOf();
+      check("janela grande o bastante para os testes de arrastar", hostH0 - 150 - before >= 100, `janela ${window.innerWidth}x${window.innerHeight}, coluna ${hostH0}, painel ${before}`);
+      check("alça do painel tem a pílula sempre visível", Math.round(parseFloat(getComputedStyle(rz(), "::before").width)) === 44, getComputedStyle(rz(), "::before").width);
+      dragBy(rz(), 80);
+      await sleep(250);
+      check("arrastar a alça para cima aumenta o painel", Math.abs(hOf() - (before + 80)) <= 3, `${before} → ${hOf()}`);
+      const h1 = hOf();
+      dragBy(bar(), 50);
+      await sleep(250);
+      check("arrastar o espaço vazio da barra de abas também aumenta", Math.abs(hOf() - (h1 + 50)) <= 3, `${h1} → ${hOf()}`);
+      const h2 = hOf();
+      const tabBtn = document.querySelector(".bottom .btabs button:not(.on)") as HTMLElement;
+      ptr(tabBtn, "pointerdown", 500);
+      ptr(tabBtn, "pointermove", 420);
+      ptr(tabBtn, "pointerup", 420);
+      await sleep(200);
+      check("pegar uma aba não redimensiona", Math.abs(hOf() - h2) <= 1, `${h2} → ${hOf()}`);
+      dragBy(rz(), 5000);
+      await sleep(250);
+      const hostH = (document.querySelector(".bottom") as HTMLElement).parentElement?.clientHeight ?? 0;
+      check("o máximo acompanha a coluna (sobra o editor)", hOf() <= hostH - 140 && hOf() >= hostH - 170, `${hOf()} de ${hostH}`);
+      setS({ bottomH: 300 });
+      await sleep(200);
+      rz().dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      await sleep(250);
+      const maxed = hOf();
+      check("duplo clique maximiza", useSettings.getState().bottomMax === true && !!document.querySelector(".bottom.maxed") && maxed >= hostH - 170, `${maxed} de ${hostH}`);
+      rz().dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      await sleep(250);
+      check("duplo clique de novo volta à altura anterior", useSettings.getState().bottomMax === false && Math.abs(hOf() - 300) <= 3, String(hOf()));
+      const hk = hOf();
+      rz().dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+      await sleep(200);
+      check("seta para cima na alça aumenta 20 px", Math.abs(hOf() - (hk + 20)) <= 2, `${hk} → ${hOf()}`);
+      dragBy(rz(), -2000);
+      await sleep(250);
+      check("puxar até o fim fecha o painel", useSettings.getState().bottomOpen === false && !document.querySelector(".bottom"));
+      setS({ bottomOpen: true, bottomMax: false, bottomH: 300 });
+      await sleep(250);
+      check("reabrir volta numa altura utilizável", hOf() >= 190, String(hOf()));
+      setS({ bottomH: 300 });
+    }
+
+    // tour guiado: percorre todos os passos em C e em Assembly e confere que o app volta como estava
+    {
+      const { startTour, endTour: endT } = await import("@/tour/tour");
+      const { STEPS } = await import("@/tour/steps");
+      const snapState = () => ({
+        mode: app().mode,
+        tabs: app().tabs.map((t) => t.id).join(","),
+        active: app().activeId,
+        bottomTab: app().bottomTab,
+        sideTab: app().sideTab,
+        bps: JSON.stringify(app().breakpoints),
+        st: JSON.stringify([useSettings.getState().bottomOpen, useSettings.getState().bottomH, useSettings.getState().sidebar, useSettings.getState().inspector, useSettings.getState().bottomMax]),
+      });
+      const idle = () => !app().tour?.busy;
+      const next = async () => {
+        (document.querySelector(".tour-foot .btn.primary") as HTMLButtonElement).click();
+        await sleep(120);
+        await waitFor(idle, 40000);
+        await sleep(450);
+      };
+      for (const m of ["c", "asm"] as const) {
+        setMode(m);
+        setS({ bottomOpen: true, bottomMax: false, bottomH: 300, inspector: false, sidebar: true });
+        app().set({ bottomTab: "terminal", sideTab: "files", welcomeOpen: false });
+        await sleep(300);
+        const before = snapState();
+        check(`tour (${m}): abre pelo menu Ajuda`, (() => {
+          const ok = startTour();
+          return ok && !!app().tour;
+        })());
+        await sleep(300);
+        check(`tour (${m}): primeiro passo é o cartão central`, !!document.querySelector(".tour-card") && !document.querySelector(".tour-hole"));
+        const missing: string[] = [];
+        for (let i = 1; i < STEPS.length; i++) {
+          await next();
+          const st = STEPS[i];
+          if (st?.target && !document.querySelector(".tour-hole")) {
+            await sleep(600);
+            if (!document.querySelector(".tour-hole")) missing.push(st.id);
+          }
+          if (m === "c" && st?.id === "editor") check("tour (c): abre o exemplo com erro numa aba temporária", activeTab(app()).name === "tour.c" && activeTab(app()).doc.includes("total)\n"), activeTab(app()).name);
+          if (st?.id === "errors") check(`tour (${m}): o erro do exemplo aparece`, (app().live?.diags.length ?? 0) > 0 || app().diagnostics.length > 0);
+          if (st?.id === "run") check(`tour (${m}): corrige e roda o exemplo`, app().profile?.exitCode === 0, JSON.stringify(app().profile));
+          if (st?.id === "terminal") check(`tour (${m}): a saída aparece no terminal`, term().includes("42"), JSON.stringify(term().slice(0, 60)));
+          if (st?.id === "breakpoint") check(`tour (${m}): coloca o breakpoint`, (app().breakpoints[activeTab(app()).id] ?? []).length === 1);
+          if (st?.id === "debug") {
+            check(`tour (${m}): para no breakpoint com o painel certo`, app().debug.status === "paused" && app().debug.line === (m === "c" ? 5 : 5) && app().bottomTab === "debug", `${app().debug.status} L${app().debug.line}`);
+            if (m === "asm") check("tour (asm): mostra registradores", Object.keys(app().asmDbg.regs).length > 5);
+            await scene(m === "c" ? "40-tour-debug" : "41-tour-debug-asm");
+          }
+          if (st?.id === "navigator") check(`tour (${m}): o depurador é encerrado antes dos próximos passos`, app().debug.status === "off");
+          if (st?.id === "trails") check(`tour (${m}): mostra as trilhas`, app().sideTab === "missions" && !!document.querySelector(".tfolder"));
+          if (st?.id === "panels") check(`tour (${m}): abre o inspetor`, useSettings.getState().inspector === true);
+        }
+        check(`tour (${m}): todo passo com alvo achou o elemento`, missing.length === 0, missing.join(","));
+        check(`tour (${m}): último passo oferece concluir`, /Concluir|Finish/.test(document.querySelector(".tour-foot .btn.primary")?.textContent ?? ""));
+        await next();
+        await sleep(400);
+        check(`tour (${m}): terminar fecha o tour`, app().tour === null && !document.querySelector(".tour"));
+        const after = snapState();
+        check(`tour (${m}): o app volta exatamente ao que era`, JSON.stringify(after) === JSON.stringify(before), `${JSON.stringify(before)} != ${JSON.stringify(after)}`);
+      }
+      // sair no meio com Esc também desfaz
+      setMode("c");
+      app().set({ bottomTab: "terminal", sideTab: "files" });
+      await sleep(200);
+      const b2 = snapState();
+      startTour();
+      await sleep(200);
+      await next();
+      await next();
+      await next();
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      await sleep(900);
+      check("tour: Esc no meio fecha e desfaz tudo", app().tour === null && JSON.stringify(snapState()) === JSON.stringify(b2), JSON.stringify(snapState()));
+      // não começa com um programa rodando
+      void endT;
+      app().set({ welcomeOpen: true });
+      await sleep(250);
+      check("boas-vindas oferecem o tour", Array.from(document.querySelectorAll(".welcome .act b")).some((b) => /tour/i.test(b.textContent ?? "")));
+      app().set({ welcomeOpen: false });
+    }
+
+    // seleção travada ao arrastar e interface não selecionável
+    {
+      const usOf = (el: Element): string => { const c = getComputedStyle(el) as CSSStyleDeclaration & { webkitUserSelect?: string }; return c.userSelect || c.webkitUserSelect || ""; };
+      const us = (sel: string) => { const el = document.querySelector(sel); return el ? usOf(el) : "(sem elemento)"; };
+      check("interface não selecionável, editor e terminal sim", us(".menubar") === "none" && us(".cm-content") === "text" && us(".bottom .xterm") !== "none", `${us(".menubar")}/${us(".cm-content")}/${us(".bottom .xterm")}`);
+      const mm = document.querySelector(".cm-minimap-gutter");
+      check("minimapa não é selecionável", !mm || usOf(mm) === "none", mm ? usOf(mm) : "sem minimapa");
+      setS({ bottomOpen: true, bottomMax: false, bottomH: 300 });
+      await sleep(250);
+      const rzEl = document.querySelector(".bottom .rz.y") as HTMLElement;
+      const sel0 = document.querySelector(".cm-content") as HTMLElement;
+      const r0 = document.createRange();
+      r0.selectNodeContents(sel0);
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(r0);
+      rzEl.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 400, clientY: 500, button: 0, pointerId: 11 }));
+      await sleep(60);
+      check("arrastar a alça trava a seleção e limpa a que existia", document.documentElement.dataset.drag === "y" && (window.getSelection()?.toString() ?? "") === "" && (window.getSelection()?.rangeCount ?? 0) === 0);
+      rzEl.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: 400, clientY: 500, button: 0, pointerId: 11 }));
+      await sleep(60);
+      check("soltar destrava", document.documentElement.dataset.drag === undefined);
+    }
+
+    // terminal em tela cheia
+    {
+      const { termCtl: tc } = await import("@/terminal/controller");
+      setMode("c");
+      setS({ bottomOpen: true, bottomMax: false, bottomH: 300, nativeFull: false, fullOnRun: false, termFont: 16, inspector: false });
+      app().set({ bottomTab: "terminal", termFull: false });
+      const code = '#include <stdio.h>\n#include <sys/ioctl.h>\n#include <unistd.h>\nint main(void){struct winsize w;for(;;){ioctl(1,TIOCGWINSZ,&w);printf("SIZE %d %d\\n",w.ws_row,w.ws_col);fflush(stdout);usleep(150000);}return 0;}\n';
+      newTab(code, "tela.c", undefined, "c");
+      await sleep(300);
+      const normal = tc().size();
+      app().set({ profile: null });
+      await runActive();
+      await waitFor(() => /SIZE \d+ \d+/.test(term()), 8000);
+      const lastSize = (): [number, number] | null => {
+        const all = [...term().matchAll(/SIZE (\d+) (\d+)/g)];
+        const m = all[all.length - 1];
+        return m ? [Number(m[1]), Number(m[2])] : null;
+      };
+      const btns = [...document.querySelectorAll(".bottom .btabs .btabicon")] as HTMLButtonElement[];
+      check("barra do painel tem os botões maximizar e tela cheia", btns.length === 2);
+      btns[0]?.click();
+      await sleep(300);
+      check("botão maximizar do painel alterna", useSettings.getState().bottomMax === true && !!document.querySelector(".bottom.maxed"));
+      btns[0]?.click();
+      await sleep(250);
+      check("e volta ao tamanho de antes", useSettings.getState().bottomMax === false);
+      (document.querySelectorAll(".bottom .btabs .btabicon")[1] as HTMLButtonElement).click();
+      await sleep(900);
+      const bottom = document.querySelector(".bottom") as HTMLElement;
+      const br = bottom.getBoundingClientRect();
+      check("tela cheia: o terminal cobre a janela e o resto some", app().termFull && Math.abs(br.width - window.innerWidth) <= 2 && Math.abs(br.height - window.innerHeight) <= 2 && getComputedStyle(document.querySelector(".menubar") as HTMLElement).display === "none" && getComputedStyle(document.querySelector(".statusbar") as HTMLElement).display === "none", `${br.width}x${br.height} de ${window.innerWidth}x${window.innerHeight}`);
+      check("tela cheia: faixa do topo mostra o estado e o botão de sair", /execu|running/i.test(document.querySelector(".tfbar .tfstate")?.textContent ?? "") && !!document.querySelector(".tfbar .btn"));
+      const full = tc().size();
+      await sleep(700);
+      const ls = lastSize();
+      check("tela cheia: o terminal ganha espaço (mais linhas)", full.rows > normal.rows && full.cols >= 40, `${normal.cols}x${normal.rows} → ${full.cols}x${full.rows}`);
+      check("tela cheia: o programa em execução recebe o tamanho novo", !!ls && ls[0] === full.rows && ls[1] === full.cols, `programa vê ${ls?.join("x")}, terminal ${full.rows}x${full.cols}`);
+      await scene("42-term-fullscreen");
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "F9", bubbles: true, cancelable: true }));
+      await sleep(400);
+      check("tela cheia: Esc e F9 não saem nem mexem no app (o teclado é do programa)", app().termFull && app().running);
+      const f0 = useSettings.getState().termFont;
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "=", ctrlKey: true, bubbles: true, cancelable: true }));
+      await sleep(300);
+      check("tela cheia: Ctrl + aumenta só a letra do terminal", useSettings.getState().termFont === f0 + 2 && useSettings.getState().fontSize !== useSettings.getState().termFont);
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "-", ctrlKey: true, bubbles: true, cancelable: true }));
+      await sleep(200);
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+      await sleep(700);
+      check("Ctrl+Shift+Enter sai da tela cheia e o programa continua rodando", !app().termFull && app().running && getComputedStyle(document.querySelector(".menubar") as HTMLElement).display !== "none");
+      check("ao sair, o terminal volta ao tamanho normal", Math.abs(tc().size().cols - normal.cols) <= 2, `${tc().size().cols} vs ${normal.cols}`);
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+      await sleep(500);
+      check("o atalho entra de novo", app().termFull === true);
+      await toggleTermFull(false);
+      await stopRun();
+      await waitFor(() => !app().running, 4000);
+      // abrir em tela cheia ao executar
+      setS({ fullOnRun: true });
+      newTab('#include <stdio.h>\nint main(void){printf("oi\\n");return 0;}\n', "oi-full.c", undefined, "c");
+      await sleep(250);
+      await runActive();
+      await sleep(600);
+      check("opção: executar já abre o terminal em tela cheia", app().termFull === true);
+      await waitFor(() => !app().running, 6000);
+      check("programa que termina: a faixa avisa que acabou", /finaliz|finished/i.test(document.querySelector(".tfbar .tfstate")?.textContent ?? ""));
+      await toggleTermFull(false);
+      setS({ fullOnRun: false });
+      app().set({ settingsOpen: true });
+      await sleep(250);
+      ([...document.querySelectorAll(".settabs button")][1] as HTMLButtonElement).click();
+      await sleep(200);
+      check("configurações (aba Editor) têm as opções de tela cheia", document.querySelectorAll('.modal input[type="checkbox"]').length >= 4 && /tela cheia|fullscreen/i.test(document.querySelector(".modal")?.textContent ?? ""));
+      app().set({ settingsOpen: false });
+      app().set({ tabs: app().tabs.filter((t) => !/^(tela|oi-full)\.c$/.test(t.name)) });
+      app().set({ activeId: app().tabs.find((x) => x.mode === app().mode)?.id ?? app().activeId, termFull: false });
     }
 
     // 11) primeiros passos, contatos no Sobre e confirmação dentro do app

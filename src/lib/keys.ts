@@ -4,7 +4,7 @@ import type { KeyScheme } from "@/store/settings";
 export type Action =
   | "run" | "build" | "stop" | "debug" | "continue" | "stepOver" | "stepInto" | "stepOut" | "format"
   | "save" | "saveAs" | "open" | "openFolder" | "new" | "close" | "settings" | "help"
-  | "navigator" | "debugArea" | "inspector" | "quickOpen" | "toggleBreakpoint";
+  | "navigator" | "debugArea" | "inspector" | "quickOpen" | "toggleBreakpoint" | "termFullscreen";
 
 export interface Binding {
   /** `e.key` em minúsculas */
@@ -46,6 +46,8 @@ export const SCHEMES: Record<KeyScheme, Partial<Record<Action, Binding[]>>> = {
     stepOver: [k("f10")],
     stepInto: [k("f11")],
     stepOut: [k("f11", { shift: true })],
+    // F11 é "passo para dentro" do depurador neste esquema
+    termFullscreen: [k("enter", { ctrl: true, shift: true })],
     openFolder: [k("o", { ctrl: true, shift: true })],
     navigator: [c("Digit0", { ctrl: true }), k("b", { ctrl: true })],
   },
@@ -59,6 +61,7 @@ export const SCHEMES: Record<KeyScheme, Partial<Record<Action, Binding[]>>> = {
     stepOver: [k("f6")],
     stepInto: [k("f7")],
     stepOut: [k("f8")],
+    termFullscreen: [k("f11")],
     // Ctrl+Shift+O abre pasta (o Xcode usa ⌘⇧O para "Abrir rapidamente", que aqui é Ctrl+P)
     openFolder: [k("o", { ctrl: true, shift: true })],
   },

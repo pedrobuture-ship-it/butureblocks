@@ -153,6 +153,7 @@ export function setMode(m: CodeMode): boolean {
     return false;
   }
   flushEditor();
+  if (s.termFull) void toggleTermFull(false);
   lastActive[s.mode] = s.activeId;
   let tabs = s.tabs;
   const mine = tabs.filter((t) => t.mode === m);
@@ -441,6 +442,28 @@ export async function build(composeFn?: ComposeFn): Promise<BuildOutcome | null>
   }
 }
 
+/* ───────────── terminal em tela cheia ───────────── */
+
+/** Liga ou desliga a tela cheia do terminal (jogos, programas que desenham a tela). O programa em execução não é interrompido. */
+export async function toggleTermFull(force?: boolean): Promise<void> {
+  const want = force ?? !app().termFull;
+  if (want === app().termFull) return;
+  if (want) {
+    useSettings.getState().set({ bottomOpen: true });
+    app().set({ termFull: true, bottomTab: "terminal" });
+  } else app().set({ termFull: false });
+  if (useSettings.getState().nativeFull) {
+    try {
+      const { getCurrentWindow } = await import("@tauri-apps/api/window");
+      await getCurrentWindow().setFullscreen(want);
+    } catch {
+      /* sem janela nativa (testes no navegador) */
+    }
+  }
+  // o terminal recalcula colunas e linhas (e avisa o programa) quando a área muda; aqui só devolve o teclado a ele
+  setTimeout(() => termCtl().focus(), 120);
+}
+
 /* ───────────── executar ───────────── */
 
 let releaseSession: (() => void) | null = null;
@@ -463,6 +486,7 @@ export async function runActive(): Promise<void> {
   const activeSrc = activeTab(s).doc;
   try {
     const id = await api.runProgram(out.exe, out.cwd, cols, rows);
+    if (useSettings.getState().fullOnRun) void toggleTermFull(true);
     releaseSession?.();
     app().set({ sessionId: id });
     releaseSession = claim(id, {

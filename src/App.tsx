@@ -4,6 +4,7 @@ import { Editor } from "@/editor/Editor";
 import { TabBar } from "@/editor/TabBar";
 import { About, ConfirmDialog, Settings, Shortcuts, ToolchainSetup, Toasts, Welcome } from "@/hud/Dialogs";
 import { Onboarding } from "@/hud/Onboarding";
+import { Tour } from "@/tour/Tour";
 import { Inspector } from "@/hud/Inspector";
 import { QuickOpen } from "@/hud/QuickOpen";
 import { JumpBar } from "@/editor/JumpBar";
@@ -28,6 +29,7 @@ import {
   startDebug,
   stopDebug,
   stopRun,
+  toggleTermFull,
 } from "@/store/actions";
 import { activeTab, useApp } from "@/store/app";
 import { formatDocument } from "@/format/apply";
@@ -41,6 +43,10 @@ function useGlobalKeys(): void {
       const st = useSettings.getState();
       const action = actionFor(e, st.keyScheme);
       if (!action) return;
+      // durante o tour só o próprio tour responde ao teclado
+      if (s.tour) return;
+      // em tela cheia o teclado é do programa (jogo): só o F11 pertence ao app
+      if (s.termFull && action !== "termFullscreen") return;
       const paused = s.debug.status === "paused";
       // F6/F7/F8 e afins só são nossos quando o programa está pausado
       if ((action === "stepOver" || action === "stepInto" || action === "stepOut") && !paused) return;
@@ -69,6 +75,7 @@ function useGlobalKeys(): void {
         case "navigator": st.set({ sidebar: !st.sidebar }); break;
         case "debugArea": st.set({ bottomOpen: !st.bottomOpen }); break;
         case "inspector": st.set({ inspector: !st.inspector }); break;
+        case "termFullscreen": void toggleTermFull(); break;
         case "quickOpen": s.set({ quickOpen: !s.quickOpen }); break;
         case "toggleBreakpoint": toggleBreakpoint(tab.id, pathOfTab(tab), s.cursor.line); break;
       }
@@ -86,6 +93,7 @@ export default function App() {
   const readId = useApp((s) => s.readId);
   const quickOpen = useApp((s) => s.quickOpen);
   const welcomeOpen = useApp((s) => s.welcomeOpen);
+  const termFull = useApp((s) => s.termFull);
   const running = useApp((s) => s.running);
   const dbgStatus = useApp((s) => s.debug.status);
   const buildStatus = useApp((s) => s.build.status);
@@ -121,7 +129,7 @@ export default function App() {
   }, [settings.mode, settings.reduceTransparency]);
 
   return (
-    <div className="app">
+    <div className={`app ${termFull ? "termfull" : ""}`}>
       <MenuBar />
       <div className="main" style={{ gridTemplateColumns: `${settings.sidebar ? "auto " : ""}minmax(0, 1fr)${settings.inspector ? " auto" : ""}` }}>
         {settings.sidebar && <Sidebar />}
@@ -151,6 +159,7 @@ export default function App() {
       {quickOpen && <QuickOpen />}
       {!settings.onboarded && <Onboarding />}
       <ConfirmDialog />
+      <Tour />
       <ToolchainSetup />
       <Toasts />
     </div>

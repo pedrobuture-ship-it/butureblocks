@@ -400,3 +400,62 @@ input[type="checkbox"]:checked::after { left: 18px; }
 .volrow { display: flex; align-items: center; gap: 12px; }
 .volrow input[type="range"] { flex: 1; }
 .volslider { width: 110px; accent-color: var(--brand-fill); }
+
+/* alças de redimensionar: pílula sempre visível, azul ao passar o mouse; área de pegada maior */
+.rz { position: absolute; z-index: 15; outline: none; }
+.rz.y { left: 0; right: 0; height: 14px; top: -12px; cursor: row-resize; }
+.rz.x { top: 0; bottom: 0; width: 14px; cursor: col-resize; }
+.rz.x.right { right: -12px; }
+.rz.x.left { left: -12px; }
+.rz::before { content: ""; position: absolute; border-radius: 3px; background: var(--sep-strong); opacity: 0.8; }
+.rz.y::before { left: 50%; top: 5px; width: 44px; height: 4px; transform: translateX(-50%); }
+.rz.x::before { top: 50%; left: 5px; width: 4px; height: 44px; transform: translateY(-50%); }
+.rz:hover::before, .rz:focus-visible::before, .rz.drag::before { background: var(--accent); opacity: 1; }
+.rz.y:hover::before, .rz.y.drag::before { width: 64px; }
+.rz.x:hover::before, .rz.x.drag::before { height: 64px; }
+.rz::after { display: none !important; }
+.btabs { cursor: row-resize; }
+.btabs button { cursor: pointer; }
+.btabs.drag, .btabs.drag * { cursor: row-resize !important; user-select: none; }
+
+/* ── tour guiado: holofote e cartão (sem animação) ── */
+.tour { position: fixed; inset: 0; z-index: 200; }
+.tour-dim { position: absolute; inset: 0; background: rgb(0 0 0 / 0.55); }
+.tour-hole { position: absolute; border-radius: 12px; box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.55), 0 0 0 2px var(--accent); pointer-events: none; }
+.tour::before { content: ""; position: absolute; inset: 0; } /* bloqueia cliques no app por baixo */
+.tour-card { position: absolute; z-index: 1; background: var(--surface); color: var(--ink); border: 1px solid var(--edge); border-radius: 14px; box-shadow: var(--shadow-float); padding: 16px 18px 14px; max-width: calc(100vw - 24px); }
+:root[data-theme="dark"] .tour-card { background: var(--surface-2); }
+.tour-count { font-size: 11.5px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.03em; }
+.tour-card h3 { margin: 4px 0 6px; font-size: 1.15rem; letter-spacing: -0.01em; }
+.tour-card p { margin: 0 0 14px; line-height: 1.5; font-size: 13.5px; color: var(--ink-dim); }
+.tour-foot { display: flex; align-items: center; gap: 8px; }
+
+/* ── a interface não é selecionável (só o conteúdo): arrastar não pinta nada de azul ── */
+.app, .modal-back, .quick-back, .tour { -webkit-user-select: none; user-select: none; }
+.cm-content, .cm-content *, .xterm, .xterm *, input, textarea, pre, code,
+.md, .md *, .lbody, .results, .results *, .problem, .problem *, .insp-body, .modal-body, .tour-card p, .contact span, .memgrid, .regs, .stackview, .vars, .brief, .qcard, .quick input, .tfbar .tfstate {
+  -webkit-user-select: text; user-select: text;
+}
+.cm-minimap-gutter, .cm-minimap-gutter *, .cm-gutters, .cm-gutters * { -webkit-user-select: none !important; user-select: none !important; }
+img, canvas, svg { -webkit-user-drag: none; }
+html[data-drag], html[data-drag] * { -webkit-user-select: none !important; user-select: none !important; }
+html[data-drag="y"], html[data-drag="y"] * { cursor: row-resize !important; }
+html[data-drag="x"], html[data-drag="x"] * { cursor: col-resize !important; }
+
+/* ── botões da barra do painel e tela cheia do terminal ── */
+.btabs .spacer { pointer-events: none; }
+.btabicon { display: grid; place-items: center; width: 26px; height: 24px; border-radius: 6px; color: var(--ink-faint); cursor: pointer; }
+.btabicon:hover { background: var(--fill-hover); color: var(--ink); }
+.btabicon[aria-pressed="true"] { color: var(--accent); background: var(--peach-soft); }
+.tfbar { display: none; align-items: center; gap: 12px; padding: 6px 12px; border-bottom: 1px solid var(--sep); background: var(--surface-2); font-size: 12.5px; }
+.tfstate { font-weight: 600; }
+.tfstate::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-faint); margin-right: 8px; }
+.tfstate.run::before { background: var(--green); }
+.tfhint { font-size: 12px; }
+.app.termfull .tfbar { display: flex; }
+.app.termfull .menubar, .app.termfull .sidebar, .app.termfull .inspector, .app.termfull .statusbar, .app.termfull .tabbar,
+.app.termfull .editor-col, .app.termfull .learn, .app.termfull .btabs, .app.termfull .rz { display: none !important; }
+.app.termfull .bpane:not(.bpane-term) { display: none !important; }
+.app.termfull .bottom { position: fixed; inset: 0; z-index: 150; height: auto !important; border-radius: 0; border: 0; }
+.app.termfull .term-wrap { padding: 8px 14px; }
+.app.termfull .term-host { inset: 8px 14px; }

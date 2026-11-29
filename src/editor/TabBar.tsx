@@ -1,6 +1,7 @@
 import { Plus, Trophy, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { activateTab, closeTab, newTab } from "@/store/actions";
+import { beginDrag, endDrag } from "@/lib/dragui";
 import { isDirty, useApp } from "@/store/app";
 
 export function TabBar() {
@@ -34,6 +35,7 @@ export function TabBar() {
         const dx = e.clientX - d.x;
         if (!d.moved && Math.abs(dx) > 5) {
           d.moved = true;
+          beginDrag("x");
           el.classList.add("dragging");
           try {
             el.setPointerCapture(d.id);
@@ -50,10 +52,12 @@ export function TabBar() {
           setTimeout(() => (swallowClick.current = false), 250);
         }
         drag.current = null;
+        endDrag();
         ref.current?.classList.remove("dragging");
       }}
       onPointerCancel={() => {
         drag.current = null;
+        endDrag();
         ref.current?.classList.remove("dragging");
       }}
       onClickCapture={(e) => {

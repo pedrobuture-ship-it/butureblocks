@@ -124,6 +124,10 @@ interface AppState {
   learnRun: LearnRun | null;
   quickOpen: boolean;
   welcomeOpen: boolean;
+  /** o terminal ocupa a janela inteira (jogos, programas com tela) */
+  termFull: boolean;
+  /** tour guiado em andamento: passo atual e se uma ação automática está rodando */
+  tour: { step: number; busy: boolean } | null;
   navFilter: string;
   settingsOpen: boolean;
   aboutOpen: boolean;
@@ -190,6 +194,8 @@ export const useApp = create<AppState>((set, get) => ({
   learnRun: null,
   quickOpen: false,
   welcomeOpen: false,
+  termFull: false,
+  tour: null,
   navFilter: "",
   settingsOpen: false,
   aboutOpen: false,

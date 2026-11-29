@@ -1,11 +1,12 @@
 import {
-  Bug, Cpu, Eye, FilePlus, FileText, FolderOpen, Hammer, Info, Keyboard, PanelBottom, PanelLeft, PanelRight, Play, Plus, Save, SaveAll,
+  Bug, Compass, Cpu, Eye, FilePlus, FileText, FolderOpen, Hammer, Info, Keyboard, PanelBottom, PanelLeft, PanelRight, Play, Plus, Save, SaveAll,
   Search, Settings as SettingsIcon, Square, StepForward, WandSparkles, X, TriangleAlert, CircleX, type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { dbgContinue } from "@/debug/session";
 import { summarize } from "@/errors/diagnostics";
 import { formatDocument } from "@/format/apply";
+import { startTour } from "@/tour/tour";
 import { useT, type Key } from "@/lib/i18n";
 import { labelFor, type Action } from "@/lib/keys";
 import { templatesFor } from "@/lib/modes";
@@ -149,6 +150,7 @@ export function MenuBar() {
       id: "help",
       label: "menu.help",
       items: [
+        { icon: Compass, label: "help.tour", run: () => startTour() },
         { icon: Eye, label: "help.welcome", run: () => set({ welcomeOpen: true }) },
         { icon: Keyboard, label: "help.shortcuts", action: "help", run: () => set({ shortcutsOpen: true }) },
         { icon: Info, label: "help.about", run: () => set({ aboutOpen: true }) },

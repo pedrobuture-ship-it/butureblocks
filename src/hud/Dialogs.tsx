@@ -1,4 +1,4 @@
-import { Copy, Download, FilePlus, FolderOpen, Keyboard, Moon, Monitor, Palette, PenLine, RefreshCw, SlidersHorizontal, Sun, Trophy, X, type LucideIcon } from "lucide-react";
+import { Compass, Copy, Download, FilePlus, FolderOpen, Keyboard, Moon, Monitor, Palette, PenLine, RefreshCw, SlidersHorizontal, Sun, Trophy, X, type LucideIcon } from "lucide-react";
 import { useEffect } from "react";
 import { api } from "@/lib/api";
 import { useT } from "@/lib/i18n";
@@ -6,6 +6,7 @@ import { labelFor, SCHEMES, bindingLabel, type Action } from "@/lib/keys";
 import { basename } from "@/lib/paths";
 import { hasSourceExt } from "@/lib/modes";
 import { AUTHOR } from "@/lib/about";
+import { startTour } from "@/tour/tour";
 import { Contacts } from "./Onboarding";
 import { useConfirm } from "@/store/confirm";
 import { newTab, openFileDialog, openFolderDialog, openPath, openProject, refreshToolchain } from "@/store/actions";
@@ -180,6 +181,14 @@ export function Settings() {
               {t("set.formatOnSave")}
             </label>
             <label className="check">
+              <input type="checkbox" checked={s.fullOnRun} onChange={(e) => s.set({ fullOnRun: e.target.checked })} />
+              {t("set.fullOnRun")}
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={s.nativeFull} onChange={(e) => s.set({ nativeFull: e.target.checked })} />
+              {t("set.nativeFull")}
+            </label>
+            <label className="check">
               <input type="checkbox" checked={s.minimap} onChange={(e) => s.set({ minimap: e.target.checked })} />
               {t("set.minimap")}
             </label>
@@ -225,7 +234,7 @@ export function About() {
   const t = useT();
   const tc = useApp((s) => s.toolchain);
   return (
-    <Modal title="C-Buture 0.1.2" onClose={() => useApp.getState().set({ aboutOpen: false })} wide>
+    <Modal title="C-Buture 0.1.3" onClose={() => useApp.getState().set({ aboutOpen: false })} wide>
       <p>{t("about.text")}</p>
       <p className="dim">{tc ? tc.version : t("tc.missing")}</p>
       <p className="dim" style={{ fontSize: 12 }}>{t("about.license")}</p>
@@ -277,7 +286,7 @@ export function ConfirmDialog() {
 
 const SHORT_GROUPS: [string, Action[]][] = [
   ["short.group.general", ["run", "build", "stop", "format", "save", "saveAs", "open", "openFolder", "new", "close", "quickOpen", "settings", "help"]],
-  ["short.group.panels", ["navigator", "debugArea", "inspector"]],
+  ["short.group.panels", ["navigator", "debugArea", "inspector", "termFullscreen"]],
   ["short.group.debug", ["debug", "continue", "stepOver", "stepInto", "stepOut", "toggleBreakpoint"]],
 ];
 
@@ -285,7 +294,7 @@ const ACTION_LABEL: Record<Action, string> = {
   run: "run.run", build: "run.build", stop: "run.stop", format: "run.format", save: "file.save", saveAs: "file.saveAs", open: "file.open",
   openFolder: "file.openFolder", new: "file.new", close: "file.close", quickOpen: "view.quickOpen", settings: "view.settings", help: "help.shortcuts",
   navigator: "view.navigator", debugArea: "view.debugArea", inspector: "view.inspector", debug: "run.debug", continue: "dbg.continue",
-  stepOver: "dbg.next", stepInto: "dbg.step", stepOut: "dbg.finish", toggleBreakpoint: "nav.breakpoints",
+  stepOver: "dbg.next", stepInto: "dbg.step", stepOut: "dbg.finish", toggleBreakpoint: "nav.breakpoints", termFullscreen: "term.fullscreen",
 };
 
 export function Shortcuts() {
@@ -331,6 +340,7 @@ export function Welcome() {
   const set = useApp((s) => s.set);
   const close = () => set({ welcomeOpen: false });
   const acts: [LucideIcon, string, string, () => void][] = [
+    [Compass, t("welcome.tour"), t("welcome.tourSub"), () => startTour()],
     [FilePlus, t("welcome.new"), t("welcome.newSub"), () => newTab()],
     [FolderOpen, t("welcome.open"), t("welcome.openSub"), () => void openFileDialog()],
     [FolderOpen, t("welcome.folder"), t("welcome.folderSub"), () => void openFolderDialog()],
