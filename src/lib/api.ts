@@ -47,6 +47,7 @@ export const api = {
   emitAsm: (source: string, opt: number, std?: string) => invoke<string>("emit_asm", { source, opt, std }),
   runProgram: (exe: string, cwd: string | null, cols: number, rows: number) =>
     invoke<number>("run_program", { exe, cwd, cols, rows }),
+  gdbserverStart: (exe: string, cols: number, rows: number) => invoke<{ id: number; port: number }>("gdbserver_start", { exe, cols, rows }),
   ptyOpenBare: (cols: number, rows: number) =>
     invoke<{ id: number; tty: string | null }>("pty_open_bare", { cols, rows }),
   ptyWrite: (id: number, data: string) => invoke<null>("pty_write", { id, data }),

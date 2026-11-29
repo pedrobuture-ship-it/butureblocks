@@ -61,9 +61,27 @@ export function Contacts() {
 /** Apoio ao projeto: a chave Pix do autor, com botão de copiar. */
 export function PixSupport() {
   const t = useT();
+  const [copied, setCopied] = useState(false);
   return (
     <div className="support">
       <p className="dim">{t("support.text")}</p>
+      <div className="pix-box">
+        <img className="pix-qr" src="/pix-qr.svg" alt={t("support.qr")} width={160} height={160} />
+        <div className="pix-side">
+          <p className="dim">{t("support.scan")}</p>
+          <button
+            className="btn small"
+            onClick={() => {
+              void copyText(AUTHOR.pixCode).then((ok) => {
+                setCopied(ok);
+                setTimeout(() => setCopied(false), 1500);
+              });
+            }}
+          >
+            {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? t("contact.copied") : t("support.copyCode")}
+          </button>
+        </div>
+      </div>
       <ContactRow icon={Heart} label={t("support.pix")} value={AUTHOR.pix} />
     </div>
   );

@@ -93,8 +93,24 @@ pub fn run_program(
     cols: u16,
     rows: u16,
 ) -> Result<u32, String> {
+    spawn_in_pty(app, &sessions, &exe, &[], cwd, cols, rows)
+}
+
+/// Roda `program args…` num PTY (ConPTY no Windows) e liga a saída ao terminal do app.
+fn spawn_in_pty(
+    app: AppHandle,
+    sessions: &Sessions,
+    program: &str,
+    args: &[String],
+    cwd: Option<String>,
+    cols: u16,
+    rows: u16,
+) -> Result<u32, String> {
     let pair = native_pty_system().openpty(size(cols, rows)).map_err(|e| e.to_string())?;
-    let mut cmd = CommandBuilder::new(&exe);
+    let mut cmd = CommandBuilder::new(program);
+    for a in args {
+        cmd.arg(a);
+    }
     if let Some(dir) = cwd.filter(|d| !d.is_empty()) {
         cmd.cwd(dir);
     }
@@ -136,6 +152,49 @@ pub fn run_program(
         );
     });
     Ok(id)
+}
+
+#[derive(Serialize)]
+pub struct GdbServerInfo {
+    pub id: u32,
+    pub port: u16,
+}
+
+/// Onde está o `gdbserver` (fica ao lado do `gdb`). No Windows, o programa depurado roda dentro dele, no terminal do app,
+/// em vez de abrir uma janela de console própria.
+fn gdbserver_path(gdb: &str) -> Option<std::path::PathBuf> {
+    let name = if cfg!(windows) { "gdbserver.exe" } else { "gdbserver" };
+    // ao lado do gdb, se o caminho dele é conhecido; senão, no PATH (gdb instalado no sistema)
+    if let Some(dir) = std::path::Path::new(gdb).parent().filter(|d| !d.as_os_str().is_empty()) {
+        let p = dir.join(name);
+        if p.is_file() {
+            return Some(p);
+        }
+    }
+    let path = std::env::var_os("PATH")?;
+    std::env::split_paths(&path).map(|d| d.join(name)).find(|p| p.is_file())
+}
+
+#[tauri::command]
+pub fn gdbserver_start(
+    app: AppHandle,
+    sessions: State<'_, Sessions>,
+    exe: String,
+    cols: u16,
+    rows: u16,
+) -> Result<GdbServerInfo, String> {
+    let tc = crate::toolchain::cached(&app).ok_or("compilador não encontrado")?;
+    let gdb = tc.gdb.ok_or("GDB não encontrado")?;
+    let server = gdbserver_path(&gdb).ok_or("gdbserver não encontrado")?;
+    // porta livre escolhida aqui; o gdbserver aceita uma única conexão e sai quando ela acaba
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .and_then(|l| l.local_addr())
+        .map_err(|e| e.to_string())?
+        .port();
+    let args = vec!["--once".to_string(), format!("127.0.0.1:{port}"), exe.clone()];
+    let cwd = std::path::Path::new(&exe).parent().map(|p| p.to_string_lossy().into_owned());
+    let id = spawn_in_pty(app, &sessions, &server.to_string_lossy(), &args, cwd, cols, rows)?;
+    Ok(GdbServerInfo { id, port })
 }
 
 #[derive(Serialize)]

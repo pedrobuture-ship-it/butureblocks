@@ -234,7 +234,7 @@ export function About() {
   const t = useT();
   const tc = useApp((s) => s.toolchain);
   return (
-    <Modal title="C-Buture 0.1.5" onClose={() => useApp.getState().set({ aboutOpen: false })} wide>
+    <Modal title="C-Buture 0.1.6" onClose={() => useApp.getState().set({ aboutOpen: false })} wide>
       <p>{t("about.text")}</p>
       <p className="dim">{tc ? tc.version : t("tc.missing")}</p>
       <p className="dim" style={{ fontSize: 12 }}>{t("about.license")}</p>

@@ -26,6 +26,13 @@ let regNames: string[] | null = null;
 let lastSignal = "";
 /** Cada parada ganha um número: respostas atrasadas de uma parada antiga não podem sobrescrever a atual. */
 let stopSeq = 0;
+/** Com o gdbserver (Windows), o programa já está parado no carregador quando o GDB conecta: essa parada, sem linha de código, não conta. */
+let awaitFirstStop = false;
+/** Só para testes: usa o gdbserver mesmo onde há `inferior-tty` (assim o caminho do Windows roda no Linux). */
+let forceRemote = false;
+export const setForceRemote = (v: boolean): void => {
+  forceRemote = v;
+};
 
 const quote = (s: string): string => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 
@@ -67,6 +74,13 @@ function onLine(line: string): void {
   if (r.kind === "exec") {
     if (r.cls === "running") app().set({ debug: { ...app().debug, status: "running", message: tr("dbg.running") } });
     else if (r.cls === "stopped") {
+      if (awaitFirstStop) {
+        const d = r.data ?? {};
+        const reason = asString(d.reason);
+        const line = asObject(d.frame).line;
+        if (!reason.startsWith("exited") && line == null) return;
+        awaitFirstStop = false;
+      }
       clearWatchdog();
       void onStopped(r);
     }
@@ -200,6 +214,7 @@ export async function debugStart(l: DebugLaunch): Promise<void> {
   await debugStop(false);
   resolveTab = l.resolveTab;
   mode = l.mode ?? "c";
+  awaitFirstStop = false;
   regNames = null;
   lastSignal = "";
   app().set({ asmDbg: EMPTY_ASM_DEBUG });
@@ -228,8 +243,14 @@ export async function debugStart(l: DebugLaunch): Promise<void> {
   // sem shell intermediário: no Windows o GDB passaria o programa por cmd/PowerShell, que quebra com espaços ou acentos no caminho
   await mi("-gdb-set startup-with-shell off");
   if (mode === "asm") await mi("-gdb-set disassembly-flavor intel");
-  if (pty.tty) await mi(`-gdb-set inferior-tty ${pty.tty}`);
-  else await mi("-gdb-set new-console on");
+  let remote = false;
+  if (pty.tty && !forceRemote) await mi(`-gdb-set inferior-tty ${pty.tty}`);
+  else {
+    // Windows: o programa roda dentro do gdbserver, num terminal do próprio app, e o GDB se conecta a ele.
+    // Se não houver gdbserver, volta a abrir uma console própria para o programa.
+    remote = await connectRemote(l.exe, cols, rows, pty.id);
+    if (!remote) await mi("-gdb-set new-console on");
+  }
   bpMap = new Map();
   const bps = app().breakpoints;
   for (const f of l.files) {
@@ -247,13 +268,46 @@ export async function debugStart(l: DebugLaunch): Promise<void> {
     app().set({ debug: { ...app().debug, message: `${tr("dbg.noStart")}${why ? `: ${why}` : ""}` } });
     app().toast(tr("dbg.noStart"), "bad");
   }, WATCHDOG_MS);
-  const run = await mi("-exec-run");
+  const run = await mi(remote ? "-exec-continue" : "-exec-run");
   if (run.cls === "error") {
     clearWatchdog();
     const msg = asString(run.data?.msg);
     app().set({ debug: { ...app().debug, status: "off", message: `${tr("dbg.noStart")}: ${msg}` }, running: false });
     app().toast(`${tr("dbg.noStart")}: ${msg}`, "bad");
   }
+}
+
+/** Liga o GDB a um gdbserver que roda o programa no terminal do app. Devolve false se não deu (usa o modo antigo). */
+async function connectRemote(exe: string, cols: number, rows: number, bareId: number): Promise<boolean> {
+  let gs: { id: number; port: number };
+  try {
+    gs = await api.gdbserverStart(exe, cols, rows);
+  } catch {
+    return false;
+  }
+  // o terminal passa a ser o do gdbserver (é nele que o programa lê e escreve)
+  release?.();
+  await api.ptyClose(bareId).catch(() => undefined);
+  const term = termCtl();
+  app().set({ sessionId: gs.id });
+  release = claim(gs.id, { data: (d) => term.write(d), exit: () => undefined });
+  awaitFirstStop = true;
+  for (let i = 0; i < 40; i++) {
+    const r = await mi(`-target-select remote 127.0.0.1:${gs.port}`);
+    if (r.cls !== "error") {
+      term.reset();
+      return true;
+    }
+    await new Promise((ok) => setTimeout(ok, 150));
+  }
+  // não conectou: solta o gdbserver e volta a ter um terminal simples
+  awaitFirstStop = false;
+  release?.();
+  await api.ptyClose(gs.id).catch(() => undefined);
+  const bare = await api.ptyOpenBare(cols, rows);
+  app().set({ sessionId: bare.id });
+  release = claim(bare.id, { data: (d) => term.write(d), exit: () => undefined });
+  return false;
 }
 
 async function insertBp(tabId: string, path: string, line: number): Promise<void> {

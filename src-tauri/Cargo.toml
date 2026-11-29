@@ -1,6 +1,6 @@
 [package]
 name = "c-buture"
-version = "0.1.5"
+version = "0.1.6"
 description = "C-Buture — IDE de C para iniciantes"
 authors = ["Pedro Buture"]
 edition = "2021"

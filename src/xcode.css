@@ -464,3 +464,7 @@ html[data-drag="x"], html[data-drag="x"] * { cursor: col-resize !important; }
 .support { display: grid; gap: 8px; }
 .support p { margin: 0 0 2px; font-size: 13px; line-height: 1.45; }
 .support .cinfo b { font-family: var(--font-mono); font-size: 12.5px; word-break: break-all; }
+.pix-box { display: flex; align-items: center; gap: 16px; padding: 12px; border-radius: 10px; background: var(--fill); }
+.pix-qr { width: 160px; height: 160px; border-radius: 8px; background: #fff; flex: none; image-rendering: pixelated; }
+.pix-side { display: grid; gap: 10px; justify-items: start; }
+.pix-side p { margin: 0; font-size: 12.5px; line-height: 1.45; }

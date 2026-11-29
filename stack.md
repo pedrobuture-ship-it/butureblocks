@@ -75,7 +75,7 @@ Assinatura do atualizador:
 - Chave privada em `~/.tauri/c-buture.key` (**sem senha**; nunca coloque em commit). Está cadastrada como secret `TAURI_SIGNING_PRIVATE_KEY` no GitHub. A chave pública está em `src-tauri/tauri.conf.json` (`plugins.updater.pubkey`).
 - Se a chave for trocada, os apps já instalados deixam de aceitar atualizações.
 
-Os instaladores do Windows **não são assinados** (aparece o aviso do SmartScreen; o site explica). Versões publicadas: 0.1.0, 0.1.1, 0.1.2, 0.1.3 (falhou no build do Windows, sem release), 0.1.4 (tour guiado, redimensionar o painel, terminal em tela cheia) e **0.1.5** (novo logo da coruja, trilhas em inglês, apoio por Pix).
+Os instaladores do Windows **não são assinados** (aparece o aviso do SmartScreen; o site explica). Versões publicadas: 0.1.0, 0.1.1, 0.1.2, 0.1.3 (falhou no build do Windows, sem release), 0.1.4 (tour guiado, redimensionar o painel, terminal em tela cheia) 0.1.5 (novo logo da coruja, trilhas em inglês, apoio por Pix) e **0.1.6** (site em dois idiomas, trailer em inglês, QR Code do Pix, depurador do Windows dentro do terminal do app).
 
 ## 3. O site
 
@@ -115,6 +115,9 @@ ccompilersite/
 
 **Os downloads não precisam de novo deploy.** O `app.js` do site consulta `api.github.com/repos/pedrobuture-ship-it/c-buture/releases/latest` e monta os botões pelos nomes dos arquivos (`.exe`, `.msi`, `.AppImage`, `.deb`, `.rpm`). Basta publicar uma release nova. Sem versão ou sem resposta da API, os botões levam à página de versões.
 
+### Idioma do site
+O site detecta o idioma do navegador (português se começar com `pt`, senão inglês), tem o botão **PT/EN** na barra e guarda a escolha em `localStorage`. O português está no próprio HTML; o inglês fica em `i18n-en.js` (chave = `data-i18n`/`data-i18n-alt`). Ao criar ou mudar um texto no HTML, marque com `data-i18n="kN"` e acrescente a tradução em `i18n-en.js`. O trailer e as capturas em inglês são `assets/trailer-en.*`, `assets/trailer-poster-en.jpg` e `assets/shots-en/`.
+
 ### Trailer (vídeo do site)
 Feito só com capturas do app real, ffmpeg e uma música sintetizada por script. Para refazer, a partir do repositório do app (passo a passo em `sitecbuture/README.md`):
 ```bash
@@ -122,7 +125,7 @@ VITE_SELFTEST=1 npx tauri build --debug --no-bundle
 sitecbuture/trailer/capture.sh            # grava as cenas num monitor virtual do Hyprland (cursor some durante a gravação)
 python3 sitecbuture/trailer/build_trailer.py   # gera mp4, webm, vtt e capa em sitecbuture/trailer/out/
 ```
-Depois copie `trailer.mp4`, `trailer.webm`, `trailer.vtt` e `poster.jpg` (como `trailer-poster.jpg`) para `assets/` nos **dois** repositórios. O roteiro das cenas está em `src/trailer.ts`. Nunca faça o vídeo ter zoom nas imagens paradas (treme). A saída fica em `sitecbuture/trailer/out/`, ignorada pelo git.
+Para o trailer em inglês, repita os dois comandos com `TRAILER_LANG=en` (a saída vai para `out-en/`) e copie os arquivos como `trailer-en.mp4`, `trailer-en.webm`, `trailer-en.vtt` e `trailer-poster-en.jpg`; as capturas em inglês viram `assets/shots-en/*.webp`. Depois copie `trailer.mp4`, `trailer.webm`, `trailer.vtt` e `poster.jpg` (como `trailer-poster.jpg`) para `assets/` nos **dois** repositórios. O roteiro das cenas está em `src/trailer.ts`. Nunca faça o vídeo ter zoom nas imagens paradas (treme). A saída fica em `sitecbuture/trailer/out/`, ignorada pelo git.
 
 ## 4. Licenças
 - **Código:** PolyForm Noncommercial 1.0.0 (`LICENSE`), com o crédito obrigatório em `NOTICE`. Termo correto: "código aberto para estudo e uso não comercial", **não** "open source" (a OSI proíbe restringir uso comercial).

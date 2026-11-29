@@ -5,15 +5,39 @@
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
+  // 0) idioma: o que a pessoa escolheu; senão o do navegador (pt* vira português, o resto inglês)
+  const EN = window.I18N_EN || {};
+  const J = {
+    pt: { dlWin: "Baixar para Windows", dlLinux: "Baixar para Linux", free: "Baixar grátis", copy: "Copiar", copied: "Copiado", byHand: "Copie à mão", copyCode: "Copiar Pix copia e cola",
+          soon: "em breve", first: "A primeira versão está a caminho. Acompanhe na página de versões do GitHub.", noVideo: "Seu navegador não toca vídeo.", dlVideo: "Baixe o trailer",
+          title: "C-Buture — IDE de C e Assembly para iniciantes", desc: "IDE gratuita de C e Assembly x86-64 para quem está começando: compilador incluso, erros explicados em português, depurador visual e trilhas de estudo. Windows e Linux.",
+          ogDesc: "Erros explicados em português, depurador visual, Assembly x86-64 e 247 aulas e exercícios. Grátis para Windows e Linux.", other: "EN", loc: "pt-BR", capLabel: "Português", capLang: "pt", suffix: "" },
+    en: { dlWin: "Download for Windows", dlLinux: "Download for Linux", free: "Download free", copy: "Copy", copied: "Copied", byHand: "Copy by hand", copyCode: "Copy Pix copy-and-paste code",
+          soon: "soon", first: "The first version is on its way. Follow the releases page on GitHub.", noVideo: "Your browser cannot play video.", dlVideo: "Download the trailer",
+          title: "C-Buture — a C and Assembly IDE for beginners", desc: "Free C and x86-64 Assembly IDE for beginners: built-in compiler, plain-language errors, a visual debugger and study tracks. Windows and Linux.",
+          ogDesc: "Plain-language errors, a visual debugger, x86-64 Assembly and 247 lessons and exercises. Free for Windows and Linux.", other: "PT", loc: "en-US", capLabel: "English", capLang: "en", suffix: "-en" },
+  };
+  const detect = () => {
+    try {
+      const saved = localStorage.getItem("lang");
+      if (saved === "pt" || saved === "en") return saved;
+    } catch { /* sem armazenamento */ }
+    const langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "pt"];
+    return /^pt/i.test(langs[0] || "") ? "pt" : "en";
+  };
+  let lang = detect();
+  const tx = (k) => J[lang][k];
+  let rel = null; // última versão (para refazer os textos ao trocar de idioma)
+
   // 1) qual sistema está visitando
   const ua = navigator.userAgent;
   const os = /Windows/i.test(ua) ? "windows" : /Linux/i.test(ua) && !/Android/i.test(ua) ? "linux" : "other";
-  const label = { windows: "Baixar para Windows", linux: "Baixar para Linux" };
-  if (os !== "other") {
-    $(`.dl-card[data-os="${os}"]`)?.classList.add("mine");
+  const setCta = () => {
     const cta = $("#cta-main");
-    cta.textContent = label[os];
-  }
+    cta.textContent = os === "windows" ? tx("dlWin") : os === "linux" ? tx("dlLinux") : tx("free");
+  };
+  if (os !== "other") $(`.dl-card[data-os="${os}"]`)?.classList.add("mine");
+  setCta();
 
   // 2) links de download: pela API do GitHub; se falhar, todos levam à página de versões
   const PATTERNS = {
@@ -29,11 +53,8 @@
 
   fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } })
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-    .then((rel) => {
-      const version = (rel.tag_name || "").replace(/^v/, "");
-      $$("[data-version]").forEach((el) => (el.textContent = version || "—"));
-      const date = rel.published_at ? new Date(rel.published_at).toLocaleDateString("pt-BR") : "";
-      $$("[data-date]").forEach((el) => (el.textContent = date ? ` · ${date}` : ""));
+    .then((r) => {
+      rel = r;
       const sums = [];
       for (const [key, re] of Object.entries(PATTERNS)) {
         // sem os arquivos do atualizador (.sig, .tar.gz, .zip)
@@ -49,11 +70,26 @@
         if (main && main.href !== RELEASES) $("#cta-main").href = main.href;
       }
       $("#checks").innerHTML = sums.join("<br>");
+      fillRelease();
     })
     .catch(() => {
-      $$("[data-version]").forEach((el) => (el.textContent = "em breve"));
-      $("#release-line").textContent = "A primeira versão está a caminho. Acompanhe na página de versões do GitHub.";
+      rel = false;
+      fillRelease();
     });
+
+  // versão e data (refeitas ao trocar de idioma, porque os textos em volta são trocados)
+  function fillRelease() {
+    if (rel === null) return;
+    if (rel === false) {
+      $$("[data-version]").forEach((el) => (el.textContent = tx("soon")));
+      $("#release-line").textContent = tx("first");
+      return;
+    }
+    const version = (rel.tag_name || "").replace(/^v/, "");
+    $$("[data-version]").forEach((el) => (el.textContent = version || "—"));
+    const date = rel.published_at ? new Date(rel.published_at).toLocaleDateString(tx("loc")) : "";
+    $$("[data-date]").forEach((el) => (el.textContent = date ? ` · ${date}` : ""));
+  }
 
   // 3) e-mail montado aqui (robôs simples de spam não leem) e botão de copiar
   const email = ["pedrobuture", "gmail.com"].join("@");
@@ -67,11 +103,11 @@
     const b = e.currentTarget;
     try {
       await navigator.clipboard.writeText(email);
-      b.textContent = "Copiado";
+      b.textContent = tx("copied");
     } catch {
       b.textContent = email;
     }
-    setTimeout(() => (b.textContent = "Copiar"), 1600);
+    setTimeout(() => (b.textContent = tx("copy")), 1600);
   });
 
   // 4) chave Pix: copiar
@@ -82,13 +118,90 @@
       const key = $("#pix b").textContent.trim();
       try {
         await navigator.clipboard.writeText(key);
-        b.textContent = "Copiado";
+        b.textContent = tx("copied");
       } catch {
-        b.textContent = "Copie à mão";
+        b.textContent = tx("byHand");
       }
-      setTimeout(() => (b.textContent = "Copiar"), 1600);
+      setTimeout(() => (b.textContent = tx("copy")), 1600);
     });
   }
+
+  const codeBtn = $("[data-copy-pixcode]");
+  if (codeBtn) {
+    const code = "00020101021126580014br.gov.bcb.pix0136853777c5-b781-47fc-97b7-9238093c640f5204000053039865802BR5912PEDRO BUTURE6006BRASIL62070503***630436EC";
+    codeBtn.addEventListener("click", async (e) => {
+      const b = e.currentTarget;
+      try {
+        await navigator.clipboard.writeText(code);
+        b.textContent = tx("copied");
+      } catch {
+        b.textContent = tx("byHand");
+      }
+      setTimeout(() => (b.textContent = tx("copyCode")), 1600);
+    });
+  }
+
+  // 5) trocar o idioma: textos, alt das imagens, título, trailer e legenda
+  const pt = new Map(); // o português original, guardado do próprio HTML
+  $$("[data-i18n]").forEach((el) => pt.set(el, el.innerHTML));
+  $$("[data-i18n-alt]").forEach((el) => pt.set(el, el.getAttribute("alt")));
+  const meta = (sel, v) => $(sel)?.setAttribute("content", v);
+  function applyLang() {
+    document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
+    $$("[data-i18n]").forEach((el) => {
+      const k = el.dataset.i18n;
+      el.innerHTML = lang === "en" && EN[k] !== undefined ? EN[k] : pt.get(el);
+    });
+    $$("[data-i18n-alt]").forEach((el) => {
+      const k = el.dataset.i18nAlt;
+      el.setAttribute("alt", lang === "en" && EN[k] !== undefined ? EN[k] : pt.get(el));
+    });
+    document.title = tx("title");
+    meta('meta[name="description"]', tx("desc"));
+    meta('meta[property="og:title"]', tx("title"));
+    meta('meta[property="og:description"]', tx("ogDesc"));
+    const btn = $("#lang");
+    btn.textContent = tx("other");
+    btn.setAttribute("aria-label", lang === "pt" ? "Switch to English" : "Mudar para português");
+    setCta();
+    $$("[data-copy], [data-copy-pix]").forEach((b) => (b.textContent = tx("copy")));
+    fillRelease();
+    // capturas do app no idioma escolhido
+    $$("img[src*='assets/shots']").forEach((img) => {
+      img.src = img.getAttribute("src").replace(/assets\/shots(-en)?\//, `assets/shots${tx("suffix")}/`);
+    });
+    // trailer no idioma escolhido (só recarrega o vídeo se ainda não foi tocado)
+    const v = $("video");
+    if (v) {
+      const sfx = tx("suffix");
+      const was = !v.paused;
+      const t = v.currentTime;
+      v.poster = `assets/trailer-poster${sfx}.jpg`;
+      const srcs = $$("source", v);
+      if (srcs[0]) srcs[0].src = `assets/trailer${sfx}.webm`;
+      if (srcs[1]) srcs[1].src = `assets/trailer${sfx}.mp4`;
+      const track = $("track", v);
+      if (track) {
+        track.src = `assets/trailer${sfx}.vtt`;
+        track.srclang = tx("capLang");
+        track.label = tx("capLabel");
+      }
+      v.load();
+      if (was) {
+        v.currentTime = t;
+        v.play().catch(() => undefined);
+      }
+    }
+  }
+  $("#lang").addEventListener("click", () => {
+    lang = lang === "pt" ? "en" : "pt";
+    try {
+      localStorage.setItem("lang", lang);
+    } catch { /* sem armazenamento */ }
+    applyLang();
+  });
+  if (lang === "en") applyLang();
+  else $("#lang").textContent = tx("other");
 
   $("#year").textContent = String(new Date().getFullYear());
 })();

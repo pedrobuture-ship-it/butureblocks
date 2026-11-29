@@ -1,6 +1,6 @@
 // Roteiro de autoteste do app real. Só entra no bundle com VITE_SELFTEST=1 e só roda em debug com BUTURE_SELFTEST=<pasta>.
 import { invoke } from "@tauri-apps/api/core";
-import { dbgContinue, dbgFinish, dbgNext, dbgStep, readMemory, toggleBreakpoint } from "@/debug/session";
+import { dbgContinue, dbgFinish, dbgNext, dbgStep, readMemory, setForceRemote, toggleBreakpoint } from "@/debug/session";
 import { api } from "@/lib/api";
 import { applyTheme } from "@/lib/theme";
 import { TEMPLATES } from "@/lib/templates";
@@ -372,6 +372,34 @@ export async function runSelftest(dir: string): Promise<void> {
     check("saída do programa depurado no terminal", term().includes("while: 3") && term().includes("for: 5"), JSON.stringify(term().slice(0, 100)));
     await stopDebug();
     check("depuração encerrada", app().debug.status === "off");
+
+    // 6b) o mesmo pelo gdbserver (é o caminho do Windows: o programa roda no terminal do app, sem janela de console)
+    {
+      setForceRemote(true);
+      toggleBreakpoint(lt.id, null, bpLine);
+      await startDebug();
+      await waitFor(() => app().debug.status === "paused", 15000);
+      check("gdbserver: depurador para no main", app().debug.status === "paused" && app().debug.line != null, `${app().debug.status} L${app().debug.line} ${app().debug.message ?? ""}`);
+      await dbgContinue();
+      await waitFor(() => app().debug.status === "paused" && app().debug.line === bpLine, 8000);
+      await sleep(400);
+      check("gdbserver: breakpoint e variável n = 3", app().debug.line === bpLine && app().debug.vars.find((v) => v.name === "n")?.value === "3", `L${app().debug.line} ${JSON.stringify(app().debug.vars)}`);
+      await dbgNext();
+      await waitFor(() => app().debug.status === "paused" && app().debug.line !== bpLine, 6000);
+      check("gdbserver: next avança uma linha", app().debug.line === bpLine + 1, `L${app().debug.line}`);
+      toggleBreakpoint(lt.id, null, bpLine);
+      await sleep(300);
+      await dbgContinue();
+      await waitFor(() => app().debug.status === "exited", 8000);
+      check("gdbserver: programa termina", app().debug.status === "exited", app().debug.message ?? "");
+      check("gdbserver: a saída aparece no terminal do app", term().includes("while: 3") && term().includes("for: 5"), JSON.stringify(term().replace(/\n+/g, "|").slice(0, 300)));
+      check("gdbserver: o terminal não mostra a abertura do gdbserver", !term().includes("Listening on port"), JSON.stringify(term().slice(0, 100)));
+      await stopDebug();
+      check("gdbserver: depuração encerrada", app().debug.status === "off" && app().sessionId === null);
+      setForceRemote(false);
+      toggleBreakpoint(lt.id, null, bpLine);
+      toggleBreakpoint(lt.id, null, bpLine);
+    }
 
     // 7) mapa de memória (ponteiro -> variável)
     insertTemplate("pointers");
@@ -1203,6 +1231,7 @@ export async function runSelftest(dir: string): Promise<void> {
     await sleep(250);
     check("Sobre tem a foto e os contatos", !!document.querySelector(".modal .onb-photo") && (document.querySelector(".modal")?.textContent ?? "").includes("pedrobuture@gmail.com") && (document.querySelector(".modal")?.textContent ?? "").includes("pedrobuture-ship-it") && (document.querySelector(".modal")?.textContent ?? "").includes("buture.bmfactorycode.com.br"));
     check("Sobre mostra a chave Pix com botão de copiar", (document.querySelector(".modal .support")?.textContent ?? "").includes("853777c5-b781-47fc-97b7-9238093c640f") && /Copiar|Copy/.test(document.querySelector(".modal .support .btn")?.textContent ?? ""));
+    check("Sobre mostra o QR Code do Pix", !!document.querySelector(".modal .pix-qr") && (document.querySelector(".modal .pix-qr") as HTMLImageElement).naturalWidth > 0);
     await scene("30-about");
     app().set({ aboutOpen: false });
     // trilhas em inglês

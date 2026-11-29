@@ -51,10 +51,13 @@ export async function runTrailer(dir: string): Promise<void> {
   const resetUi = () =>
     app().set({ welcomeOpen: false, quickOpen: false, settingsOpen: false, aboutOpen: false, readId: null, learnRun: null, sideTab: "files", navFilter: "" });
 
+  // trailer em inglês: o app, o código de exemplo e os comentários ficam em inglês
+  const en = await invoke<boolean>("selftest_exists", { name: "lang-en" });
+  const L = (pt: string, e: string): string => (en ? e : pt);
   try {
     setS({
       onboarded: true, sound: false, sidebar: true, inspector: false, bottomOpen: true, sidebarW: 250, bottomH: 250,
-      lang: "pt", keyScheme: "buture", minimap: true, reduceTransparency: false, fontSize: 15, showWelcome: false,
+      lang: en ? "en" : "pt", keyScheme: "buture", minimap: true, reduceTransparency: false, fontSize: 15, showWelcome: false,
     });
     await theme("light");
     await waitFor(() => app().toolchain !== undefined);
@@ -66,10 +69,11 @@ export async function runTrailer(dir: string): Promise<void> {
     setMode("c");
 
     // 1) C: digitando, erro explicado na própria linha, corrigido e rodando
-    const head = '#include <stdio.h>\n\nint soma(int a, int b) {\n    return a + b;\n}\n\nint main(void) {\n    int total = soma(20, 22);\n    ';
-    const line = 'printf("Resultado: %d\\n", total)';
+    const fn = L("soma", "add");
+    const head = `#include <stdio.h>\n\nint ${fn}(int a, int b) {\n    return a + b;\n}\n\nint main(void) {\n    int total = ${fn}(20, 22);\n    `;
+    const line = `printf("${L("Resultado", "Result")}: %d\\n", total)`;
     const tail = "\n    return 0;\n}\n";
-    const t = newTab(head + tail, "soma.c", undefined, "c");
+    const t = newTab(head + tail, `${fn}.c`, undefined, "c");
     app().set({ bottomTab: "terminal" });
     await sleep(600);
     const view = getEditorView();
@@ -92,9 +96,9 @@ export async function runTrailer(dir: string): Promise<void> {
     await shot("c-roda", 700);
 
     // 2) depurador de C: breakpoint, variáveis e mapa de memória
-    const dbgCode =
-      '#include <stdio.h>\n\nint main(void) {\n    int notas[4] = {7, 9, 6, 10};\n    int soma = 0;\n    int *maior = &notas[0];\n    for (int i = 0; i < 4; i++) {\n        soma += notas[i];\n        if (notas[i] > *maior) maior = &notas[i];\n    }\n    printf("media %d, maior %d\\n", soma / 4, *maior);\n    return 0;\n}\n';
-    const dt = newTab(dbgCode, "notas.c", undefined, "c");
+    const [gr, sm, bg] = en ? ["grades", "sum", "best"] : ["notas", "soma", "maior"];
+    const dbgCode = `#include <stdio.h>\n\nint main(void) {\n    int ${gr}[4] = {7, 9, 6, 10};\n    int ${sm} = 0;\n    int *${bg} = &${gr}[0];\n    for (int i = 0; i < 4; i++) {\n        ${sm} += ${gr}[i];\n        if (${gr}[i] > *${bg}) ${bg} = &${gr}[i];\n    }\n    printf("${L("media %d, maior %d", "average %d, largest %d")}\\n", ${sm} / 4, *${bg});\n    return 0;\n}\n`;
+    const dt = newTab(dbgCode, `${gr}.c`, undefined, "c");
     setS({ bottomH: 330 });
     toggleBreakpoint(dt.id, null, 11);
     await startDebug();
@@ -112,18 +116,18 @@ export async function runTrailer(dir: string): Promise<void> {
     setMode("asm");
     await theme("dark");
     const asm = [
-      "# Soma dois números e compara com 12.",
+      L("# Soma dois números e compara com 12.", "# Add two numbers and compare with 12."),
       "    .globl main",
       "    .text",
       "main:",
       "    mov rax, 5",
       "    mov rbx, 7",
       "    add rax, rbx            # rax = 12",
-      "    cmp rax, 12             # liga ZF se for igual",
-      "    je .igual",
+      L("    cmp rax, 12             # liga ZF se for igual", "    cmp rax, 12             # sets ZF if equal"),
+      `    je .${L("igual", "equal")}`,
       "    xor eax, eax",
       "    ret",
-      ".igual:",
+      `.${L("igual", "equal")}:`,
       "    mov rdi, rax",
       "    call print_int",
       "    call print_nl",
@@ -131,7 +135,7 @@ export async function runTrailer(dir: string): Promise<void> {
       "    ret",
       "",
     ].join("\n");
-    const at = newTab(asm, "compara.s", undefined, "asm");
+    const at = newTab(asm, L("compara.s", "compare.s"), undefined, "asm");
     toggleBreakpoint(at.id, null, 7);
     await startDebug();
     await waitFor(() => app().debug.status === "paused", 15000);
@@ -153,7 +157,8 @@ export async function runTrailer(dir: string): Promise<void> {
     // 4) C → Assembly gerado pelo GCC
     setMode("c");
     await theme("light");
-    const ct = newTab("#include <stdio.h>\n\nint quadrado(int x) {\n    return x * x;\n}\n\nint main(void) {\n    printf(\"%d\\n\", quadrado(7));\n    return 0;\n}\n", "quadrado.c", undefined, "c");
+    const sq = L("quadrado", "square");
+    const ct = newTab(`#include <stdio.h>\n\nint ${sq}(int x) {\n    return x * x;\n}\n\nint main(void) {\n    printf("%d\\n", ${sq}(7));\n    return 0;\n}\n`, `${sq}.c`, undefined, "c");
     void ct;
     setS({ bottomH: 420 });
     await generateAsmView(0);

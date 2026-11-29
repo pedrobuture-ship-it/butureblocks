@@ -34,6 +34,7 @@ pub fn run() {
             sfx::sfx_play,
             runner::run_program,
             runner::pty_open_bare,
+            runner::gdbserver_start,
             runner::pty_write,
             runner::pty_resize,
             runner::pty_close,

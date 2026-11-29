@@ -8,7 +8,9 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 APP="$ROOT/src-tauri/target/debug/c-buture"
-OUT="${1:-$ROOT/sitecbuture/trailer/out/raw}"
+LANG_T="${TRAILER_LANG:-pt}"   # TRAILER_LANG=en grava o trailer em inglês
+SUF=""; [ "$LANG_T" = "en" ] && SUF="-en"
+OUT="${1:-$ROOT/sitecbuture/trailer/out$SUF/raw}"
 RUN="$(mktemp -d)"
 MON="BUTURE-TRAILER"
 W=1600; H=1000
@@ -16,6 +18,7 @@ W=1600; H=1000
 [ -x "$APP" ] || { echo "falta o build de autoteste: $APP" >&2; exit 1; }
 mkdir -p "$OUT"; rm -f "$OUT"/*.png
 touch "$RUN/trailer"
+[ "$LANG_T" = "en" ] && touch "$RUN/lang-en"
 
 cleanup() {
   [ -n "${PID:-}" ] && kill "$PID" 2>/dev/null || true

@@ -42,6 +42,7 @@ python3 sitecbuture/trailer/build_trailer.py          # monta vídeo, trilha, ca
 cp sitecbuture/trailer/out/{trailer.mp4,trailer.webm,trailer.vtt} sitecbuture/assets/
 cp sitecbuture/trailer/out/poster.jpg sitecbuture/assets/trailer-poster.jpg
 ```
+- Para o trailer em inglês, rode `capture.sh` e `build_trailer.py` com `TRAILER_LANG=en` (grava `out-en/`); o site troca de vídeo, capa, legenda e capturas (`assets/shots-en/`) junto com o idioma.
 - `src/trailer.ts` (no app) é o roteiro: cada cena grava um arquivo e espera o print.
 - `capture.sh` cria um monitor virtual do Hyprland, abre o app nele e tira os prints da janela, sem mexer
   na sua tela. O cursor fica invisível enquanto grava.

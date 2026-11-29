@@ -19,34 +19,35 @@
     <div class="nav-in">
       <a class="nav-brand" href="#topo"><img src="assets/logo.svg" alt="" width="22" height="22"> C-Buture</a>
       <nav>
-        <a href="#trailer">Trailer</a>
-        <a href="#recursos">Recursos</a>
-        <a href="#baixar">Baixar</a>
-        <a href="#codigo">Código</a>
-        <a href="#sobre">Sobre</a>
+        <a href="#trailer" data-i18n="k1">Trailer</a>
+        <a href="#recursos" data-i18n="k2">Recursos</a>
+        <a href="#baixar" data-i18n="k3">Baixar</a>
+        <a href="#codigo" data-i18n="k4">Código</a>
+        <a href="#sobre" data-i18n="k5">Sobre</a>
       </nav>
-      <a class="nav-cta" href="#baixar">Baixar</a>
+      <button type="button" class="lang" id="lang" aria-label="Idioma / Language">EN</button>
+      <a class="nav-cta" href="#baixar" data-i18n="k3">Baixar</a>
     </div>
   </header>
 
   <main id="topo">
     <!-- topo -->
     <section class="hero">
-      <img class="hero-icon" src="assets/logo.svg" alt="Logotipo do C-Buture: uma coruja" width="148" height="148">
+      <img class="hero-icon" src="assets/logo.svg" alt="Logotipo do C-Buture: uma coruja" data-i18n-alt="a0" width="148" height="148">
       <h1>C-Buture</h1>
-      <p class="hero-sub">Aprenda C e Assembly de verdade.<br>Com os erros explicados em português.</p>
+      <p class="hero-sub" data-i18n="k6">Aprenda C e Assembly de verdade.<br>Com os erros explicados em português.</p>
       <div class="hero-cta">
-        <a class="btn-primary" id="cta-main" href="#baixar">Baixar grátis</a>
-        <a class="link-arrow" href="#trailer">Ver o trailer</a>
+        <a class="btn-primary" id="cta-main" href="#baixar" data-i18n="k7">Baixar grátis</a>
+        <a class="link-arrow" href="#trailer" data-i18n="k8">Ver o trailer</a>
       </div>
-      <p class="hero-note" id="cta-note">Windows e Linux · versão <span data-version>—</span></p>
-      <img class="hero-shot" src="assets/shots/c-roda.webp" alt="O C-Buture com um programa em C compilado e rodando no terminal" width="1600" height="1000">
+      <p class="hero-note" id="cta-note" data-i18n="k9">Windows e Linux · versão <span data-version>—</span></p>
+      <img class="hero-shot" src="assets/shots/c-roda.webp" alt="O C-Buture com um programa em C compilado e rodando no terminal" data-i18n-alt="a1" width="1600" height="1000">
     </section>
 
     <!-- trailer -->
     <section class="section dark" id="trailer">
-      <p class="eyebrow">Trailer</p>
-      <h2>30 segundos. Do Olá, mundo aos registradores.</h2>
+      <p class="eyebrow" data-i18n="k1">Trailer</p>
+      <h2 data-i18n="k10">30 segundos. Do Olá, mundo aos registradores.</h2>
       <div class="video-wrap">
         <video controls muted preload="none" poster="assets/trailer-poster.jpg" playsinline>
           <source src="assets/trailer.webm" type="video/webm">
@@ -59,108 +60,108 @@
 
     <!-- recursos -->
     <section class="section" id="recursos">
-      <p class="eyebrow">Recursos</p>
-      <h2>Feito para quem está começando.</h2>
-      <p class="lead">Tudo o que você precisa para escrever, rodar e entender um programa, numa janela só.</p>
+      <p class="eyebrow" data-i18n="k2">Recursos</p>
+      <h2 data-i18n="k11">Feito para quem está começando.</h2>
+      <p class="lead" data-i18n="k12">Tudo o que você precisa para escrever, rodar e entender um programa, numa janela só.</p>
 
       <div class="feature big">
         <div class="ftext">
-          <h3>Erros que dá para entender.</h3>
-          <p>Cada mensagem do GCC vira uma explicação em português, na própria linha, com uma dica do que fazer. A checagem acontece enquanto você digita.</p>
+          <h3 data-i18n="k13">Erros que dá para entender.</h3>
+          <p data-i18n="k14">Cada mensagem do GCC vira uma explicação em português, na própria linha, com uma dica do que fazer. A checagem acontece enquanto você digita.</p>
         </div>
-        <img src="assets/shots/c-erro.webp" alt="Erro de ponto e vírgula explicado em português" loading="lazy" width="1600" height="1000">
+        <img src="assets/shots/c-erro.webp" alt="Erro de ponto e vírgula explicado em português" data-i18n-alt="a2" loading="lazy" width="1600" height="1000">
       </div>
 
       <div class="grid">
         <article class="tile">
-          <img src="assets/shots/c-depura.webp" alt="Depurador pausado com variáveis e mapa de memória" loading="lazy" width="1600" height="1000">
-          <h3>Depurador visual</h3>
-          <p>Breakpoints, passo a passo, variáveis e um mapa de memória que mostra para onde cada ponteiro aponta.</p>
+          <img src="assets/shots/c-depura.webp" alt="Depurador pausado com variáveis e mapa de memória" data-i18n-alt="a3" loading="lazy" width="1600" height="1000">
+          <h3 data-i18n="k15">Depurador visual</h3>
+          <p data-i18n="k16">Breakpoints, passo a passo, variáveis e um mapa de memória que mostra para onde cada ponteiro aponta.</p>
         </article>
         <article class="tile dark">
-          <img src="assets/shots/asm-3.webp" alt="Modo Assembly com registradores, flags e a previsão do salto" loading="lazy" width="1600" height="1000">
-          <h3>Assembly Buture</h3>
-          <p>x86-64 em sintaxe Intel, uma instrução por vez: registradores, flags, pilha e a previsão de cada salto.</p>
+          <img src="assets/shots/asm-3.webp" alt="Modo Assembly com registradores, flags e a previsão do salto" data-i18n-alt="a4" loading="lazy" width="1600" height="1000">
+          <h3 data-i18n="k17">Assembly Buture</h3>
+          <p data-i18n="k18">x86-64 em sintaxe Intel, uma instrução por vez: registradores, flags, pilha e a previsão de cada salto.</p>
         </article>
         <article class="tile">
-          <img src="assets/shots/c-asm.webp" alt="Assembly gerado pelo GCC ligado às linhas de C" loading="lazy" width="1600" height="1000">
-          <h3>Por dentro do C</h3>
-          <p>Veja o assembly que o GCC gera para o seu código, com cada trecho ligado à linha que o produziu.</p>
+          <img src="assets/shots/c-asm.webp" alt="Assembly gerado pelo GCC ligado às linhas de C" data-i18n-alt="a5" loading="lazy" width="1600" height="1000">
+          <h3 data-i18n="k19">Por dentro do C</h3>
+          <p data-i18n="k20">Veja o assembly que o GCC gera para o seu código, com cada trecho ligado à linha que o produziu.</p>
         </article>
         <article class="tile">
-          <img src="assets/shots/trilha.webp" alt="Exercício de trilha concluído com os testes passando" loading="lazy" width="1600" height="1000">
-          <h3>247 aulas e exercícios</h3>
-          <p>Algoritmos, Estruturas de Dados, Análise de Algoritmos e quatro trilhas de Assembly, corrigidos na hora.</p>
+          <img src="assets/shots/trilha.webp" alt="Exercício de trilha concluído com os testes passando" data-i18n-alt="a6" loading="lazy" width="1600" height="1000">
+          <h3 data-i18n="k21">247 aulas e exercícios</h3>
+          <p data-i18n="k22">Algoritmos, Estruturas de Dados, Análise de Algoritmos e quatro trilhas de Assembly, corrigidos na hora.</p>
         </article>
       </div>
 
       <div class="chips">
-        <span>Compilador incluso no Windows</span><span>Interface inspirada no Xcode</span><span>Claro e escuro</span>
-        <span>Formatador de código</span><span>Projetos com vários arquivos</span><span>Atalhos C-Buture ou estilo Xcode</span>
+        <span data-i18n="k23">Compilador incluso no Windows</span><span data-i18n="k24">Interface inspirada no Xcode</span><span data-i18n="k25">Claro e escuro</span>
+        <span data-i18n="k26">Formatador de código</span><span data-i18n="k27">Projetos com vários arquivos</span><span data-i18n="k28">Atalhos C-Buture ou estilo Xcode</span>
       </div>
     </section>
 
     <!-- visual escuro -->
     <section class="section dark showcase">
-      <p class="eyebrow">Interface</p>
-      <h2>Claro ou escuro. Do seu jeito.</h2>
-      <img src="assets/shots/visao-escura.webp" alt="O C-Buture no modo escuro com a ajuda rápida aberta" loading="lazy" width="1600" height="1000">
+      <p class="eyebrow" data-i18n="k29">Interface</p>
+      <h2 data-i18n="k30">Claro ou escuro. Do seu jeito.</h2>
+      <img src="assets/shots/visao-escura.webp" alt="O C-Buture no modo escuro com a ajuda rápida aberta" data-i18n-alt="a7" loading="lazy" width="1600" height="1000">
     </section>
 
     <!-- downloads -->
     <section class="section" id="baixar">
-      <p class="eyebrow">Baixar</p>
-      <h2>Grátis para Windows e Linux.</h2>
-      <p class="lead" id="release-line">Versão <span data-version>—</span><span data-date></span></p>
+      <p class="eyebrow" data-i18n="k3">Baixar</p>
+      <h2 data-i18n="k31">Grátis para Windows e Linux.</h2>
+      <p class="lead" id="release-line" data-i18n="k32">Versão <span data-version>—</span><span data-date></span></p>
       <div class="downloads">
         <div class="dl-card" data-os="windows">
           <h3>Windows</h3>
-          <p class="dim">Windows 10 e 11 (64 bits). Baixa o GCC sozinho na primeira vez.</p>
-          <a class="btn-primary dl" data-asset="exe" href="#">Instalador (.exe)</a>
-          <a class="dl-alt" data-asset="msi" href="#">Pacote MSI (.msi)</a>
+          <p class="dim" data-i18n="k33">Windows 10 e 11 (64 bits). Baixa o GCC sozinho na primeira vez.</p>
+          <a class="btn-primary dl" data-asset="exe" href="#"><span data-i18n="k34">Instalador (.exe)</span></a>
+          <a class="dl-alt" data-asset="msi" href="#"><span data-i18n="k35">Pacote MSI (.msi)</span></a>
           <details class="howto">
-            <summary>Apareceu “O Windows protegeu o computador”?</summary>
-            <p>O instalador ainda não é assinado digitalmente. Clique em <b>Mais informações</b> e depois em <b>Executar assim mesmo</b>.</p>
+            <summary data-i18n="k36">Apareceu “O Windows protegeu o computador”?</summary>
+            <p data-i18n="k37">O instalador ainda não é assinado digitalmente. Clique em <b>Mais informações</b> e depois em <b>Executar assim mesmo</b>.</p>
           </details>
         </div>
         <div class="dl-card" data-os="linux">
           <h3>Linux</h3>
-          <p class="dim">Usa o GCC e o GDB da sua distribuição (o app mostra o comando se faltarem).</p>
-          <a class="btn-primary dl" data-asset="appimage" href="#">AppImage (qualquer distro)</a>
-          <a class="dl-alt" data-asset="deb" href="#">Ubuntu / Debian (.deb)</a>
-          <a class="dl-alt" data-asset="rpm" href="#">Fedora / openSUSE (.rpm)</a>
+          <p class="dim" data-i18n="k38">Usa o GCC e o GDB da sua distribuição (o app mostra o comando se faltarem).</p>
+          <a class="btn-primary dl" data-asset="appimage" href="#"><span data-i18n="k39">AppImage (qualquer distro)</span></a>
+          <a class="dl-alt" data-asset="deb" href="#"><span data-i18n="k40">Ubuntu / Debian (.deb)</span></a>
+          <a class="dl-alt" data-asset="rpm" href="#"><span data-i18n="k41">Fedora / openSUSE (.rpm)</span></a>
           <details class="howto">
-            <summary>Como abrir o AppImage?</summary>
-            <p>No terminal: <code>chmod +x C-Buture*.AppImage</code> e depois <code>./C-Buture*.AppImage</code>.</p>
+            <summary data-i18n="k42">Como abrir o AppImage?</summary>
+            <p data-i18n="k43">No terminal: <code>chmod +x C-Buture*.AppImage</code> e depois <code>./C-Buture*.AppImage</code>.</p>
           </details>
         </div>
       </div>
       <p class="checks dim" id="checks"></p>
-      <p class="dim small">Não funciona no macOS por enquanto. <a href="https://github.com/pedrobuture-ship-it/c-buture/releases">Todas as versões</a>.</p>
+      <p class="dim small" data-i18n="k44">Não funciona no macOS por enquanto. <a href="https://github.com/pedrobuture-ship-it/c-buture/releases">Todas as versões</a>.</p>
     </section>
 
     <!-- código aberto -->
     <section class="section alt" id="codigo">
-      <p class="eyebrow">Código aberto</p>
-      <h2>Aberto para estudar. Não para vender.</h2>
-      <p class="lead">O código do C-Buture é público no GitHub, sob a licença <a href="https://polyformproject.org/licenses/noncommercial/1.0.0">PolyForm Noncommercial 1.0.0</a>.</p>
+      <p class="eyebrow" data-i18n="k45">Código aberto</p>
+      <h2 data-i18n="k46">Aberto para estudar. Não para vender.</h2>
+      <p class="lead" data-i18n="k47">O código do C-Buture é público no GitHub, sob a licença <a href="https://polyformproject.org/licenses/noncommercial/1.0.0">PolyForm Noncommercial 1.0.0</a>.</p>
       <div class="rules">
-        <div><span class="ok">✓</span><h3>Pode</h3><p>Estudar, usar em casa, na escola e na faculdade, modificar e compartilhar.</p></div>
-        <div><span class="no">✕</span><h3>Não pode</h3><p>Vender, cobrar pelo app ou usar comercialmente.</p></div>
-        <div><span class="cite">©</span><h3>Precisa citar</h3><p>Toda cópia ou versão modificada mantém o crédito a Pedro Buture.</p></div>
+        <div><span class="ok">✓</span><h3 data-i18n="k48">Pode</h3><p data-i18n="k49">Estudar, usar em casa, na escola e na faculdade, modificar e compartilhar.</p></div>
+        <div><span class="no">✕</span><h3 data-i18n="k50">Não pode</h3><p data-i18n="k51">Vender, cobrar pelo app ou usar comercialmente.</p></div>
+        <div><span class="cite">©</span><h3 data-i18n="k52">Precisa citar</h3><p data-i18n="k53">Toda cópia ou versão modificada mantém o crédito a Pedro Buture.</p></div>
       </div>
-      <a class="btn-secondary" href="https://github.com/pedrobuture-ship-it/c-buture">Ver o código no GitHub</a>
-      <p class="dim small">Como proíbe o uso comercial, ele é “código aberto para uso não comercial”, e não “open source” no sentido da OSI.</p>
+      <a class="btn-secondary" href="https://github.com/pedrobuture-ship-it/c-buture" data-i18n="k54">Ver o código no GitHub</a>
+      <p class="dim small" data-i18n="k55">Como proíbe o uso comercial, ele é “código aberto para uso não comercial”, e não “open source” no sentido da OSI.</p>
     </section>
 
     <!-- sobre mim -->
     <section class="section" id="sobre">
-      <p class="eyebrow">Sobre mim</p>
+      <p class="eyebrow" data-i18n="k56">Sobre mim</p>
       <div class="about">
-        <span class="photo"><img src="assets/pedro.jpg" alt="Foto de Pedro Buture" width="560" height="621" loading="lazy"></span>
+        <span class="photo"><img src="assets/pedro.jpg" alt="Foto de Pedro Buture" data-i18n-alt="a8" width="560" height="621" loading="lazy"></span>
         <div>
           <h2>Pedro Buture</h2>
-          <p class="lead">Criei o C-Buture para que aprender C e Assembly fosse menos assustador: erros que dá para entender, um depurador que mostra a memória e exercícios que corrigem na hora.</p>
+          <p class="lead" data-i18n="k57">Criei o C-Buture para que aprender C e Assembly fosse menos assustador: erros que dá para entender, um depurador que mostra a memória e exercícios que corrigem na hora.</p>
           <div class="contacts">
             <a class="contact" href="https://github.com/pedrobuture-ship-it">
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
@@ -176,12 +177,19 @@
               <button type="button" class="copy" data-copy>Copiar</button>
             </div>
           </div>
-          <h3 class="support-title">Apoie o projeto</h3>
-          <p class="support-text">O C-Buture é gratuito. Se ele ajudou você, dá para apoiar o desenvolvimento com um Pix de qualquer valor.</p>
+          <h3 class="support-title" data-i18n="k58">Apoie o projeto</h3>
+          <p class="support-text" data-i18n="k59">O C-Buture é gratuito. Se ele ajudou você, dá para apoiar o desenvolvimento com um Pix de qualquer valor.</p>
+          <div class="pix-box">
+            <img class="pix-qr" src="assets/pix-qr.svg" alt="QR Code do Pix" data-i18n-alt="a9" width="168" height="168" loading="lazy">
+            <div class="pix-side">
+              <p data-i18n="k60">Aponte a câmera do app do seu banco para o QR Code, ou use o Pix copia e cola.</p>
+              <button type="button" class="copy" data-copy-pixcode data-i18n="k61">Copiar Pix copia e cola</button>
+            </div>
+          </div>
           <div class="contacts">
             <div class="contact" id="pix">
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 20.5s-8-4.7-8-10.2A4.3 4.3 0 0 1 12 8a4.3 4.3 0 0 1 8 2.3c0 5.5-8 10.2-8 10.2z"/></svg>
-              <span><small>Chave Pix (aleatória)</small><b class="mono">853777c5-b781-47fc-97b7-9238093c640f</b></span>
+              <span><small data-i18n="k62">Chave Pix (aleatória)</small><b class="mono">853777c5-b781-47fc-97b7-9238093c640f</b></span>
               <button type="button" class="copy" data-copy-pix>Copiar</button>
             </div>
           </div>
@@ -191,24 +199,25 @@
 
     <!-- perguntas -->
     <section class="section alt" id="faq">
-      <p class="eyebrow">Perguntas</p>
-      <h2>Perguntas frequentes.</h2>
+      <p class="eyebrow" data-i18n="k63">Perguntas</p>
+      <h2 data-i18n="k64">Perguntas frequentes.</h2>
       <div class="faq">
-        <details><summary>Preciso instalar o GCC?</summary><p>No Windows, não: o C-Buture baixa o GCC e o GDB (WinLibs) na primeira vez que abre. No Linux, ele usa o GCC da sua distribuição e mostra o comando de instalação se faltar.</p></details>
-        <details><summary>É grátis?</summary><p>Sim. E continua grátis: a licença proíbe que alguém venda o app.</p></details>
-        <details><summary>Posso usar na minha aula ou curso?</summary><p>Pode, desde que seja sem fins comerciais e com o crédito ao autor. Para um curso pago, fale comigo antes.</p></details>
-        <details><summary>Funciona no Mac?</summary><p>Ainda não. Por enquanto, só Windows e Linux.</p></details>
-        <details><summary>Que Assembly ele ensina?</summary><p>x86-64 em sintaxe Intel (<code>mov rax, 5</code>), o mesmo do seu processador, montado pelo GNU as. Funciona igual no Windows e no Linux graças à biblioteca Buture.</p></details>
+        <details><summary data-i18n="k65">Preciso instalar o GCC?</summary><p data-i18n="k66">No Windows, não: o C-Buture baixa o GCC e o GDB (WinLibs) na primeira vez que abre. No Linux, ele usa o GCC da sua distribuição e mostra o comando de instalação se faltar.</p></details>
+        <details><summary data-i18n="k67">É grátis?</summary><p data-i18n="k68">Sim. E continua grátis: a licença proíbe que alguém venda o app.</p></details>
+        <details><summary data-i18n="k69">Posso usar na minha aula ou curso?</summary><p data-i18n="k70">Pode, desde que seja sem fins comerciais e com o crédito ao autor. Para um curso pago, fale comigo antes.</p></details>
+        <details><summary data-i18n="k71">Funciona no Mac?</summary><p data-i18n="k72">Ainda não. Por enquanto, só Windows e Linux.</p></details>
+        <details><summary data-i18n="k73">Que Assembly ele ensina?</summary><p data-i18n="k74">x86-64 em sintaxe Intel (<code>mov rax, 5</code>), o mesmo do seu processador, montado pelo GNU as. Funciona igual no Windows e no Linux graças à biblioteca Buture.</p></details>
       </div>
     </section>
   </main>
 
   <footer class="footer">
     <div class="footer-in">
-      <p>Feito por Pedro Buture. Código sob a PolyForm Noncommercial 1.0.0; textos, imagens e trailer sob <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.pt_BR">CC BY-NC 4.0</a>.</p>
-      <p><a href="https://github.com/pedrobuture-ship-it/c-buture">Repositório</a> · <a href="https://github.com/pedrobuture-ship-it/c-buture/releases">Versões</a> · <span>© <span id="year">2026</span></span></p>
+      <p data-i18n="kfoot">Feito por Pedro Buture. Código sob a PolyForm Noncommercial 1.0.0; textos, imagens e trailer sob <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.pt_BR">CC BY-NC 4.0</a>.</p>
+      <p><a href="https://github.com/pedrobuture-ship-it/c-buture" data-i18n="k75">Repositório</a> · <a href="https://github.com/pedrobuture-ship-it/c-buture/releases" data-i18n="k76">Versões</a> · <span>© <span id="year">2026</span></span></p>
     </div>
   </footer>
+  <script src="i18n-en.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

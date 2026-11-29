@@ -4,7 +4,7 @@
 Estilo Apple: fundo limpo, uma frase por cena, a janela do app com cantos arredondados e sombra,
 cenas paradas (sem zoom, que fazia a imagem tremer) e transições suaves.
 
-Uso: build_trailer.py  (gera out/trailer.mp4, out/trailer.webm, out/poster.jpg, out/trailer.vtt)
+Uso: [TRAILER_LANG=en] build_trailer.py  (gera out/trailer.mp4, out/trailer.webm, out/poster.jpg, out/trailer.vtt)
 """
 import glob
 import os
@@ -13,9 +13,17 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-RAW = os.path.join(HERE, "out", "raw")
-WORK = os.path.join(HERE, "out", "work")
-OUT = os.path.join(HERE, "out")
+LANG = os.environ.get("TRAILER_LANG", "pt")  # TRAILER_LANG=en monta o trailer em inglês
+SUF = "-en" if LANG == "en" else ""
+
+
+def L(pt: str, en: str) -> str:
+    """Texto no idioma do trailer."""
+    return en if LANG == "en" else pt
+
+OUT = os.path.join(HERE, "out" + SUF)
+RAW = os.path.join(OUT, "raw")
+WORK = os.path.join(OUT, "work")
 LOGO = os.path.join(ROOT, "public", "logo.svg")
 W, H, FPS = 1920, 1080, 30
 XF = 0.6  # duração das transições (dissolve suave)
@@ -109,8 +117,8 @@ def main() -> None:
 
     # abertura
     p = os.path.join(WORK, "00-abertura.png")
-    card([("C-Buture", "Inter-Bold", 110, "#f5f5f7@400"), ("Aprenda C e Assembly de verdade.", "Inter-Medium", 40, "#86868b@555")], p, 150)
-    segs.append((p + ".mp4", "C-Buture. Aprenda C e Assembly de verdade."))
+    card([("C-Buture", "Inter-Bold", 110, "#f5f5f7@400"), (L("Aprenda C e Assembly de verdade.", "Learn C and Assembly for real."), "Inter-Medium", 40, "#86868b@555")], p, 150)
+    segs.append((p + ".mp4", L("C-Buture. Aprenda C e Assembly de verdade.", "C-Buture. Learn C and Assembly for real.")))
     still(p, 3.0, segs[-1][0], zoom=False)
 
     # digitando
@@ -118,17 +126,17 @@ def main() -> None:
     imgs = []
     for i, shot in enumerate(typed):
         fp = os.path.join(WORK, f"01-digita-{i:02d}.png")
-        frame(shot, "Editor", "C para quem está começando.", LIGHT, fp)
+        frame(shot, L("Editor", "Editor"), L("C para quem está começando.", "C for beginners."), LIGHT, fp)
         imgs.append((fp, 0.11))
     imgs[-1] = (imgs[-1][0], 0.8)
     s = os.path.join(WORK, "01-digita.mp4")
     sequence(imgs, s)
-    segs.append((s, "C para quem está começando."))
+    segs.append((s, L("C para quem está começando.", "C for beginners.")))
 
     scenes = [
-        ("c-erro", "Erros", "Explicados em português, na própria linha.", LIGHT, 3.2),
-        ("c-roda", "F9", "Compila e roda num clique.", LIGHT, 2.8),
-        ("c-depura", "Depurador", "Veja variáveis e memória por dentro.", LIGHT, 3.6),
+        ("c-erro", L("Erros", "Errors"), L("Explicados em português, na própria linha.", "Explained in plain language, right on the line."), LIGHT, 3.2),
+        ("c-roda", "F9", L("Compila e roda num clique.", "Build and run in one click."), LIGHT, 2.8),
+        ("c-depura", L("Depurador", "Debugger"), L("Veja variáveis e memória por dentro.", "See variables and memory from the inside."), LIGHT, 3.6),
     ]
     for i, (key, eb, title, theme, d) in enumerate(scenes):
         fp = os.path.join(WORK, f"{2 + i:02d}-{key}.png")
@@ -140,16 +148,16 @@ def main() -> None:
     imgs = []
     for i, key in enumerate(["asm-1", "asm-2", "asm-3"]):
         fp = os.path.join(WORK, f"05-{key}.png")
-        frame(raw(key)[0], "Assembly Buture", "x86-64, uma instrução por vez.", DARK, fp)
+        frame(raw(key)[0], "Assembly Buture", L("x86-64, uma instrução por vez.", "x86-64, one instruction at a time."), DARK, fp)
         imgs.append((fp, 1.7))
     s = os.path.join(WORK, "05-asm.mp4")
     sequence(imgs, s)
-    segs.append((s, "Assembly x86-64, uma instrução por vez."))
+    segs.append((s, L("Assembly x86-64, uma instrução por vez.", "x86-64 Assembly, one instruction at a time.")))
 
     more = [
-        ("c-asm", "Por dentro do C", "Veja o assembly que o GCC gera.", LIGHT, 3.2),
-        ("trilha", "Trilhas", "Aulas e exercícios corrigidos na hora.", LIGHT, 3.4),
-        ("visao-escura", "Interface", "Claro ou escuro. Do seu jeito.", DARK, 3.2),
+        ("c-asm", L("Por dentro do C", "Inside C"), L("Veja o assembly que o GCC gera.", "See the assembly GCC generates."), LIGHT, 3.2),
+        ("trilha", L("Trilhas", "Tracks"), L("Aulas e exercícios corrigidos na hora.", "Lessons and exercises graded instantly."), LIGHT, 3.4),
+        ("visao-escura", "Interface", L("Claro ou escuro. Do seu jeito.", "Light or dark. Your way."), DARK, 3.2),
     ]
     for i, (key, eb, title, theme, d) in enumerate(more):
         fp = os.path.join(WORK, f"{6 + i:02d}-{key}.png")
@@ -162,14 +170,14 @@ def main() -> None:
     card(
         [
             ("C-Buture", "Inter-Bold", 96, "#f5f5f7@380"),
-            ("Grátis para Windows e Linux.", "Inter-Medium", 40, "#f5f5f7@520"),
-            ("Código aberto para estudo · github.com/pedrobuture-ship-it/c-buture", "Inter-Regular", 26, "#86868b@600"),
+            (L("Grátis para Windows e Linux.", "Free for Windows and Linux."), "Inter-Medium", 40, "#f5f5f7@520"),
+            (L("Código aberto para estudo", "Source available for study") + " · github.com/pedrobuture-ship-it/c-buture", "Inter-Regular", 26, "#86868b@600"),
         ],
         p,
         140,
     )
     still(p, 4.6, p + ".mp4", zoom=False)
-    segs.append((p + ".mp4", "C-Buture. Grátis para Windows e Linux."))
+    segs.append((p + ".mp4", L("C-Buture. Grátis para Windows e Linux.", "C-Buture. Free for Windows and Linux.")))
 
     # junta tudo com transições suaves
     durs = [duration(f) for f, _ in segs]

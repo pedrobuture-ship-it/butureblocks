@@ -11,6 +11,8 @@ export const AUTHOR = {
   portfolioUrl: "https://buture.bmfactorycode.com.br",
   /** chave Pix (aleatória) para apoiar o projeto */
   pix: "853777c5-b781-47fc-97b7-9238093c640f",
+  /** Pix "copia e cola" estático (sem valor): é o conteúdo do QR Code */
+  pixCode: "00020101021126580014br.gov.bcb.pix0136853777c5-b781-47fc-97b7-9238093c640f5204000053039865802BR5912PEDRO BUTURE6006BRASIL62070503***630436EC",
   photo: "/pedro.jpg",
 };
 
