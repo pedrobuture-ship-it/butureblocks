@@ -76,7 +76,9 @@ Assinatura do atualizador:
 - Chave privada em `~/.tauri/c-buture.key` (**sem senha**; nunca coloque em commit). Está cadastrada como secret `TAURI_SIGNING_PRIVATE_KEY` no GitHub. A chave pública está em `src-tauri/tauri.conf.json` (`plugins.updater.pubkey`).
 - Se a chave for trocada, os apps já instalados deixam de aceitar atualizações.
 
-Os instaladores do Windows **não são assinados** (aparece o aviso do SmartScreen; o site explica). Versões publicadas: 0.1.0, 0.1.1, 0.1.2, 0.1.3 (falhou no build do Windows, sem release), 0.1.4 (tour guiado, redimensionar o painel, terminal em tela cheia) 0.1.5 (novo logo da coruja, trilhas em inglês, apoio por Pix) 0.1.6 (site em dois idiomas, trailer em inglês, QR Code do Pix, depurador do Windows dentro do terminal do app) e **0.1.7** (gamificação das trilhas).
+O instalador NSIS usa a coruja: imagens `src-tauri/installer/sidebar.bmp` (164×314) e `header.bmp` (150×57), geradas por `scripts/installer-art.sh` (rsvg-convert + ImageMagick) e ligadas em `bundle.windows.nsis` no `tauri.conf.json`, junto com o seletor de idioma (PT/EN) e instalação só para o usuário. Só dá para ver no Windows, ao rodar o `.exe` de uma release.
+
+Os instaladores do Windows **não são assinados** (aparece o aviso do SmartScreen; o site explica). Versões publicadas: 0.1.0, 0.1.1, 0.1.2, 0.1.3 (falhou no build do Windows, sem release), 0.1.4 (tour guiado, redimensionar o painel, terminal em tela cheia) 0.1.5 (novo logo da coruja, trilhas em inglês, apoio por Pix) 0.1.6 (site em dois idiomas, trailer em inglês, QR Code do Pix, depurador do Windows dentro do terminal do app) 0.1.7 (gamificação das trilhas) e **0.1.8** (instalador do Windows com a coruja e seletor de idioma).
 
 ## 3. O site
 
