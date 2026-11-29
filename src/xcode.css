@@ -468,3 +468,62 @@ html[data-drag="x"], html[data-drag="x"] * { cursor: col-resize !important; }
 .pix-qr { width: 160px; height: 160px; border-radius: 8px; background: #fff; flex: none; image-rendering: pixelated; }
 .pix-side { display: grid; gap: 10px; justify-items: start; }
 .pix-side p { margin: 0; font-size: 12.5px; line-height: 1.45; }
+
+/* ── gamificação das trilhas ── */
+.rank.game { gap: 7px; }
+.rank .grow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.xpbar.thin { height: 4px; }
+.gchips { display: flex; gap: 8px; flex-wrap: wrap; }
+.gchip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-dim); background: var(--fill); border-radius: 999px; padding: 2px 9px; }
+.gchip.hot { color: #e8590c; }
+.gchip .shield { display: inline-flex; align-items: center; gap: 2px; color: var(--accent); margin-left: 4px; }
+.mhead { text-align: left; font-size: 12px; color: var(--ink-dim); padding: 2px 0; cursor: pointer; }
+.mhead:hover { color: var(--ink); }
+.missions { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12.5px; }
+.missions li { display: flex; align-items: center; gap: 7px; color: var(--ink-dim); }
+.missions li.done { color: var(--green); }
+.missions .dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--ink-faint); margin: 0 2px; }
+.revbtn { justify-content: center; width: 100%; }
+.owlcard { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--fill); }
+.owlcard img { border-radius: 7px; flex: none; }
+.owlcard p { margin: 0 0 8px; font-size: 12.5px; line-height: 1.45; }
+.owlgoals { display: flex; gap: 6px; margin-bottom: 6px; }
+.tmodhead { padding: 0 0 2px; }
+.tmodhead .tmodtitle { display: flex; align-items: center; gap: 6px; }
+.mstars { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; font-weight: 600; color: var(--ink-faint); text-transform: none; letter-spacing: 0; }
+.tmodhead.locked .tmodtitle { color: var(--ink-faint); }
+.lockbox { margin: 4px 8px 6px; padding: 8px 10px; border-radius: 8px; background: var(--fill); font-size: 12px; }
+.lockbox p { margin: 0 0 7px; color: var(--ink-dim); line-height: 1.4; }
+.lockbtns { display: flex; gap: 6px; flex-wrap: wrap; }
+.relock { margin: 2px 8px 4px; font-size: 11.5px; color: var(--ink-faint); text-align: left; cursor: pointer; }
+.relock:hover { color: var(--ink); }
+.tmod.locked .item { opacity: 0.45; cursor: not-allowed; }
+.istars { color: #f5a300; letter-spacing: -1px; font-size: 10.5px; }
+.pgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.pstat { background: var(--fill); border-radius: 10px; padding: 10px 12px; display: grid; gap: 2px; }
+.pstat b { font-size: 1.15rem; display: flex; align-items: center; gap: 6px; }
+.pstat span { font-size: 12px; color: var(--ink-dim); }
+.heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); grid-auto-columns: 12px; gap: 3px; overflow-x: auto; padding-bottom: 4px; }
+.heat i { border-radius: 3px; background: var(--fill); }
+.heat i.h1 { background: color-mix(in srgb, var(--accent) 30%, var(--fill)); }
+.heat i.h2 { background: color-mix(in srgb, var(--accent) 60%, var(--fill)); }
+.heat i.h3 { background: var(--accent); }
+.heat i.fut { opacity: 0.25; }
+.tstars { display: grid; gap: 6px; }
+.tstars > div { display: grid; grid-template-columns: 170px 1fr 56px; align-items: center; gap: 10px; font-size: 12.5px; }
+.tstars small { color: var(--ink-faint); text-align: right; }
+.agroup { margin-bottom: 8px; }
+.agroup > small { font-weight: 700; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.04em; font-size: 11px; }
+.alist { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; margin-top: 5px; }
+.ach { display: flex; gap: 9px; align-items: flex-start; padding: 7px 9px; border-radius: 8px; background: var(--fill); color: var(--ink-faint); }
+.ach span { display: grid; gap: 1px; }
+.ach b { font-size: 12.5px; }
+.ach small { font-size: 11.5px; line-height: 1.35; }
+.ach.on { color: var(--ink); }
+.ach.on svg { color: #f5a300; }
+.pio { display: grid; gap: 8px; justify-items: start; }
+.pio textarea { width: 100%; font-family: var(--font-mono); font-size: 12px; }
+.rank.game { min-width: 0; overflow: hidden; }
+.rank.game > * { min-width: 0; max-width: 100%; }
+.rank.game .xp { overflow-wrap: anywhere; }
+.revbtn { white-space: normal; text-align: left; height: auto; padding-top: 5px; padding-bottom: 5px; }

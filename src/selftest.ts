@@ -11,7 +11,7 @@ import { formatDocument } from "@/format/apply";
 import { getEditorView } from "@/editor/viewRef";
 import {
   build, closeTab, toggleTermFull, stopRun, generateAsmView, openGeneratedAsm, setMode, insertTemplate, openPath, saveTab, newTab, openItem, openProject, runActive, scheduleLiveCheck,
-  sendTerminalInput, setDoc, startDebug, stopDebug, testItem, runLab, confirmLab,
+  sendTerminalInput, setDoc, startDebug, stopDebug, testItem, runLab, confirmLab, completeItem,
 } from "@/store/actions";
 import { activeTab, helloTab, useApp } from "@/store/app";
 import { useProgress } from "@/store/progress";
@@ -144,7 +144,7 @@ export async function runSelftest(dir: string): Promise<void> {
     check("clicar no logo recolhe a barra lateral", !useSettings.getState().sidebar && !document.querySelector(".sidebar"));
     await scene("00-sidebar-collapsed");
     brandBtn?.click();
-    await sleep(150);
+    await sleep(500);
     check("clicar de novo mostra a barra lateral", useSettings.getState().sidebar && !!document.querySelector(".sidebar"));
     check("ícones svg nos menus e botões", document.querySelectorAll(".menubar svg").length >= 5, String(document.querySelectorAll(".menubar svg").length));
     await typingBench("digitação em arquivo de 700 linhas");
@@ -1259,6 +1259,78 @@ export async function runSelftest(dir: string): Promise<void> {
       await sleep(250);
       check("trilhas voltam ao português", (document.querySelector(".learn h2")?.textContent ?? "") === "Como um programa em C funciona");
       app().set({ readId: null });
+    }
+
+    // gamificação das trilhas: cadeados, desbloqueio à força, desafio, revisão, painel de progresso
+    {
+      const snap = useProgress.getState().game;
+      useProgress.getState().reset();
+      setS({ freeMode: false, owlTips: true, dailyGoal: 20, lang: "pt" });
+      setMode("c");
+      app().set({ sideTab: "missions", readId: null });
+      setS({ sidebar: true });
+      await sleep(400);
+      check("trilhas: cabeçalho com nível, meta e revisão", !!document.querySelector(".rank.game") && /Nível 1/.test(document.querySelector(".rank.game b")?.textContent ?? "") && !!document.querySelector(".rank.game .revbtn"), document.querySelector(".rank.game")?.textContent ?? "");
+      check("trilhas: a coruja pergunta a meta na primeira vez", !!document.querySelector(".owlcard .owlgoals"));
+      (document.querySelector(".owlgoals .btn") as HTMLButtonElement).click();
+      await sleep(250);
+      check("trilhas: escolher a meta guarda e some a pergunta", useProgress.getState().game.goalChosen && !document.querySelector(".owlcard .owlgoals") && useSettings.getState().dailyGoal === 10);
+      setS({ dailyGoal: 20 });
+      // abre a trilha de algoritmos
+      const head = document.querySelector('[data-track="algoritmos"] .thead') as HTMLButtonElement | null;
+      if (head && head.getAttribute("aria-expanded") !== "true") head.click();
+      await sleep(300);
+      const mod2 = () => document.querySelector('[data-module="a-decisoes"]') as HTMLElement | null;
+      check("módulo 1 aberto e módulo 2 trancado", document.querySelector('[data-module="a-inicio"]')?.getAttribute("data-lock") === "first" && mod2()?.getAttribute("data-lock") === "locked", mod2()?.getAttribute("data-lock") ?? "sem");
+      check("módulo trancado mostra o aviso, o desafio e o desbloqueio forçado", !!mod2()?.querySelector(".lockbox") && !!mod2()?.querySelector('[data-act="challenge"]') && !!mod2()?.querySelector('[data-act="force"]'));
+      check("os itens do módulo trancado ficam desativados", [...(mod2()?.closest(".tmod")?.querySelectorAll("button.item") ?? [])].every((b) => (b as HTMLButtonElement).disabled));
+      // desafio: abre um quiz de 5 perguntas
+      (mod2()?.querySelector('[data-act="challenge"]') as HTMLButtonElement).click();
+      await sleep(400);
+      check("desafio do módulo abre com 5 perguntas", app().readId === "ch:a-decisoes" && document.querySelectorAll(".learn .qcard").length === 5, `${app().readId} ${document.querySelectorAll(".learn .qcard").length}`);
+      await scene("44-challenge");
+      app().set({ readId: null });
+      await sleep(250);
+      // desbloqueio à força
+      (mod2()?.querySelector('[data-act="force"]') as HTMLButtonElement).click();
+      await sleep(300);
+      check("desbloquear mesmo assim abre o módulo e o marca", mod2()?.getAttribute("data-lock") === "forced" && !!mod2()?.querySelector(".relock") && ![...(mod2()?.closest(".tmod")?.querySelectorAll("button.item") ?? [])].some((b) => (b as HTMLButtonElement).disabled));
+      (mod2()?.querySelector(".relock") as HTMLButtonElement).click();
+      await sleep(250);
+      check("dá para voltar a bloquear", mod2()?.getAttribute("data-lock") === "locked");
+      // concluir 80% do módulo 1 abre o 2
+      const m1 = ["a-l-programa", "m01-first-access", "a-l-variaveis", "m02-double", "a-media", "a-l-operadores", "a-segundos"];
+      for (const id of m1) completeItem(id);
+      await sleep(300);
+      check("concluir 80% do módulo abre o próximo", mod2()?.getAttribute("data-lock") === "progress", mod2()?.getAttribute("data-lock") ?? "sem");
+      check("XP, nível e estrelas aparecem", useProgress.getState().xp() > 0 && /\d+ \/ \d+ XP/.test(document.querySelector(".rank.game .xp")?.textContent ?? "") && !!document.querySelector(".istars"), document.querySelector(".rank.game .xp")?.textContent ?? "");
+      // modo livre
+      setS({ freeMode: true });
+      await sleep(300);
+      check("modo livre abre todos os módulos", [...document.querySelectorAll('[data-track="algoritmos"] [data-module]')].every((el) => el.getAttribute("data-lock") === "free"));
+      setS({ freeMode: false });
+      // revisão: item concluído com data vencida aparece em "Revisar hoje"
+      useProgress.getState().complete("a-q-decisoes");
+      const gm = structuredClone(useProgress.getState().game);
+      for (const k of Object.keys(gm.review)) gm.review[k] = { due: "2000-01-01", step: 0 };
+      useProgress.setState({ game: gm });
+      await sleep(300);
+      const rev = document.querySelector(".rank.game .revbtn") as HTMLButtonElement;
+      check("revisão vencida habilita o botão com a contagem", !rev.disabled && /\d/.test(rev.textContent ?? ""), rev.textContent ?? "");
+      rev.click();
+      await sleep(400);
+      check("a revisão abre como um quiz curto", app().readId?.startsWith("rv:") === true && document.querySelectorAll(".learn .qcard").length >= 1 && document.querySelectorAll(".learn .qcard").length <= 3);
+      app().set({ readId: null });
+      // painel Seu progresso
+      app().set({ progressOpen: true });
+      await sleep(350);
+      check("painel de progresso: estatísticas, calendário e 30+ conquistas", !!document.querySelector(".pgrid") && !!document.querySelector(".heat") && document.querySelectorAll(".ach").length >= 30 && document.querySelectorAll(".ach.on").length >= 1, `${document.querySelectorAll(".ach").length} conquistas`);
+      await scene("45-progress");
+      app().set({ progressOpen: false });
+      await sleep(200);
+      useProgress.setState({ game: snap, completed: snap.completed, attempts: {} });
+      setS({ freeMode: false });
+      app().set({ sideTab: "files" });
     }
     const dirty = newTab("int x;\n", "sujo.c", undefined, "c");
     void closeTab(dirty.id);

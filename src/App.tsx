@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { dbgContinue, dbgFinish, dbgNext, dbgStep, toggleBreakpoint } from "@/debug/session";
 import { Editor } from "@/editor/Editor";
 import { TabBar } from "@/editor/TabBar";
@@ -12,7 +12,8 @@ import { actionFor } from "@/lib/keys";
 import { startUiSounds } from "@/lib/uisound";
 import { MenuBar } from "@/hud/MenuBar";
 import { LearnPane } from "@/learn/LearnPane";
-import { getItem } from "@/learn/tracks";
+import { anyItem } from "@/learn/synthetic";
+import { ProgressDialog } from "@/learn/Gamify";
 import { Sidebar } from "@/hud/Sidebar";
 import { StatusBar } from "@/hud/StatusBar";
 import { BottomPanel } from "@/panels/BottomPanel";
@@ -89,6 +90,7 @@ export default function App() {
   const settings = useSettings();
   const settingsOpen = useApp((s) => s.settingsOpen);
   const aboutOpen = useApp((s) => s.aboutOpen);
+  const progressOpen = useApp((s) => s.progressOpen);
   const shortcutsOpen = useApp((s) => s.shortcutsOpen);
   const readId = useApp((s) => s.readId);
   const quickOpen = useApp((s) => s.quickOpen);
@@ -99,7 +101,7 @@ export default function App() {
   const buildStatus = useApp((s) => s.build.status);
   const bottomTab = useApp((s) => s.bottomTab);
   const tabLearn = useApp((s) => s.tabs.find((t) => t.id === s.activeId)?.learnId);
-  const learnItem = getItem(readId ?? tabLearn);
+  const learnItem = useMemo(() => anyItem(readId ?? tabLearn, settings.lang), [readId, tabLearn, settings.lang]);
   const reading = !!learnItem && (learnItem.kind === "lesson" || learnItem.kind === "quiz");
 
   useGlobalKeys();
@@ -154,6 +156,7 @@ export default function App() {
       <StatusBar />
       {settingsOpen && <Settings />}
       {aboutOpen && <About />}
+      {progressOpen && <ProgressDialog />}
       {shortcutsOpen && <Shortcuts />}
       {welcomeOpen && <Welcome />}
       {quickOpen && <QuickOpen />}

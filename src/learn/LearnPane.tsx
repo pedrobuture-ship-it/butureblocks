@@ -3,7 +3,8 @@ import { useMemo, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { useSettings } from "@/store/settings";
 import { loc, trackTitle } from "./localize";
-import { closeReading, completeItem, confirmLab, runLab, testItem } from "@/store/actions";
+import { closeReading, completeItem, confirmLab, finishSynthetic, moduleOf, openItem, runLab, testItem } from "@/store/actions";
+import { isChallenge, isReview } from "./synthetic";
 import { useApp, type LabPoint } from "@/store/app";
 import { useProgress } from "@/store/progress";
 import { curveOf } from "./fit";
@@ -35,13 +36,26 @@ function QuizView({ quiz }: { quiz: Quiz }) {
   const results = quiz.questions.map((q, i) => isRight(q, q.type === "order" ? orderOf(i, q) : ans[i]));
   const all = results.every(Boolean);
 
+  const synthetic = isChallenge(quiz.id) || isReview(quiz.id);
+  const right = results.filter(Boolean).length;
+  // desafio e revisão valem uma vez por rodada; "de novo" começa outra
+  const [scored, setScored] = useState(false);
   const check = () => {
     setChecked(true);
+    if (synthetic) {
+      if (!scored) {
+        setScored(true);
+        finishSynthetic(quiz.id, right, quiz.questions.length);
+      }
+      return;
+    }
+    useProgress.getState().noteTry(quiz.id);
     if (all) completeItem(quiz.id);
   };
   const reset = () => {
     setAns({});
     setChecked(false);
+    setScored(false);
   };
   const move = (i: number, q: Question, from: number, to: number) => {
     const list = [...orderOf(i, q)];
@@ -110,7 +124,13 @@ function QuizView({ quiz }: { quiz: Quiz }) {
             <RotateCcw size={15} /> {t("learn.again")}
           </button>
         )}
-        {checked && <span className={all ? "ok" : "bad"}>{all ? t("learn.allRight") : t("learn.someWrong")}</span>}
+        {checked && synthetic && <span className={all || (isChallenge(quiz.id) && right / quiz.questions.length >= 0.8) ? "ok" : "bad"}>{t("game.score", { r: right, t: quiz.questions.length })}</span>}
+        {checked && !synthetic && <span className={all ? "ok" : "bad"}>{all ? t("learn.allRight") : t("learn.someWrong")}</span>}
+        {checked && isChallenge(quiz.id) && right / quiz.questions.length < 0.8 && (
+          <button className="btn" onClick={() => { const f = moduleOf(quiz.id); const first = f?.track.modules[f.idx]?.items[0]; if (first) openItem(first.id); }}>
+            {t("game.reviewGo")}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -156,7 +176,7 @@ function ProgramView({ p }: { p: Program }) {
       </p>
       {p.perf && <p className="note">{t("learn.perf")}</p>}
       {p.leaks && <p className="note">{t("learn.leaks")}</p>}
-      <details className="hint">
+      <details className="hint" onToggle={(e) => e.currentTarget.open && useProgress.getState().noteHint(p.id)}>
         <summary>
           <Lightbulb size={14} /> {t("mis.hint")}
         </summary>
@@ -260,7 +280,7 @@ function LabView({ l }: { l: Lab }) {
       <p className="brief">
         <Inline text={l.brief} />
       </p>
-      <details className="hint">
+      <details className="hint" onToggle={(e) => e.currentTarget.open && useProgress.getState().noteHint(l.id)}>
         <summary>
           <Lightbulb size={14} /> {t("mis.hint")}
         </summary>
@@ -338,7 +358,7 @@ export function LearnPane({ item: rawItem, full }: { item: Item; full: boolean }
               <Check size={14} /> {t("learn.done")}
             </span>
           )}
-          <span className="chip">+{item.xp} XP</span>
+          {item.xp > 0 && <span className="chip">+{item.xp} XP</span>}
           {full && (
             <button className="btn small" onClick={closeReading}>
               <X size={14} /> {t("learn.close")}

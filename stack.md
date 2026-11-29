@@ -19,6 +19,7 @@ Conta GitHub: `pedrobuture-ship-it` (logada no `gh`). Chave Pix de apoio (aleat�
 Tauri 2 (Rust) + React 19 + TypeScript + CodeMirror 6. IDE de C e de Assembly x86-64 (sintaxe Intel) para iniciantes, para Windows e Linux. Visual inspirado no Xcode, em azul, com modo claro e escuro.
 
 Mapa rápido:
+- Gamificação das trilhas: regras puras em `src/learn/game.ts` (níveis, cadeados, sequência, revisão), conquistas em `src/learn/achievements.ts`, desafio e revisão (quizzes montados na hora) em `src/learn/synthetic.ts`, estado salvo em `src/store/progress.ts` (chave `buture.progress.v2`, migra a v1) e telas em `src/learn/Gamify.tsx`.
 - Trilhas de estudo em inglês: `src/learn/en.json` (por id do item, aplicado por `src/learn/localize.ts`). Ao criar ou mudar um item, atualize o JSON; o teste `localize.test.ts` falha se faltar tradução.
 - `src/` interface (React): `hud/` barra, painéis, diálogos; `editor/` editor e abas; `panels/` painel de baixo; `store/` estado (zustand); `learn/` trilhas de estudo (C e `learn/asm/`); `asm/` e `errors/` suporte ao Assembly; `debug/` depurador (GDB/MI); `lib/` utilitários (sons, atalhos, i18n…).
 - `src-tauri/src/` Rust: `compile.rs`, `asm.rs`, `debugger.rs`, `runner.rs` (terminal/PTY), `sfx.rs` (sons no Linux), `toolchain.rs` (GCC no Windows).
@@ -75,7 +76,7 @@ Assinatura do atualizador:
 - Chave privada em `~/.tauri/c-buture.key` (**sem senha**; nunca coloque em commit). Está cadastrada como secret `TAURI_SIGNING_PRIVATE_KEY` no GitHub. A chave pública está em `src-tauri/tauri.conf.json` (`plugins.updater.pubkey`).
 - Se a chave for trocada, os apps já instalados deixam de aceitar atualizações.
 
-Os instaladores do Windows **não são assinados** (aparece o aviso do SmartScreen; o site explica). Versões publicadas: 0.1.0, 0.1.1, 0.1.2, 0.1.3 (falhou no build do Windows, sem release), 0.1.4 (tour guiado, redimensionar o painel, terminal em tela cheia) 0.1.5 (novo logo da coruja, trilhas em inglês, apoio por Pix) e **0.1.6** (site em dois idiomas, trailer em inglês, QR Code do Pix, depurador do Windows dentro do terminal do app).
+Os instaladores do Windows **não são assinados** (aparece o aviso do SmartScreen; o site explica). Versões publicadas: 0.1.0, 0.1.1, 0.1.2, 0.1.3 (falhou no build do Windows, sem release), 0.1.4 (tour guiado, redimensionar o painel, terminal em tela cheia) 0.1.5 (novo logo da coruja, trilhas em inglês, apoio por Pix) 0.1.6 (site em dois idiomas, trailer em inglês, QR Code do Pix, depurador do Windows dentro do terminal do app) e **0.1.7** (gamificação das trilhas).
 
 ## 3. O site
 

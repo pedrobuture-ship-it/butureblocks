@@ -17,7 +17,7 @@ import { sound } from "@/lib/sound";
 import type { KeyStyle } from "@/store/settings";
 import { useState } from "react";
 
-function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
+export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);
@@ -74,6 +74,26 @@ export function Settings() {
                 <option value="pt">Português (BR)</option>
                 <option value="en">English</option>
               </select>
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={s.freeMode} onChange={(e) => s.set({ freeMode: e.target.checked })} />
+              <span>
+                {t("game.free")} <small className="dim">· {t("game.freeSub")}</small>
+              </span>
+            </label>
+            <label>
+              {t("game.dailyGoal")}
+              <select value={s.dailyGoal} onChange={(e) => s.set({ dailyGoal: Number(e.target.value) })}>
+                {[10, 20, 40].map((g) => (
+                  <option key={g} value={g}>
+                    {g} XP
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={s.owlTips} onChange={(e) => s.set({ owlTips: e.target.checked })} />
+              {t("game.owlTips")}
             </label>
             <label className="check">
               <input type="checkbox" checked={s.autosave} onChange={(e) => s.set({ autosave: e.target.checked })} />
@@ -234,7 +254,7 @@ export function About() {
   const t = useT();
   const tc = useApp((s) => s.toolchain);
   return (
-    <Modal title="C-Buture 0.1.6" onClose={() => useApp.getState().set({ aboutOpen: false })} wide>
+    <Modal title="C-Buture 0.1.7" onClose={() => useApp.getState().set({ aboutOpen: false })} wide>
       <p>{t("about.text")}</p>
       <p className="dim">{tc ? tc.version : t("tc.missing")}</p>
       <p className="dim" style={{ fontSize: 12 }}>{t("about.license")}</p>

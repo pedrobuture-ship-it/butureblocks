@@ -5,8 +5,8 @@ import { basename } from "@/lib/paths";
 import { hasSourceExt } from "@/lib/modes";
 import { api } from "@/lib/api";
 import { summarize } from "@/errors/diagnostics";
-import { rankFor } from "@/learn/check";
-import { itemsOfMode, itemsOfTrack, totalXpOf, tracksOf, trackOf } from "@/learn/tracks";
+import { GameHeader, ModuleBar, isModuleLocked } from "@/learn/Gamify";
+import { itemsOfTrack, tracksOf, trackOf } from "@/learn/tracks";
 import { loc, moduleTitle, trackBlurb, trackTitle } from "@/learn/localize";
 import type { Item } from "@/learn/types";
 import { toggleBreakpoint } from "@/debug/session";
@@ -74,13 +74,12 @@ function loadOpen(): Record<string, boolean> {
 }
 
 function Trails() {
-  const t = useT();
   const lang = useSettings((s) => s.lang);
   const completed = useProgress((s) => s.completed);
   const mode = useApp((s) => s.mode);
   const TRACKS = tracksOf(mode);
-  const TOTAL_XP = totalXpOf(mode);
-  const xp = itemsOfMode(mode).filter((i) => completed.includes(i.id)).reduce((a, i) => a + i.xp, 0);
+  const game = useProgress((s) => s.game);
+  const free = useSettings((s) => s.freeMode);
   const tabLearn = useApp((s) => s.tabs.find((x) => x.id === s.activeId)?.learnId);
   const readId = useApp((s) => s.readId);
   const current = readId ?? tabLearn;
@@ -98,23 +97,11 @@ function Trails() {
       /* ignore */
     }
   };
-  const pct = Math.min(100, Math.round((xp / TOTAL_XP) * 100));
   const filter = useApp((st) => st.navFilter).trim().toLowerCase();
 
   return (
     <div className="side-body">
-      <div className="rank">
-        <div>
-          <span className="tk">{t("mis.rank")}</span>
-          <b>{rankFor(xp, TOTAL_XP, lang)}</b>
-        </div>
-        <div className="xp">
-          {xp} / {TOTAL_XP} {t("mis.xp")}
-        </div>
-        <div className="xpbar">
-          <i style={{ width: `${pct}%` }} />
-        </div>
-      </div>
+      <GameHeader />
       {TRACKS.map((tr) => {
         const items = itemsOfTrack(tr);
         const doneN = items.filter((i) => completed.includes(i.id)).length;
@@ -136,22 +123,27 @@ function Trails() {
             {isOpen && (
               <div className="tbody">
                 <p className="tblurb">{trackBlurb(tr, lang)}</p>
-                {tr.modules.map((m) => (
-                  <div key={m.id} className="tmod">
-                    <div className="tmodtitle">{moduleTitle(tr, m, lang)}</div>
-                    {m.items.filter((it) => !filter || loc(it, lang).title.toLowerCase().includes(filter)).map((it) => {
-                      const Icon = KIND_ICON[it.kind];
-                      const done = completed.includes(it.id);
-                      return (
-                        <button key={it.id} className={`item learn-item ${done ? "done" : ""} ${current === it.id ? "on" : ""}`} data-item={it.id} onClick={() => openItem(it.id)}>
-                          <span className="ext">{done ? <Check size={12} /> : <Icon size={12} />}</span>
-                          <span className="mtitle">{loc(it, lang).title}</span>
-                          <small>{it.xp}</small>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ))}
+                {tr.modules.map((m, mi) => {
+                  const locked = isModuleLocked(tr, mi, game, free);
+                  return (
+                    <div key={m.id} className={`tmod ${locked ? "locked" : ""}`}>
+                      <ModuleBar track={tr} idx={mi} title={moduleTitle(tr, m, lang)} />
+                      {m.items.filter((it) => !filter || loc(it, lang).title.toLowerCase().includes(filter)).map((it) => {
+                        const Icon = KIND_ICON[it.kind];
+                        const done = completed.includes(it.id);
+                        const stars = game.stars[it.id] ?? 0;
+                        return (
+                          <button key={it.id} className={`item learn-item ${done ? "done" : ""} ${current === it.id ? "on" : ""}`} data-item={it.id} disabled={locked} onClick={() => openItem(it.id)}>
+                            <span className="ext">{done ? <Check size={12} /> : <Icon size={12} />}</span>
+                            <span className="mtitle">{loc(it, lang).title}</span>
+                            {done && <small className="istars">{"★".repeat(stars)}</small>}
+                            <small>{it.xp}</small>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>

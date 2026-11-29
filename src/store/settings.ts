@@ -33,6 +33,12 @@ export interface Settings {
   bottomMax: boolean;
   /** tamanho da letra do terminal em tela cheia (Ctrl + e Ctrl -) */
   termFont: number;
+  /** "modo livre": todos os módulos das trilhas abertos */
+  freeMode: boolean;
+  /** meta diária de XP (10, 20 ou 40) */
+  dailyGoal: number;
+  /** mensagens da coruja nas trilhas */
+  owlTips: boolean;
   /** abre o terminal em tela cheia ao executar um programa */
   fullOnRun: boolean;
   /** a tela cheia do terminal também põe a janela em tela cheia do sistema */
@@ -66,7 +72,7 @@ function defaults(): Settings {
   }
   return {
     lang, mode: "light", sound: false, volume: 60, uiSounds: true, keySounds: false, keyStyle: "soft", fontSize: 14, std: "", autosave: true, sidebar: true, formatStyle: "buture", formatOnSave: false,
-    reduceTransparency: reduce, sidebarW: 264, bottomH: 300, inspectorW: 260, inspector: false, bottomOpen: true, bottomMax: false, termFont: 16, fullOnRun: false, nativeFull: false,
+    reduceTransparency: reduce, sidebarW: 264, bottomH: 300, inspectorW: 260, inspector: false, bottomOpen: true, bottomMax: false, termFont: 16, freeMode: false, dailyGoal: 20, owlTips: true, fullOnRun: false, nativeFull: false,
     keyScheme: "buture", minimap: true, showWelcome: true, onboarded: false,
   };
 }

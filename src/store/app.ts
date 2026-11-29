@@ -126,6 +126,8 @@ interface AppState {
   welcomeOpen: boolean;
   /** o terminal ocupa a janela inteira (jogos, programas com tela) */
   termFull: boolean;
+  /** painel "Seu progresso" (gamificação) */
+  progressOpen: boolean;
   /** tour guiado em andamento: passo atual e se uma ação automática está rodando */
   tour: { step: number; busy: boolean } | null;
   navFilter: string;
@@ -195,6 +197,7 @@ export const useApp = create<AppState>((set, get) => ({
   quickOpen: false,
   welcomeOpen: false,
   termFull: false,
+  progressOpen: false,
   tour: null,
   navFilter: "",
   settingsOpen: false,

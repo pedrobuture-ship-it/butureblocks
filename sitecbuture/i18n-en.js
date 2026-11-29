@@ -59,7 +59,7 @@ window.I18N_EN = {
  "k57": "I made C-Buture so that learning C and Assembly would be less scary: errors you can understand, a debugger that shows memory and exercises that grade instantly.",
  "k58": "Support the project",
  "k59": "C-Buture is free. If it helped you, you can support its development with a Pix transfer of any amount (Brazil).",
- "k60": "Point your bank app camera at the QR Code, or use Pix copy and paste.",
+ "k60": "Donate to the project",
  "k61": "Copy Pix copy-and-paste code",
  "k62": "Pix key (random key)",
  "k63": "Questions",

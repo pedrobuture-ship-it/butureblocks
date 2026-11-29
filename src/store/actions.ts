@@ -24,7 +24,9 @@ import { getItem, modeOfItem } from "@/learn/tracks";
 import { val, type Lab, type Program } from "@/learn/types";
 import { termCtl } from "@/terminal/controller";
 import { activeTab, helloTab, isDirty, newTabId, untitledName, useApp, type Tab } from "./app";
-import { useProgress } from "./progress";
+import { bandOf } from "@/learn/game";
+import { findModule, isChallenge, isReview } from "@/learn/synthetic";
+import { useProgress, type Gain } from "./progress";
 import { useSettings } from "./settings";
 import { debugStart, debugStop, initDebugListeners } from "@/debug/session";
 
@@ -577,13 +579,67 @@ export function closeReading(): void {
   app().set({ readId: null });
 }
 
+/** Avisos do que uma ação rendeu: XP e estrelas, nível, sequência, meta, missões e conquistas. */
+export function showGain(gain: Gain, lead?: string): void {
+  const s = app();
+  if (gain.xpGained > 0 || lead) {
+    sound.level();
+    const stars = gain.stars > 0 ? ` ${"★".repeat(gain.stars)}` : "";
+    s.toast(`${lead ?? tr("learn.done")} ${gain.xpGained > 0 ? `+${gain.xpGained} XP` : ""}${stars}`.trim(), "good");
+  }
+  if (gain.levelUp != null) s.toast(tr("game.levelUp", { n: gain.levelUp, band: bandOf(gain.levelUp, useSettings.getState().lang) }), "good");
+  if (gain.goalHit) s.toast(tr("game.goalHit"), "good");
+  if (gain.streak != null && gain.goalHit && gain.streak > 1) s.toast(tr("game.streakUp", { n: gain.streak }), "good");
+  if (gain.missionsDone) s.toast(tr("game.missionsDone"), "good");
+  for (const a of gain.achievements) s.toast(tr("game.ach", { name: a.title[useSettings.getState().lang] }), "good");
+}
+
 /** Marca o item como concluído (uma vez) e avisa o ganho de XP. */
 export function completeItem(id: string): void {
-  const { xpGained } = useProgress.getState().complete(id);
-  if (xpGained > 0) {
-    sound.level();
-    app().toast(`${tr("learn.done")} +${xpGained} XP`, "good");
+  const gain = useProgress.getState().complete(id);
+  if (gain.xpGained > 0 || gain.achievements.length > 0) showGain(gain);
+}
+
+/** Abre o desafio de um módulo (um quiz montado na hora). */
+export function openChallenge(moduleId: string): void {
+  flushEditor();
+  app().set({ readId: `ch:${moduleId}`, learnRun: null });
+}
+
+/** Abre a revisão de um item. */
+export function openReview(itemId: string): void {
+  flushEditor();
+  app().set({ readId: `rv:${itemId}`, learnRun: null });
+}
+
+/** Fim de uma rodada do desafio ou da revisão: aplica o resultado. */
+export function finishSynthetic(id: string, right: number, total: number): void {
+  if (isChallenge(id)) {
+    const moduleId = id.slice(3);
+    if (right / total >= 0.8) {
+      const gain = useProgress.getState().passChallenge(moduleId);
+      showGain(gain, tr("game.chPass").replace(/ \+30 XP$/, ""));
+    } else {
+      sound.denied();
+      app().toast(tr("game.chFail", { r: right, t: total }), "bad");
+    }
+    return;
   }
+  if (isReview(id)) {
+    const passed = right === total;
+    const gain = useProgress.getState().reviewDone(id.slice(3), passed);
+    if (passed) showGain(gain, tr("game.rvPass").replace(/ \+5 XP$/, ""));
+    else {
+      sound.denied();
+      app().toast(tr("game.rvFail"), "bad");
+      void gain;
+    }
+  }
+}
+
+/** Para onde a pessoa deve voltar depois de errar um desafio: a primeira aula do módulo. */
+export function moduleOf(id: string): ReturnType<typeof findModule> {
+  return findModule(id.slice(3));
 }
 
 function learnTarget<K extends "program" | "lab">(kind: K): (K extends "program" ? Program : Lab) | null {
@@ -614,6 +670,7 @@ export async function testItem(): Promise<void> {
           passed: false,
         },
       });
+      useProgress.getState().noteTry(p.id);
       sound.denied();
       return;
     }
@@ -634,6 +691,7 @@ export async function testItem(): Promise<void> {
     });
   }
   const passed = results.every((r) => r.ok);
+  useProgress.getState().noteTry(p.id);
   app().set({ learnRun: { id: p.id, status: "done", results, compileError: false, passed } });
   if (passed) completeItem(p.id);
   else sound.denied();
@@ -673,6 +731,7 @@ export function confirmLab(choice: string): "ok" | "choice" | "measure" {
   const l = learnTarget("lab");
   const run = app().learnRun;
   if (!l || !run?.points || run.error) return "measure";
+  useProgress.getState().noteTry(l.id);
   if (choice !== l.answer) return "choice";
   if (fitClass(run.points) !== l.answer) return "measure";
   completeItem(l.id);
