@@ -12,13 +12,14 @@ Documento de referência para retomar o trabalho em outra conversa. Resume o que
 | Instaladores | Releases do repositório do app | gerados pelo GitHub Actions ao empurrar uma tag `vX.Y.Z` |
 | Atualização automática do app | `releases/latest/download/latest.json` do repositório do app | lido pelo atualizador do Tauri |
 
-Conta GitHub: `pedrobuture-ship-it` (logada no `gh`). Contato do autor no app e no site: GitHub `pedrobuture-ship-it`, e-mail `pedrobuture@gmail.com`.
+Conta GitHub: `pedrobuture-ship-it` (logada no `gh`). Chave Pix de apoio (aleatória): `853777c5-b781-47fc-97b7-9238093c640f` (constante `AUTHOR.pix` em `src/lib/about.ts`, mostrada em Sobre, no README e no site). Contato do autor no app e no site: GitHub `pedrobuture-ship-it`, e-mail `pedrobuture@gmail.com`.
 
 ## 1. O app (repositório `c-buture`)
 
 Tauri 2 (Rust) + React 19 + TypeScript + CodeMirror 6. IDE de C e de Assembly x86-64 (sintaxe Intel) para iniciantes, para Windows e Linux. Visual inspirado no Xcode, em azul, com modo claro e escuro.
 
 Mapa rápido:
+- Trilhas de estudo em inglês: `src/learn/en.json` (por id do item, aplicado por `src/learn/localize.ts`). Ao criar ou mudar um item, atualize o JSON; o teste `localize.test.ts` falha se faltar tradução.
 - `src/` interface (React): `hud/` barra, painéis, diálogos; `editor/` editor e abas; `panels/` painel de baixo; `store/` estado (zustand); `learn/` trilhas de estudo (C e `learn/asm/`); `asm/` e `errors/` suporte ao Assembly; `debug/` depurador (GDB/MI); `lib/` utilitários (sons, atalhos, i18n…).
 - `src-tauri/src/` Rust: `compile.rs`, `asm.rs`, `debugger.rs`, `runner.rs` (terminal/PTY), `sfx.rs` (sons no Linux), `toolchain.rs` (GCC no Windows).
 - `src-tauri/runtime/` biblioteca Buture em Assembly (`rt_linux.s`, `rt_win.s`).
@@ -74,7 +75,7 @@ Assinatura do atualizador:
 - Chave privada em `~/.tauri/c-buture.key` (**sem senha**; nunca coloque em commit). Está cadastrada como secret `TAURI_SIGNING_PRIVATE_KEY` no GitHub. A chave pública está em `src-tauri/tauri.conf.json` (`plugins.updater.pubkey`).
 - Se a chave for trocada, os apps já instalados deixam de aceitar atualizações.
 
-Os instaladores do Windows **não são assinados** (aparece o aviso do SmartScreen; o site explica). Versões publicadas: 0.1.0, 0.1.1, 0.1.2, 0.1.3 (falhou no build do Windows, sem release) e **0.1.4** (tour guiado, redimensionar o painel, terminal em tela cheia).
+Os instaladores do Windows **não são assinados** (aparece o aviso do SmartScreen; o site explica). Versões publicadas: 0.1.0, 0.1.1, 0.1.2, 0.1.3 (falhou no build do Windows, sem release), 0.1.4 (tour guiado, redimensionar o painel, terminal em tela cheia) e **0.1.5** (novo logo da coruja, trilhas em inglês, apoio por Pix).
 
 ## 3. O site
 

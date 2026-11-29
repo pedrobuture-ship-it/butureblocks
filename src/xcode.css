@@ -459,3 +459,8 @@ html[data-drag="x"], html[data-drag="x"] * { cursor: col-resize !important; }
 .app.termfull .bottom { position: fixed; inset: 0; z-index: 150; height: auto !important; border-radius: 0; border: 0; }
 .app.termfull .term-wrap { padding: 8px 14px; }
 .app.termfull .term-host { inset: 8px 14px; }
+
+/* ── apoio ao projeto (Pix) ── */
+.support { display: grid; gap: 8px; }
+.support p { margin: 0 0 2px; font-size: 13px; line-height: 1.45; }
+.support .cinfo b { font-family: var(--font-mono); font-size: 12.5px; word-break: break-all; }

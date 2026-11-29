@@ -74,5 +74,21 @@
     setTimeout(() => (b.textContent = "Copiar"), 1600);
   });
 
+  // 4) chave Pix: copiar
+  const pixBtn = $("[data-copy-pix]");
+  if (pixBtn) {
+    pixBtn.addEventListener("click", async (e) => {
+      const b = e.currentTarget;
+      const key = $("#pix b").textContent.trim();
+      try {
+        await navigator.clipboard.writeText(key);
+        b.textContent = "Copiado";
+      } catch {
+        b.textContent = "Copie à mão";
+      }
+      setTimeout(() => (b.textContent = "Copiar"), 1600);
+    });
+  }
+
   $("#year").textContent = String(new Date().getFullYear());
 })();

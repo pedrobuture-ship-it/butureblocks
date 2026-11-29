@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { summarize } from "@/errors/diagnostics";
 import { rankFor } from "@/learn/check";
 import { itemsOfMode, itemsOfTrack, totalXpOf, tracksOf, trackOf } from "@/learn/tracks";
+import { loc, moduleTitle, trackBlurb, trackTitle } from "@/learn/localize";
 import type { Item } from "@/learn/types";
 import { toggleBreakpoint } from "@/debug/session";
 import { gotoDiagnostic, gotoLocation, openItem, openPath, openProject, pathOfTab } from "@/store/actions";
@@ -74,6 +75,7 @@ function loadOpen(): Record<string, boolean> {
 
 function Trails() {
   const t = useT();
+  const lang = useSettings((s) => s.lang);
   const completed = useProgress((s) => s.completed);
   const mode = useApp((s) => s.mode);
   const TRACKS = tracksOf(mode);
@@ -104,7 +106,7 @@ function Trails() {
       <div className="rank">
         <div>
           <span className="tk">{t("mis.rank")}</span>
-          <b>{rankFor(xp, TOTAL_XP)}</b>
+          <b>{rankFor(xp, TOTAL_XP, lang)}</b>
         </div>
         <div className="xp">
           {xp} / {TOTAL_XP} {t("mis.xp")}
@@ -123,7 +125,7 @@ function Trails() {
             <button className="thead" onClick={() => toggle(tr.id)} aria-expanded={isOpen}>
               {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
               <FolderIcon size={16} className="fico" />
-              <span className="ttitle">{tr.title}</span>
+              <span className="ttitle">{trackTitle(tr, lang)}</span>
               <small>
                 {doneN}/{items.length}
               </small>
@@ -133,17 +135,17 @@ function Trails() {
             </div>
             {isOpen && (
               <div className="tbody">
-                <p className="tblurb">{tr.blurb}</p>
+                <p className="tblurb">{trackBlurb(tr, lang)}</p>
                 {tr.modules.map((m) => (
                   <div key={m.id} className="tmod">
-                    <div className="tmodtitle">{m.title}</div>
-                    {m.items.filter((it) => !filter || it.title.toLowerCase().includes(filter)).map((it) => {
+                    <div className="tmodtitle">{moduleTitle(tr, m, lang)}</div>
+                    {m.items.filter((it) => !filter || loc(it, lang).title.toLowerCase().includes(filter)).map((it) => {
                       const Icon = KIND_ICON[it.kind];
                       const done = completed.includes(it.id);
                       return (
                         <button key={it.id} className={`item learn-item ${done ? "done" : ""} ${current === it.id ? "on" : ""}`} data-item={it.id} onClick={() => openItem(it.id)}>
                           <span className="ext">{done ? <Check size={12} /> : <Icon size={12} />}</span>
-                          <span className="mtitle">{it.title}</span>
+                          <span className="mtitle">{loc(it, lang).title}</span>
                           <small>{it.xp}</small>
                         </button>
                       );

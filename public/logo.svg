@@ -1,8 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="120" fill="#1f6feb"/>
-  <path fill="#231f20" d="M124 62 L208 172 L256 158 L304 172 L388 62 L412 226 L388 258 L404 298 L352 326 L324 402 L256 462 L188 402 L160 326 L108 298 L124 258 L100 226 Z"/>
-  <path fill="#1f6feb" d="M140 120 L184 180 L132 222 Z M372 120 L328 180 L380 222 Z"/>
-  <path fill="#b1d1fe" d="M256 246 L314 298 L302 392 L256 432 L210 392 L198 298 Z"/>
-  <path fill="#1f6feb" d="M156 240 L228 268 L212 296 L160 270 Z M356 240 L284 268 L300 296 L352 270 Z"/>
-  <path fill="#231f20" d="M228 364 L284 364 L256 398 Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b9bff"/><stop offset="1" stop-color="#0a64e0"/></linearGradient></defs>
+<rect width="256" height="256" rx="58" fill="url(#g)"/>
+<path d="M 46 50 L 98 84 Q 128 74 158 84 L 210 50 Q 218 112 208 152 Q 196 218 128 220 Q 60 218 48 152 Q 38 112 46 50 Z" fill="#0b2a63"/>
+<path d="M 60 66 L 90 88 L 62 100 Z M 196 66 L 166 88 L 194 100 Z" fill="#1c4a9c"/>
+<circle cx="92" cy="142" r="44" fill="#ffffff"/><circle cx="164" cy="142" r="44" fill="#ffffff"/>
+<path d="M 56 112 Q 92 92 122 118 M 200 112 Q 164 92 134 118" fill="none" stroke="#7fb4ff" stroke-width="7" stroke-linecap="round"/>
+<circle cx="92" cy="140" r="30" fill="#ffbe1f"/><circle cx="92" cy="140" r="30" fill="none" stroke="#e08e00" stroke-width="3"/>
+<circle cx="92" cy="140" r="14.5" fill="#0b2a63"/><circle cx="86" cy="133" r="5" fill="#fff"/><circle cx="164" cy="140" r="30" fill="#ffbe1f"/><circle cx="164" cy="140" r="30" fill="none" stroke="#e08e00" stroke-width="3"/>
+<circle cx="164" cy="140" r="14.5" fill="#0b2a63"/><circle cx="158" cy="133" r="5" fill="#fff"/>
+<path d="M 116 152 Q 128 148 140 152 Q 138 172 128 184 Q 118 172 116 152 Z" fill="#ff9f0a"/>
 </svg>

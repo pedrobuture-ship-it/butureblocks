@@ -1,6 +1,8 @@
 import { ArrowDown, ArrowUp, Check, FlaskConical, Lightbulb, Play, RotateCcw, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useT } from "@/lib/i18n";
+import { useSettings } from "@/store/settings";
+import { loc, trackTitle } from "./localize";
 import { closeReading, completeItem, confirmLab, runLab, testItem } from "@/store/actions";
 import { useApp, type LabPoint } from "@/store/app";
 import { useProgress } from "@/store/progress";
@@ -317,15 +319,17 @@ function LabView({ l }: { l: Lab }) {
 
 /* ───────────── painel ───────────── */
 
-export function LearnPane({ item, full }: { item: Item; full: boolean }) {
+export function LearnPane({ item: rawItem, full }: { item: Item; full: boolean }) {
   const t = useT();
+  const lang = useSettings((s) => s.lang);
+  const item = loc(rawItem, lang);
   const done = useProgress((s) => s.completed.includes(item.id));
   const track = useMemo(() => trackOf(item.id), [item.id]);
   return (
     <section className={`learn panel ${full ? "full" : ""}`}>
       <header className="lhead">
         <div>
-          <span className="tk">{track?.title}</span>
+          <span className="tk">{track ? trackTitle(track, lang) : ""}</span>
           <h2>{item.title}</h2>
         </div>
         <div className="lmeta">

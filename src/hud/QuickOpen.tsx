@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { loc } from "@/learn/localize";
 import { ITEMS } from "@/learn/tracks";
 import { useT } from "@/lib/i18n";
 import { listSymbols } from "@/lib/symbols";
 import { gotoLocation, openItem, openPath } from "@/store/actions";
 import { activateTab } from "@/store/actions";
 import { activeTab, useApp } from "@/store/app";
+import { useSettings } from "@/store/settings";
 
 interface Entry {
   kind: "file" | "project" | "symbol" | "lesson";
@@ -39,6 +41,7 @@ export function QuickOpen() {
   const project = useApp((s) => s.project);
   const tab = useApp((s) => activeTab(s));
   const mode = useApp((s) => s.mode);
+  const lang = useSettings((s) => s.lang);
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -49,9 +52,9 @@ export function QuickOpen() {
     for (const tb of tabs.filter((x) => x.mode === mode)) out.push({ kind: "file", label: tb.name, hint: tb.path ?? undefined, run: () => activateTab(tb.id) });
     for (const f of project?.files ?? []) out.push({ kind: "project", label: f.name, hint: f.path, run: () => void openPath(f.path) });
     for (const s of listSymbols(tab.doc, tab.mode)) out.push({ kind: "symbol", label: tab.mode === "c" ? `${s.name}()` : `${s.name}:`, hint: `${tab.name}:${s.line}`, run: () => void gotoLocation({ tabId: tab.id }, s.line) });
-    for (const it of ITEMS) out.push({ kind: "lesson", label: it.title, hint: it.id, run: () => openItem(it.id) });
+    for (const it of ITEMS) out.push({ kind: "lesson", label: loc(it, lang).title, hint: it.id, run: () => openItem(it.id) });
     return out;
-  }, [tabs, project, tab.id, tab.doc, tab.mode, tab.name, mode]);
+  }, [tabs, project, tab.id, tab.doc, tab.mode, tab.name, mode, lang]);
 
   const shown = useMemo(() => {
     const scored = all.map((e) => ({ e, s: fuzzy(q, e.label) })).filter((x) => x.s > 0);

@@ -1,4 +1,4 @@
-import { Check, Copy, ExternalLink, Globe, Mail, Moon, Monitor, Sun, Volume2 } from "lucide-react";
+import { Check, Copy, ExternalLink, Globe, Heart, Mail, Moon, Monitor, Sun, Volume2 } from "lucide-react";
 import { useState } from "react";
 import { AUTHOR, copyText, openExternal } from "@/lib/about";
 import { useT } from "@/lib/i18n";
@@ -17,7 +17,7 @@ function Github({ size = 18 }: { size?: number }) {
 }
 
 /** Uma linha de contato com abrir e copiar. */
-export function ContactRow({ icon: Icon, label, value, url }: { icon: (p: { size?: number }) => React.ReactNode; label: string; value: string; url: string }) {
+export function ContactRow({ icon: Icon, label, value, url }: { icon: (p: { size?: number }) => React.ReactNode; label: string; value: string; url?: string }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   return (
@@ -27,9 +27,11 @@ export function ContactRow({ icon: Icon, label, value, url }: { icon: (p: { size
         <small>{label}</small>
         <b>{value}</b>
       </span>
-      <button className="btn small" onClick={() => void openExternal(url)}>
-        <ExternalLink size={13} /> {t("contact.open")}
-      </button>
+      {url && (
+        <button className="btn small" onClick={() => void openExternal(url)}>
+          <ExternalLink size={13} /> {t("contact.open")}
+        </button>
+      )}
       <button
         className="btn small"
         onClick={() => {
@@ -52,6 +54,17 @@ export function Contacts() {
       <ContactRow icon={Github} label={t("contact.github")} value={AUTHOR.github} url={AUTHOR.githubUrl} />
       <ContactRow icon={Globe} label={t("contact.portfolio")} value={AUTHOR.portfolio} url={AUTHOR.portfolioUrl} />
       <ContactRow icon={Mail} label={t("contact.email")} value={AUTHOR.email} url={`mailto:${AUTHOR.email}`} />
+    </div>
+  );
+}
+
+/** Apoio ao projeto: a chave Pix do autor, com botão de copiar. */
+export function PixSupport() {
+  const t = useT();
+  return (
+    <div className="support">
+      <p className="dim">{t("support.text")}</p>
+      <ContactRow icon={Heart} label={t("support.pix")} value={AUTHOR.pix} />
     </div>
   );
 }

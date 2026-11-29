@@ -19,6 +19,7 @@ import { sameOutput } from "@/learn/check";
 import { compose, needsCompose } from "@/learn/compose";
 import { asmNeedsCompose, composeAsm, countInstructions } from "@/learn/asm/compose";
 import { fitClass } from "@/learn/fit";
+import { loc } from "@/learn/localize";
 import { getItem, modeOfItem } from "@/learn/tracks";
 import { val, type Lab, type Program } from "@/learn/types";
 import { termCtl } from "@/terminal/controller";
@@ -569,7 +570,7 @@ export function openItem(id: string): void {
   }
   const existing = s.tabs.find((t) => t.learnId === id);
   if (existing) s.set({ activeId: existing.id, readId: null, learnRun: null });
-  else newTab(item.starter, `${id}.${extOf(modeOfItem(id))}`, id, modeOfItem(id));
+  else newTab((loc(item, useSettings.getState().lang) as typeof item).starter, `${id}.${extOf(modeOfItem(id))}`, id, modeOfItem(id));
 }
 
 export function closeReading(): void {

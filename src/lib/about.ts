@@ -9,6 +9,8 @@ export const AUTHOR = {
   /** portfólio do criador */
   portfolio: "buture.bmfactorycode.com.br",
   portfolioUrl: "https://buture.bmfactorycode.com.br",
+  /** chave Pix (aleatória) para apoiar o projeto */
+  pix: "853777c5-b781-47fc-97b7-9238093c640f",
   photo: "/pedro.jpg",
 };
 

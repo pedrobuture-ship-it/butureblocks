@@ -56,7 +56,7 @@ def frame(shot: str, eyebrow: str, title: str, theme: dict, out: str) -> None:
 
 
 def card(lines: list[tuple[str, str, int, str]], out: str, logo_y: int) -> None:
-    """Cartão de abertura/encerramento: o lobo e algumas linhas de texto sobre fundo preto."""
+    """Cartão de abertura/encerramento: a coruja e algumas linhas de texto sobre fundo preto."""
     logo = out + ".logo.png"
     run("magick", "-background", "none", "-density", "512", LOGO, "-resize", "210x210", logo)
     cmd = ["magick", "-size", f"{W}x{H}", "xc:#000000", logo, "-gravity", "north", "-geometry", f"+0+{logo_y}", "-composite"]

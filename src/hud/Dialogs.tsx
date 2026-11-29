@@ -7,7 +7,7 @@ import { basename } from "@/lib/paths";
 import { hasSourceExt } from "@/lib/modes";
 import { AUTHOR } from "@/lib/about";
 import { startTour } from "@/tour/flow";
-import { Contacts } from "./Onboarding";
+import { Contacts, PixSupport } from "./Onboarding";
 import { useConfirm } from "@/store/confirm";
 import { newTab, openFileDialog, openFolderDialog, openPath, openProject, refreshToolchain } from "@/store/actions";
 import { useApp } from "@/store/app";
@@ -234,7 +234,7 @@ export function About() {
   const t = useT();
   const tc = useApp((s) => s.toolchain);
   return (
-    <Modal title="C-Buture 0.1.4" onClose={() => useApp.getState().set({ aboutOpen: false })} wide>
+    <Modal title="C-Buture 0.1.5" onClose={() => useApp.getState().set({ aboutOpen: false })} wide>
       <p>{t("about.text")}</p>
       <p className="dim">{tc ? tc.version : t("tc.missing")}</p>
       <p className="dim" style={{ fontSize: 12 }}>{t("about.license")}</p>
@@ -247,6 +247,8 @@ export function About() {
           <Contacts />
         </div>
       </div>
+      <h5 className="stitle" style={{ margin: "18px 0 10px" }}>{t("support.title")}</h5>
+      <PixSupport />
     </Modal>
   );
 }
@@ -330,7 +332,7 @@ export function Shortcuts() {
   );
 }
 
-/** Janela de boas-vindas, como a do Xcode: o lobo, as ações principais e os recentes. */
+/** Janela de boas-vindas, como a do Xcode: a coruja, as ações principais e os recentes. */
 export function Welcome() {
   const t = useT();
   const mode = useApp((s) => s.mode);

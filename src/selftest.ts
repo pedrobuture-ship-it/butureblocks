@@ -136,14 +136,14 @@ export async function runSelftest(dir: string): Promise<void> {
     check("modo claro é o padrão", document.documentElement.dataset.theme === "light", document.documentElement.dataset.theme ?? "");
     check("nenhuma animação rodando (CSS)", document.getAnimations().length === 0, String(document.getAnimations().length));
     await scene("01-light-main");
-    const wolf = document.querySelector<HTMLButtonElement>("button.brand");
-    check("lobo existe na barra do topo", !!wolf && !!wolf.querySelector("img.brand-mark"));
+    const brandBtn = document.querySelector<HTMLButtonElement>("button.brand");
+    check("logo existe na barra do topo", !!brandBtn && !!brandBtn.querySelector("img.brand-mark"));
     check("barra lateral visível no início", useSettings.getState().sidebar && !!document.querySelector(".sidebar"));
-    wolf?.click();
+    brandBtn?.click();
     await sleep(150);
-    check("clicar no lobo recolhe a barra lateral", !useSettings.getState().sidebar && !document.querySelector(".sidebar"));
+    check("clicar no logo recolhe a barra lateral", !useSettings.getState().sidebar && !document.querySelector(".sidebar"));
     await scene("00-sidebar-collapsed");
-    wolf?.click();
+    brandBtn?.click();
     await sleep(150);
     check("clicar de novo mostra a barra lateral", useSettings.getState().sidebar && !!document.querySelector(".sidebar"));
     check("ícones svg nos menus e botões", document.querySelectorAll(".menubar svg").length >= 5, String(document.querySelectorAll(".menubar svg").length));
@@ -758,7 +758,7 @@ export async function runSelftest(dir: string): Promise<void> {
     // boas-vindas e configurações com abas
     app().set({ welcomeOpen: true });
     await sleep(200);
-    check("boas-vindas com lobo e ações", !!document.querySelector(".welcome img") && document.querySelectorAll(".welcome .act").length >= 4);
+    check("boas-vindas com logo e ações", !!document.querySelector(".welcome img") && document.querySelectorAll(".welcome .act").length >= 4);
     await scene("25-welcome");
     app().set({ welcomeOpen: false, settingsOpen: true });
     await sleep(200);
@@ -1202,8 +1202,35 @@ export async function runSelftest(dir: string): Promise<void> {
     app().set({ aboutOpen: true });
     await sleep(250);
     check("Sobre tem a foto e os contatos", !!document.querySelector(".modal .onb-photo") && (document.querySelector(".modal")?.textContent ?? "").includes("pedrobuture@gmail.com") && (document.querySelector(".modal")?.textContent ?? "").includes("pedrobuture-ship-it") && (document.querySelector(".modal")?.textContent ?? "").includes("buture.bmfactorycode.com.br"));
+    check("Sobre mostra a chave Pix com botão de copiar", (document.querySelector(".modal .support")?.textContent ?? "").includes("853777c5-b781-47fc-97b7-9238093c640f") && /Copiar|Copy/.test(document.querySelector(".modal .support .btn")?.textContent ?? ""));
     await scene("30-about");
     app().set({ aboutOpen: false });
+    // trilhas em inglês
+    {
+      const prevLang = useSettings.getState().lang;
+      setS({ lang: "en" });
+      await sleep(200);
+      app().set({ readId: "a-l-programa" });
+      await sleep(300);
+      check("trilhas em inglês: aula traduzida", (document.querySelector(".learn h2")?.textContent ?? "") === "How a C program works" && (document.querySelector(".learn")?.textContent ?? "").includes("Every statement ends with"), document.querySelector(".learn h2")?.textContent ?? "");
+      await scene("43-learn-en");
+      app().set({ readId: "a-q-decisoes" });
+      await sleep(250);
+      check("trilhas em inglês: quiz traduzido", (document.querySelector(".learn")?.textContent ?? "").includes("What is the value of"));
+      app().set({ readId: null });
+      app().set({ tabs: app().tabs.filter((x) => x.learnId !== "m02-double") });
+      openItem("m02-double");
+      await sleep(300);
+      check("trilhas em inglês: exercício abre com o comentário traduzido", activeTab(app()).doc.includes("read N and print N*2") && !activeTab(app()).doc.includes("leia N"), activeTab(app()).doc);
+      app().set({ tabs: app().tabs.filter((x) => x.learnId !== "m02-double") });
+      app().set({ activeId: app().tabs.find((x) => x.mode === app().mode)?.id ?? app().activeId });
+      setS({ lang: prevLang });
+      await sleep(200);
+      app().set({ readId: "a-l-programa" });
+      await sleep(250);
+      check("trilhas voltam ao português", (document.querySelector(".learn h2")?.textContent ?? "") === "Como um programa em C funciona");
+      app().set({ readId: null });
+    }
     const dirty = newTab("int x;\n", "sujo.c", undefined, "c");
     void closeTab(dirty.id);
     await sleep(300);
