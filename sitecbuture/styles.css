@@ -121,9 +121,11 @@ code { font-family: ui-monospace, "SF Mono", Menlo, "JetBrains Mono", monospace;
 .rules p { margin: 0; color: var(--ink-2); }
 
 /* sobre mim */
-.about { max-width: 880px; margin: 26px auto 0; display: grid; grid-template-columns: 240px 1fr; gap: 56px; align-items: start; text-align: left; }
+.about { max-width: 880px; margin: 26px auto 0; display: grid; grid-template-columns: 240px 1fr; gap: 56px; align-items: center; text-align: left; }
+.about-more { max-width: 880px; margin: 8px auto 0; text-align: left; }
+.about-more .contacts, .about-more .pix-box { max-width: 560px; }
 #sobre .eyebrow { max-width: 880px; text-align: left; }
-.photo { display: block; width: 240px; height: 240px; border-radius: 50%; overflow: hidden; box-shadow: 0 16px 50px rgb(0 0 0 / 0.18); position: sticky; top: 84px; }
+.photo { display: block; width: 240px; height: 240px; border-radius: 50%; overflow: hidden; box-shadow: 0 16px 50px rgb(0 0 0 / 0.18); }
 .photo img { width: 100%; height: 100%; object-fit: cover; transform: scale(2.3); transform-origin: 49% 21%; }
 .about h2 { margin: 0; text-align: left; }
 .about .lead { margin-left: 0; }
@@ -159,7 +161,8 @@ code { font-family: ui-monospace, "SF Mono", Menlo, "JetBrains Mono", monospace;
   .about { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 28px; }
   #sobre .eyebrow { text-align: center; }
   .about h2, .about .lead { text-align: center; margin-left: auto; }
-  .photo { width: 180px; height: 180px; position: static; }
+  .photo { width: 180px; height: 180px; }
+  .about-more { text-align: left; }
 }
 
 .support-title { margin: 32px 0 6px; font-size: 1.25rem; letter-spacing: -0.01em; }
