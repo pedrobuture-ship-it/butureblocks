@@ -992,7 +992,7 @@ export async function runSelftest(dir: string): Promise<void> {
 
     // tour guiado: percorre todos os passos em C e em Assembly e confere que o app volta como estava
     {
-      const { startTour, endTour: endT } = await import("@/tour/tour");
+      const { startTour, endTour: endT } = await import("@/tour/flow");
       const { STEPS } = await import("@/tour/steps");
       const snapState = () => ({
         mode: app().mode,

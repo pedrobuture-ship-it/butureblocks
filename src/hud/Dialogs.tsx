@@ -6,7 +6,7 @@ import { labelFor, SCHEMES, bindingLabel, type Action } from "@/lib/keys";
 import { basename } from "@/lib/paths";
 import { hasSourceExt } from "@/lib/modes";
 import { AUTHOR } from "@/lib/about";
-import { startTour } from "@/tour/tour";
+import { startTour } from "@/tour/flow";
 import { Contacts } from "./Onboarding";
 import { useConfirm } from "@/store/confirm";
 import { newTab, openFileDialog, openFolderDialog, openPath, openProject, refreshToolchain } from "@/store/actions";
@@ -234,7 +234,7 @@ export function About() {
   const t = useT();
   const tc = useApp((s) => s.toolchain);
   return (
-    <Modal title="C-Buture 0.1.3" onClose={() => useApp.getState().set({ aboutOpen: false })} wide>
+    <Modal title="C-Buture 0.1.4" onClose={() => useApp.getState().set({ aboutOpen: false })} wide>
       <p>{t("about.text")}</p>
       <p className="dim">{tc ? tc.version : t("tc.missing")}</p>
       <p className="dim" style={{ fontSize: 12 }}>{t("about.license")}</p>

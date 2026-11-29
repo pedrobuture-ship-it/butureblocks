@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { dbgContinue } from "@/debug/session";
 import { summarize } from "@/errors/diagnostics";
 import { formatDocument } from "@/format/apply";
-import { startTour } from "@/tour/tour";
+import { startTour } from "@/tour/flow";
 import { useT, type Key } from "@/lib/i18n";
 import { labelFor, type Action } from "@/lib/keys";
 import { templatesFor } from "@/lib/modes";

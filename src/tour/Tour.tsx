@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { useT } from "@/lib/i18n";
 import { useApp } from "@/store/app";
 import { useSettings } from "@/store/settings";
-import { endTour, goStep } from "./tour";
+import { endTour, goStep } from "./flow";
 import { STEPS, textOf } from "./steps";
 
 const CARD_W = 360;

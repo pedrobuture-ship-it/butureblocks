@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cardStyle } from "./Tour";
 import { STEPS, textOf } from "./steps";
-import { SAMPLES } from "./tour";
+import { SAMPLES } from "./flow";
 
 const ACTIONS = ["sample", "problems", "fix-run", "terminal", "breakpoint", "debug", "navigator", "trails", "panels", "menus", "restore"];
 
