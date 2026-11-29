@@ -108,10 +108,10 @@ ccompilersite/
    - Pressa ou o build do Cloudflare falhou? Publique à mão: `cd ~/Projects/ccompilersite && ./deploy.sh` (precisa de `npx wrangler login` uma vez).
 4. **Mantenha as duas cópias iguais:** copie a mudança para o app e dê commit lá também:
    ```bash
-   rsync -a --exclude _headers ~/Projects/ccompilersite/public/ ~/Projects/ccompiler/sitecbuture/ --exclude trailer
+   rsync -a --exclude _headers --exclude trailer --exclude LICENSE --exclude README.md ~/Projects/ccompilersite/public/ ~/Projects/ccompiler/sitecbuture/
    # depois: git add/commit/push em ~/Projects/ccompiler
    ```
-   (e, se a mudança nasceu em `sitecbuture/`, faça o caminho inverso com `rsync` para `ccompilersite/public/`).
+   (e, se a mudança nasceu em `sitecbuture/`, faça o caminho inverso com `rsync` para `ccompilersite/public/`, **excluindo** `LICENSE`, `README.md` e `trailer`, que não vão para o ar).
 
 **Os downloads não precisam de novo deploy.** O `app.js` do site consulta `api.github.com/repos/pedrobuture-ship-it/c-buture/releases/latest` e monta os botões pelos nomes dos arquivos (`.exe`, `.msi`, `.AppImage`, `.deb`, `.rpm`). Basta publicar uma release nova. Sem versão ou sem resposta da API, os botões levam à página de versões.
 
