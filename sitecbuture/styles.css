@@ -121,10 +121,17 @@ code { font-family: ui-monospace, "SF Mono", Menlo, "JetBrains Mono", monospace;
 .rules p { margin: 0; color: var(--ink-2); }
 
 /* sobre mim */
-.about { max-width: 880px; margin: 26px auto 0; display: grid; grid-template-columns: 240px 1fr; gap: 56px; align-items: center; text-align: left; }
-.about-more { max-width: 880px; margin: 8px auto 0; text-align: left; }
-.about-more .contacts, .about-more .pix-box { max-width: 560px; }
-#sobre .eyebrow { max-width: 880px; text-align: left; }
+.about { max-width: 940px; margin: 26px auto 0; display: grid; grid-template-columns: 240px 1fr; gap: 56px; align-items: center; text-align: left; }
+.about-more { max-width: 940px; margin: 8px auto 0; text-align: left; display: grid; grid-template-columns: 1fr 1.25fr; gap: 40px; align-items: start; }
+.about-more .contacts { margin-top: 0; max-width: none; }
+.about-more .support-col .support-title { margin-top: 0; }
+.about-more .pix-box { max-width: none; flex-direction: row; align-items: center; gap: 18px; }
+.about-more .pix-qr { width: 140px; height: 140px; }
+.about-more .mono { font-size: 12px; word-break: normal; overflow-wrap: anywhere; }
+.about-more .support-col .contacts { margin-top: 14px; }
+@media (max-width: 820px) { .about-more { grid-template-columns: 1fr; gap: 28px; } }
+@media (max-width: 520px) { .about-more .pix-box { flex-direction: column; align-items: flex-start; } }
+#sobre .eyebrow { max-width: 940px; text-align: left; }
 .photo { display: block; width: 240px; height: 240px; border-radius: 50%; overflow: hidden; box-shadow: 0 16px 50px rgb(0 0 0 / 0.18); }
 .photo img { width: 100%; height: 100%; object-fit: cover; transform: scale(2.3); transform-origin: 49% 21%; }
 .about h2 { margin: 0; text-align: left; }
