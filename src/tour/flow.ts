@@ -24,6 +24,12 @@ export const SAMPLES: Record<CodeMode, { name: string; broken: string; fixed: st
     fixed: "    .globl main\n    .text\nmain:\n    mov rax, 20\n    add rax, 22\n    mov rdi, rax\n    call print_int\n    call print_nl\n    xor eax, eax\n    ret\n",
     bpLine: 5,
   },
+  py: {
+    name: "tour.py",
+    broken: 'total = 20 + 22\nprint("Total:", total\nprint("Fim")\n',
+    fixed: 'total = 20 + 22\nprint("Total:", total)\nprint("Fim")\n',
+    bpLine: 2,
+  },
 };
 
 interface Snapshot {

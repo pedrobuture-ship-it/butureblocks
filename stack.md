@@ -6,8 +6,8 @@ Documento de referência para retomar o trabalho em outra conversa. Resume o que
 
 | Peça | Onde | Observação |
 |---|---|---|
-| App (código) | https://github.com/pedrobuture-ship-it/c-buture (**público**) | pasta local `~/Projects/ccompiler` |
-| Site (código) | https://github.com/pedrobuture-ship-it/ccompilersite (**privado**) | pasta local `~/Projects/ccompilersite` |
+| App (código) | https://github.com/pedrobuture-ship-it/c-buture (**público**) | pasta local `~/Projects/cbuture` |
+| Site (código) | https://github.com/pedrobuture-ship-it/ccompilersite (**privado**) | pasta local `~/Projects/sitecbuture` |
 | Site (no ar) | https://cbuture.bmfactorycode.com.br e https://ccompilersite.bm-video-storage.workers.dev | Cloudflare (Workers com arquivos estáticos) |
 | Instaladores | Releases do repositório do app | gerados pelo GitHub Actions ao empurrar uma tag `vX.Y.Z` |
 | Atualização automática do app | `releases/latest/download/latest.json` do repositório do app | lido pelo atualizador do Tauri |
@@ -21,7 +21,7 @@ Tauri 2 (Rust) + React 19 + TypeScript + CodeMirror 6. IDE de C e de Assembly x8
 Mapa rápido:
 - Gamificação das trilhas: regras puras em `src/learn/game.ts` (níveis, cadeados, sequência, revisão), conquistas em `src/learn/achievements.ts`, desafio e revisão (quizzes montados na hora) em `src/learn/synthetic.ts`, estado salvo em `src/store/progress.ts` (chave `buture.progress.v2`, migra a v1) e telas em `src/learn/Gamify.tsx`.
 - Trilhas de estudo em inglês: `src/learn/en.json` (por id do item, aplicado por `src/learn/localize.ts`). Ao criar ou mudar um item, atualize o JSON; o teste `localize.test.ts` falha se faltar tradução.
-- `src/` interface (React): `hud/` barra, painéis, diálogos; `editor/` editor e abas; `panels/` painel de baixo; `store/` estado (zustand); `learn/` trilhas de estudo (C e `learn/asm/`); `asm/` e `errors/` suporte ao Assembly; `debug/` depurador (GDB/MI); `lib/` utilitários (sons, atalhos, i18n…).
+- `src/` interface (React): `hud/` barra, painéis, diálogos; `editor/` editor e abas; `panels/` painel de baixo; `store/` estado (zustand); `learn/` trilhas de estudo (C, `learn/asm/` e `learn/py/`: Algoritmos, Python por baixo, IA e ML; conteúdo em `content/`, soluções em `solutions/`, saídas esperadas em `expected.json`, gerado com `PY_GEN=1 npx vitest run src/learn/py/py.test.ts`); `asm/` e `errors/` suporte ao Assembly; `py/` tradutor Python → C (lexer, parser, `translate.ts`, runtime em C `buture_py.h`, modelos e testes diferenciais contra o CPython); `debug/` depurador (GDB/MI); `lib/` utilitários (sons, atalhos, i18n…).
 - `src-tauri/src/` Rust: `compile.rs`, `asm.rs`, `debugger.rs`, `runner.rs` (terminal/PTY), `sfx.rs` (sons no Linux), `toolchain.rs` (GCC no Windows).
 - `src-tauri/runtime/` biblioteca Buture em Assembly (`rt_linux.s`, `rt_win.s`).
 - `sitecbuture/` cópia do site mais os scripts do trailer (veja a seção 3).
@@ -29,7 +29,7 @@ Mapa rápido:
 
 ### Ambiente de desenvolvimento (Linux/Arch com Omarchy)
 ```bash
-cd ~/Projects/ccompiler
+cd ~/Projects/cbuture
 eval "$(mise env)"            # Node e Rust vêm do mise
 npm run check                 # tsc + eslint + vitest
 (cd src-tauri && cargo test)
@@ -78,7 +78,7 @@ Assinatura do atualizador:
 
 O instalador NSIS usa a coruja: imagens `src-tauri/installer/sidebar.bmp` (164×314) e `header.bmp` (150×57), geradas por `scripts/installer-art.sh` (rsvg-convert + ImageMagick) e ligadas em `bundle.windows.nsis` no `tauri.conf.json`, junto com o seletor de idioma (PT/EN) e instalação só para o usuário. Só dá para ver no Windows, ao rodar o `.exe` de uma release.
 
-Os instaladores do Windows **não são assinados** (aparece o aviso do SmartScreen; o site explica). Versões publicadas: 0.1.0, 0.1.1, 0.1.2, 0.1.3 (falhou no build do Windows, sem release), 0.1.4 (tour guiado, redimensionar o painel, terminal em tela cheia) 0.1.5 (novo logo da coruja, trilhas em inglês, apoio por Pix) 0.1.6 (site em dois idiomas, trailer em inglês, QR Code do Pix, depurador do Windows dentro do terminal do app) 0.1.7 (gamificação das trilhas) e **0.1.8** (instalador do Windows com a coruja e seletor de idioma).
+Os instaladores do Windows **não são assinados** (aparece o aviso do SmartScreen; o site explica). Versões publicadas: 0.1.0, 0.1.1, 0.1.2, 0.1.3 (falhou no build do Windows, sem release), 0.1.4 (tour guiado, redimensionar o painel, terminal em tela cheia) 0.1.5 (novo logo da coruja, trilhas em inglês, apoio por Pix) 0.1.6 (site em dois idiomas, trailer em inglês, QR Code do Pix, depurador do Windows dentro do terminal do app) 0.1.7 (gamificação das trilhas) 0.1.8 (instalador do Windows com a coruja e seletor de idioma) e **0.1.9** (modo Python: tradutor Python → C e as trilhas de Algoritmos, Python por baixo, IA e Machine Learning).
 
 ## 3. O site
 
@@ -105,14 +105,14 @@ ccompilersite/
 **Cuidado:** nunca aponte o diretório de arquivos para a raiz do repositório: a pasta `.git` seria publicada junto (já aconteceu uma vez e foi corrigido).
 
 ### Como atualizar o site
-1. Edite os arquivos em `~/Projects/ccompilersite/public/` (`index.html`, `styles.css`, `app.js`, imagens em `assets/`).
-2. Teste localmente: `python3 -m http.server -d ~/Projects/ccompilersite/public 8080`.
+1. Edite os arquivos em `~/Projects/sitecbuture/public/` (`index.html`, `styles.css`, `app.js`, imagens em `assets/`).
+2. Teste localmente: `python3 -m http.server -d ~/Projects/sitecbuture/public 8080`.
 3. Commit e push em `ccompilersite` (identidade e regras acima). O Cloudflare publica sozinho em cerca de um minuto.
-   - Pressa ou o build do Cloudflare falhou? Publique à mão: `cd ~/Projects/ccompilersite && ./deploy.sh` (precisa de `npx wrangler login` uma vez).
+   - Pressa ou o build do Cloudflare falhou? Publique à mão: `cd ~/Projects/sitecbuture && ./deploy.sh` (precisa de `npx wrangler login` uma vez).
 4. **Mantenha as duas cópias iguais:** copie a mudança para o app e dê commit lá também:
    ```bash
-   rsync -a --exclude _headers --exclude trailer --exclude LICENSE --exclude README.md ~/Projects/ccompilersite/public/ ~/Projects/ccompiler/sitecbuture/
-   # depois: git add/commit/push em ~/Projects/ccompiler
+   rsync -a --exclude _headers --exclude trailer --exclude LICENSE --exclude README.md ~/Projects/sitecbuture/public/ ~/Projects/cbuture/sitecbuture/
+   # depois: git add/commit/push em ~/Projects/cbuture
    ```
    (e, se a mudança nasceu em `sitecbuture/`, faça o caminho inverso com `rsync` para `ccompilersite/public/`, **excluindo** `LICENSE`, `README.md` e `trailer`, que não vão para o ar).
 

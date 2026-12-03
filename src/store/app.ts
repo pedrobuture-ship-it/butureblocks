@@ -16,7 +16,7 @@ export interface Tab {
   mode: CodeMode;
 }
 
-export type BottomTab = "terminal" | "problems" | "debug" | "profile" | "asmview" | "ref";
+export type BottomTab = "terminal" | "problems" | "debug" | "profile" | "asmview" | "pyc" | "ref";
 export type SideTab = "files" | "search" | "problems" | "breakpoints" | "missions";
 export type BuildStatus = "idle" | "compiling" | "ok" | "fail";
 

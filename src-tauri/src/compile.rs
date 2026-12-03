@@ -53,7 +53,8 @@ pub fn exe_name(files: &[String]) -> String {
 }
 
 #[tauri::command]
-pub async fn compile(app: AppHandle, files: Vec<String>, std: Option<String>) -> Result<CompileResult, String> {
+/// `no_warn`: sem avisos do GCC (o C que o tradutor de Python gera não é escrito pelo aluno).
+pub async fn compile(app: AppHandle, files: Vec<String>, std: Option<String>, no_warn: Option<bool>) -> Result<CompileResult, String> {
     if files.is_empty() {
         return Err("nenhum arquivo para compilar".into());
     }
@@ -63,7 +64,12 @@ pub async fn compile(app: AppHandle, files: Vec<String>, std: Option<String>) ->
         let start = Instant::now();
         let _ = std::fs::remove_file(&exe);
         let mut cmd = base_cmd(&tc.cc);
-        cmd.args(["-g", "-O0", "-Wall", "-Wextra", "-fno-diagnostics-color"]);
+        cmd.args(["-g", "-O0", "-fno-diagnostics-color"]);
+        if no_warn.unwrap_or(false) {
+            cmd.arg("-w");
+        } else {
+            cmd.args(["-Wall", "-Wextra"]);
+        }
         if let Some(s) = std.filter(|s| !s.is_empty()) {
             cmd.arg(format!("-std={s}"));
         }

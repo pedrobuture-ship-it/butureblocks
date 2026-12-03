@@ -18,7 +18,8 @@ const DATA_DIRECTIVE = /^\.(?:string|ascii|asciz|long|quad|zero|byte|word|value|
 
 const unquote = (s: string): string => s.replace(/"([A-Za-z_.$][\w.$@]*)"/g, "$1");
 
-export function parseGccAsm(raw: string): AsmEntry[] {
+/** `programTag`: nome do arquivo do programa quando ele não vem da entrada padrão (Python usa "<python>"). */
+export function parseGccAsm(raw: string, programTag?: string): AsmEntry[] {
   const out: AsmEntry[] = [];
   const cFiles = new Set<string>();
   let cline: number | null = null;
@@ -30,7 +31,8 @@ export function parseGccAsm(raw: string): AsmEntry[] {
     const fm = /^\.file\s+(\d+)\s+"([^"]*)"(?:\s+"([^"]*)")?/.exec(t);
     if (fm) {
       // arquivo do próprio programa: o que veio da entrada padrão (`<stdin>`)
-      if ((fm[3] ?? fm[2]) === "<stdin>" || fm[2] === "<stdin>") cFiles.add(fm[1] ?? "");
+      const names = ["<stdin>", ...(programTag ? [programTag] : [])];
+      if (names.includes(fm[3] ?? fm[2] ?? "") || names.includes(fm[2] ?? "")) cFiles.add(fm[1] ?? "");
       continue;
     }
     const lm = /^\.loc\s+(\d+)\s+(\d+)/.exec(t);

@@ -177,7 +177,7 @@ export function Settings() {
             </label>
             <label>
               {t("set.std")}
-              <select value={s.std} disabled={mode === "asm"} onChange={(e) => s.set({ std: e.target.value })}>
+              <select value={s.std} disabled={mode !== "c"} onChange={(e) => s.set({ std: e.target.value })}>
                 {stds.map((x) => (
                   <option key={x} value={x}>
                     {x || "default"}
@@ -254,7 +254,7 @@ export function About() {
   const t = useT();
   const tc = useApp((s) => s.toolchain);
   return (
-    <Modal title="C-Buture 0.1.8" onClose={() => useApp.getState().set({ aboutOpen: false })} wide>
+    <Modal title="C-Buture 0.1.9" onClose={() => useApp.getState().set({ aboutOpen: false })} wide>
       <p>{t("about.text")}</p>
       <p className="dim">{tc ? tc.version : t("tc.missing")}</p>
       <p className="dim" style={{ fontSize: 12 }}>{t("about.license")}</p>
@@ -376,7 +376,7 @@ export function Welcome() {
       <div className="welcome">
         <div className="l">
           <img src="/logo.svg" alt="" />
-          <h2>{mode === "asm" ? "Assembly Buture" : "C-Buture"}</h2>
+          <h2>{mode === "asm" ? "Assembly Buture" : mode === "py" ? "Python Buture" : "C-Buture"}</h2>
           <p>{t("welcome.sub")}</p>
           <p>{labelFor(scheme, "run")} · {labelFor(scheme, "quickOpen")}</p>
         </div>

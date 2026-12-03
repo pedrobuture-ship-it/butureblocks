@@ -14,10 +14,12 @@ import { translate } from "@/lib/i18n";
 import { extOf, helloCode, loadMode, MODE_KEY, modeOfName, templatesFor, type CodeMode } from "@/lib/modes";
 import { parseAsmOutput } from "@/errors/asm";
 import { parseGccAsm, toAsmSource } from "@/asm/crossref";
+import { cForAsmView, cForBuild, cStandalone, PY_ASM_TAG, translatePy, type PyResult } from "@/py/translate";
 import { formatAsm } from "@/asm/format";
 import { sameOutput } from "@/learn/check";
 import { compose, needsCompose } from "@/learn/compose";
 import { asmNeedsCompose, composeAsm, countInstructions } from "@/learn/asm/compose";
+import { composePy, pyNeedsCompose } from "@/learn/py/compose";
 import { fitClass } from "@/learn/fit";
 import { loc } from "@/learn/localize";
 import { getItem, modeOfItem } from "@/learn/tracks";
@@ -68,7 +70,7 @@ export function belongsToTab(tab: Pick<Tab, "id" | "path">, d: Diagnostic): bool
 export function liveEligible(tab: Pick<Tab, "name" | "path">): boolean {
   if (tab.name.endsWith(".h")) return false;
   // o montador checa um arquivo isolado sem problema; só o C precisa dos #include do projeto
-  if (modeOfName(tab.name) === "asm") return true;
+  if (modeOfName(tab.name) === "asm" || modeOfName(tab.name) === "py") return true;
   const proj = app().project;
   return !(proj && tab.path && isInside(proj.dir, tab.path));
 }
@@ -209,13 +211,13 @@ export async function openPath(path: string): Promise<void> {
   }
 }
 
+const fileFilter = (m: CodeMode): { name: string; extensions: string[] } =>
+  m === "asm" ? { name: "Assembly", extensions: ["s", "S", "asm"] } : m === "py" ? { name: "Python", extensions: ["py"] } : { name: "C", extensions: ["c", "h"] };
+
 export async function openFileDialog(): Promise<void> {
   const picked = await open({
     multiple: false,
-    filters: [
-      { name: app().mode === "asm" ? "Assembly" : "C", extensions: app().mode === "asm" ? ["s", "S", "asm"] : ["c", "h"] },
-      { name: tr("misc.allSources"), extensions: ["c", "h", "s", "S", "asm"] },
-    ],
+    filters: [fileFilter(app().mode), { name: tr("misc.allSources"), extensions: ["c", "h", "s", "S", "asm", "py"] }],
   });
   if (typeof picked === "string") await openPath(picked);
 }
@@ -226,8 +228,8 @@ export async function openProject(dir: string): Promise<void> {
     app().set({ project: { dir, files }, sideTab: "files" });
     useSettings.getState().set({ sidebar: true });
     rememberRecent(dir);
-    const isMine = (n: string) => (app().mode === "asm" ? /\.(s|asm)$/i.test(n) : n.endsWith(".c"));
-    const firstC = files.find((f) => isMine(f.name)) ?? files.find((f) => /\.(c|s|asm)$/i.test(f.name));
+    const isMine = (n: string) => (app().mode === "asm" ? /\.(s|asm)$/i.test(n) : app().mode === "py" ? /\.py$/i.test(n) : n.endsWith(".c"));
+    const firstC = files.find((f) => isMine(f.name)) ?? files.find((f) => /\.(c|s|asm|py)$/i.test(f.name));
     if (firstC) await openPath(firstC.path);
   } catch (e) {
     app().toast(String(e), "bad");
@@ -256,10 +258,10 @@ export async function saveTab(id: string, forceAs = false): Promise<boolean> {
     const proj = app().project;
     const chosen = await save({
       defaultPath: proj ? joinPath(proj.dir, tab.name) : tab.name,
-      filters: [{ name: tab.mode === "asm" ? "Assembly" : "C", extensions: tab.mode === "asm" ? ["s", "S", "asm"] : ["c", "h"] }],
+      filters: [fileFilter(tab.mode)],
     });
     if (!chosen) return false;
-    path = /\.(c|h|s|asm)$/i.test(chosen) ? chosen : `${chosen}.${extOf(tab.mode)}`;
+    path = /\.(c|h|s|asm|py)$/i.test(chosen) ? chosen : `${chosen}.${extOf(tab.mode)}`;
   }
   try {
     await api.writeText(path, tab.doc);
@@ -321,9 +323,27 @@ export function scheduleLiveCheck(): void {
   liveTimer = setTimeout(() => void runLiveCheck(), 450);
 }
 
+/** Erros e avisos do tradutor de Python no formato dos diagnósticos do app. */
+function pyDiagnostics(res: PyResult): Diagnostic[] {
+  return [...res.errors, ...res.warnings].map((d) => ({ file: "<stdin>", line: d.line, col: d.col, severity: d.severity, message: d.message, notes: [] }));
+}
+
 async function runLiveCheck(): Promise<void> {
   const s = app();
   const tab = activeTab(s);
+  if (tab.mode === "py") {
+    // o tradutor roda aqui mesmo, sem chamar o GCC: a checagem é instantânea e não depende do compilador
+    const doc = tab.doc;
+    if (s.live && s.live.tabId === tab.id && s.live.doc === doc) return;
+    const diags = pyDiagnostics(translatePy(doc, { lang: lang() }));
+    if (activeTab(app()).id === tab.id && activeTab(app()).doc === doc) {
+      const prev = app().live;
+      const sig = (ds: Diagnostic[]) => ds.map((d) => `${d.line}:${d.col}:${d.message}`).join("|");
+      const same = prev && prev.tabId === tab.id && sig(prev.diags) === sig(diags);
+      app().set({ live: { tabId: tab.id, doc, diags: same ? prev.diags : diags } });
+    }
+    return;
+  }
   if (!s.toolchain || !liveEligible(tab)) {
     s.set({ live: { tabId: tab.id, doc: tab.doc, diags: [] } });
     return;
@@ -400,12 +420,60 @@ export interface BuildOutcome {
   name: string;
 }
 
+/** Python: traduz para C (com `#line` apontando para o .py) e o GCC compila esse C. */
+async function buildPy(composeFn?: ComposeFn): Promise<BuildOutcome | null> {
+  flushEditor();
+  const s = app();
+  const tab = activeTab(s);
+  const t0 = performance.now();
+  // exercício de trilha: o código do aluno vem primeiro, então os números de linha dele não mudam
+  const composed = composeFn ? composeFn(tab.doc) : tab.doc;
+  const res = translatePy(typeof composed === "string" ? composed : tab.doc, { lang: lang() });
+  if (!res.ok) {
+    app().set({
+      diagnostics: pyDiagnostics(res),
+      rawOutput: res.errors.map((e) => `${e.line}:${e.col}: ${e.message}`).join("\n"),
+      build: { status: "fail", ms: Math.round(performance.now() - t0) },
+      bottomTab: "problems",
+    });
+    sound.denied();
+    void runLiveCheck();
+    return { ok: false, exe: null, cwd: null, ms: 0, name: tab.name };
+  }
+  try {
+    if (tab.path && isDirty(tab)) await saveTab(tab.id);
+    const scratch = await scratchFor(tab);
+    const pyPath = tab.path ?? scratch;
+    if (!tab.path) await api.writeText(scratch, tab.doc);
+    const cPath = joinPath(dirname(scratch), `py-${tab.id}.c`);
+    await api.writeText(cPath, cForBuild(res, pyPath));
+    const out = await api.compile([cPath], undefined, true);
+    // o GCC lê o `#line`: os erros dele já falam do .py e da linha certa
+    const diags = [...pyDiagnostics(res), ...parseCompilerOutput(out.stderr, lang())];
+    app().set({
+      diagnostics: diags,
+      rawOutput: out.stderr,
+      build: { status: out.ok ? "ok" : "fail", ms: out.duration_ms },
+      ...(out.ok ? {} : { bottomTab: "problems" as const }),
+    });
+    if (out.ok) sound.granted();
+    else sound.denied();
+    void runLiveCheck();
+    return { ok: out.ok, exe: out.exe, cwd: tab.path ? dirname(tab.path) : null, ms: out.duration_ms, name: tab.name };
+  } catch (e) {
+    app().set({ build: { status: "fail", ms: 0 } });
+    app().toast(String(e), "bad");
+    return null;
+  }
+}
+
 export async function build(composeFn?: ComposeFn): Promise<BuildOutcome | null> {
   const s = app();
   if (!s.toolchain) {
     s.toast(tr("tc.missing"), "bad");
     return null;
   }
+  if (activeTab(s).mode === "py") return buildPy(composeFn);
   s.set({ build: { status: "compiling", ms: 0 } });
   let prep: Prepared;
   try {
@@ -651,8 +719,11 @@ export async function testItem(): Promise<void> {
   const p = learnTarget("program");
   if (!p) return;
   app().set({ learnRun: { id: p.id, status: "running", results: [], compileError: false, passed: false } });
-  const isAsm = modeOfItem(p.id) === "asm";
-  const out = await build(isAsm ? (asmNeedsCompose(p) ? (doc) => composeAsm(p, doc) : undefined) : needsCompose(p) ? (doc) => compose(p, doc) : undefined);
+  const itemMode = modeOfItem(p.id);
+  const isAsm = itemMode === "asm";
+  const composer: ComposeFn | undefined =
+    itemMode === "asm" ? (asmNeedsCompose(p) ? (doc) => composeAsm(p, doc) : undefined) : itemMode === "py" ? (pyNeedsCompose(p) ? (doc) => composePy(p, doc) : undefined) : needsCompose(p) ? (doc) => compose(p, doc) : undefined;
+  const out = await build(composer);
   if (!out?.ok || !out.exe) {
     app().set({ learnRun: { id: p.id, status: "done", results: [], compileError: true, passed: false } });
     return;
@@ -854,10 +925,19 @@ export async function initApp(): Promise<void> {
 export async function generateAsmView(opt: number): Promise<void> {
   flushEditor();
   const tab = activeTab(app());
-  if (tab.mode !== "c") return;
+  if (tab.mode === "asm") return;
   const source = tab.doc;
+  useSettings.getState().set({ bottomOpen: true });
   app().set({ asmView: { opt, entries: [], source, error: null, busy: true }, bottomTab: "asmview" });
   try {
+    if (tab.mode === "py") {
+      // Python → C (só com as declarações da biblioteca) → assembly; cada instrução liga à linha do .py
+      const res = translatePy(source, { lang: lang() });
+      if (!res.ok) throw new Error(res.errors.map((e) => `${tr("misc.line")} ${e.line}: ${e.message}`).join("\n"));
+      const raw = await api.emitAsm(cForAsmView(res), opt, undefined);
+      app().set({ asmView: { opt, entries: parseGccAsm(raw, PY_ASM_TAG), source, error: null, busy: false } });
+      return;
+    }
     const raw = await api.emitAsm(source, opt, useSettings.getState().std || undefined);
     app().set({ asmView: { opt, entries: parseGccAsm(raw), source, error: null, busy: false } });
   } catch (e) {
@@ -873,6 +953,28 @@ export function openGeneratedAsm(): void {
   const name = untitledName(app().tabs, "gcc", "asm");
   setMode("asm");
   newTab(code, name, undefined, "asm");
+}
+
+/** Mostra o painel "C gerado" (Python → C). */
+export function showGeneratedC(): void {
+  flushEditor();
+  useSettings.getState().set({ bottomOpen: true });
+  app().set({ bottomTab: "pyc" });
+}
+
+/** Leva o C gerado do Python para uma aba nova do modo C: um programa que compila sozinho, com a linha de Python como comentário. */
+export function openPyAsC(): void {
+  flushEditor();
+  const tab = activeTab(app());
+  if (tab.mode !== "py") return;
+  const res = translatePy(tab.doc, { lang: lang() });
+  if (!res.ok) {
+    app().toast(tr("pyc.error"), "bad");
+    return;
+  }
+  const name = untitledName(app().tabs, "py", "c");
+  setMode("c");
+  newTab(cStandalone(res, tab.doc), name, undefined, "c");
 }
 
 /** Move o cursor do editor para uma linha (usado pelo painel Assembly). */

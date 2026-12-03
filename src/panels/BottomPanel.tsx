@@ -1,4 +1,4 @@
-import { BookOpen, Bug, Cpu, Expand, Gauge, Maximize2, Minimize2, Shrink, SquareTerminal, TriangleAlert, type LucideIcon } from "lucide-react";
+import { BookOpen, Bug, Cpu, Expand, FileCode2, Gauge, Maximize2, Minimize2, Shrink, SquareTerminal, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { Term } from "@/terminal/Term";
 import { summarize } from "@/errors/diagnostics";
@@ -12,6 +12,7 @@ import { DebugPanel } from "./DebugPanel";
 import { Problems } from "./Problems";
 import { Profile } from "./Profile";
 import { AsmView } from "./AsmView";
+import { PyC } from "./PyC";
 import { Reference } from "./Reference";
 
 export function BottomPanel() {
@@ -69,6 +70,7 @@ export function BottomPanel() {
     ["problems", t("tab.problems"), errors + warnings > 0 ? `${errors} · ${warnings}` : undefined, TriangleAlert],
     ["debug", t("tab.debug"), dbg !== "off" ? "●" : undefined, Bug],
     ["profile", t("tab.profile"), undefined, Gauge],
+    ...(mode === "py" ? [["pyc", t("tab.pyc"), undefined, FileCode2] as [BottomTab, string, string | undefined, LucideIcon]] : []),
     mode === "asm" ? ["ref", t("tab.ref"), undefined, BookOpen] : ["asmview", t("tab.asmview"), undefined, Cpu],
   ];
   return (
@@ -123,7 +125,12 @@ export function BottomPanel() {
         <div className="bpane" hidden={tab !== "profile"}>
           <Profile />
         </div>
-        {tab === "asmview" && mode === "c" && (
+        {tab === "pyc" && mode === "py" && (
+          <div className="bpane">
+            <PyC />
+          </div>
+        )}
+        {tab === "asmview" && mode !== "asm" && (
           <div className="bpane">
             <AsmView />
           </div>

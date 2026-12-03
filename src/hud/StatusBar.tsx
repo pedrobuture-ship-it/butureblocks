@@ -26,7 +26,7 @@ export function StatusBar() {
       {tc && !tc.gdb && <span className="warn">no gdb</span>}
       {inProject && <span className="chip">PROJECT</span>}
       <div className="spacer" />
-      <span>{mode_ === "asm" ? "x86-64 · Intel" : std || "gnu default"}</span>
+      <span>{mode_ === "asm" ? "x86-64 · Intel" : mode_ === "py" ? "Python → C" : std || "gnu default"}</span>
       <span className="sep" />
       <button className="link" onClick={() => set({ mode: mode === "light" ? "dark" : mode === "dark" ? "system" : "light" })} title={t("set.mode")}>
         {mode === "light" ? <Sun size={13} /> : mode === "dark" ? <Moon size={13} /> : <Monitor size={13} />} {t(`set.mode.${mode}` as const)}

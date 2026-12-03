@@ -8,6 +8,7 @@ export interface Sym {
 
 const NOT_FUNC = new Set(["if", "for", "while", "switch", "return", "else", "do", "sizeof", "typedef", "case", "defined"]);
 const C_FUNC = /^[A-Za-z_][\w\s*]*?\b([A-Za-z_]\w*)\s*\([^;]*$/;
+const PY_DEF = /^def\s+([A-Za-z_]\w*)\s*\(/;
 const ASM_LABEL = /^([A-Za-z_][\w$]*):/;
 
 export function listSymbols(doc: string, mode: CodeMode): Sym[] {
@@ -17,6 +18,9 @@ export function listSymbols(doc: string, mode: CodeMode): Sym[] {
     const l = lines[i] ?? "";
     if (mode === "asm") {
       const m = ASM_LABEL.exec(l);
+      if (m?.[1]) out.push({ name: m[1], line: i + 1 });
+    } else if (mode === "py") {
+      const m = PY_DEF.exec(l);
       if (m?.[1]) out.push({ name: m[1], line: i + 1 });
     } else if (/^[A-Za-z_]/.test(l) && !l.trimEnd().endsWith(";") && !l.startsWith("#")) {
       const m = C_FUNC.exec(l);

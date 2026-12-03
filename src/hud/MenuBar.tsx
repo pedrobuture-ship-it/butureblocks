@@ -1,5 +1,5 @@
 import {
-  Bug, Compass, Cpu, Eye, FilePlus, FileText, FolderOpen, Hammer, Info, Keyboard, PanelBottom, PanelLeft, PanelRight, Play, Plus, Save, SaveAll,
+  Bug, Compass, Cpu, Eye, FileCode2, FilePlus, FileText, FolderOpen, Hammer, Info, Keyboard, PanelBottom, PanelLeft, PanelRight, Play, Plus, Save, SaveAll,
   Search, Settings as SettingsIcon, Square, StepForward, WandSparkles, X, TriangleAlert, CircleX, type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -133,7 +133,7 @@ export function MenuBar() {
         { icon: WandSparkles, label: mode === "asm" ? "run.format.asm" : "run.format", action: "format", run: () => void formatDocument(), sep: true },
         { icon: Bug, label: "run.debug", action: "debug", run: () => void startDebug() },
         { icon: Square, label: "run.stop", action: "stop", run: () => void (dbg !== "off" ? stopDebug() : stopRun()) },
-        ...(mode === "c" ? [{ icon: Cpu, label: "run.viewAsm" as Key, run: () => void generateAsmView(useApp.getState().asmView?.opt ?? 0), sep: true }] : []),
+        ...(mode !== "asm" ? [{ icon: Cpu, label: "run.viewAsm" as Key, run: () => void generateAsmView(useApp.getState().asmView?.opt ?? 0), sep: true }] : []),
       ],
     },
     {
@@ -167,6 +167,10 @@ export function MenuBar() {
           {mode === "asm" ? (
             <>
               Assembly <span>Buture</span>
+            </>
+          ) : mode === "py" ? (
+            <>
+              Python <span>Buture</span>
             </>
           ) : (
             <>
@@ -232,13 +236,13 @@ export function MenuBar() {
           <img src="/logo.svg" alt="" />
           <span>C-Buture</span>
           <span className="sep">›</span>
-          <span>{mode === "asm" ? "ASM" : "C"}</span>
+          <span>{mode === "asm" ? "ASM" : mode === "py" ? "PY" : "C"}</span>
           {ver && <span className="dim">· {ver}</span>}
           <span className="dim">⌄</span>
         </button>
         {open === "scheme" && (
           <div className="dropdown panel" role="menu">
-            {(["c", "asm"] as const).map((m) => (
+            {(["c", "py", "asm"] as const).map((m) => (
               <button
                 key={m}
                 data-mode={m}
@@ -248,7 +252,7 @@ export function MenuBar() {
                   setMode(m);
                 }}
               >
-                <span className="mi">{m === "c" ? <FileText size={15} /> : <Cpu size={15} />}{t(m === "c" ? "scheme.c" : "scheme.asm")}</span>
+                <span className="mi">{m === "c" ? <FileText size={15} /> : m === "py" ? <FileCode2 size={15} /> : <Cpu size={15} />}{t(m === "c" ? "scheme.c" : m === "py" ? "scheme.py" : "scheme.asm")}</span>
               </button>
             ))}
           </div>

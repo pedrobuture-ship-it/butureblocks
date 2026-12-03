@@ -18,7 +18,7 @@ export interface TourStep {
   place: "bottom" | "top" | "left" | "right" | "center";
   title: Text;
   /** texto único, ou um por modo (C e Assembly) */
-  text: Text | { c: Text; asm: Text };
+  text: Text | { c: Text; asm: Text; py: Text };
   action?: TourAction;
 }
 
@@ -36,10 +36,10 @@ export const STEPS: TourStep[] = [
     id: "modes",
     target: ".scheme > button",
     place: "bottom",
-    title: T("Dois modos: C e Assembly", "Two modes: C and Assembly"),
+    title: T("Três modos: C, Python e Assembly", "Three modes: C, Python and Assembly"),
     text: T(
-      "Aqui você troca entre C e Assembly x86-64. Cada modo guarda as próprias abas, modelos e trilhas de estudo.",
-      "Switch between C and x86-64 Assembly here. Each mode keeps its own tabs, templates and study tracks.",
+      "Aqui você troca entre C, Python e Assembly x86-64. O Python é traduzido para C (e daí para assembly) para você ver o que acontece por baixo. Cada modo guarda as próprias abas e modelos.",
+      "Switch between C, Python and x86-64 Assembly here. Python is translated to C (and from there to assembly) so you can see what happens underneath. Each mode keeps its own tabs and templates.",
     ),
   },
   {
@@ -56,6 +56,10 @@ export const STEPS: TourStep[] = [
       asm: T(
         "Aqui você escreve o código. Abri um exemplo com um erro de propósito: `mvo` não é uma instrução (era `mov`).",
         "This is where you write code. I opened an example with a deliberate mistake: `mvo` is not an instruction (it should be `mov`).",
+      ),
+      py: T(
+        "Aqui você escreve o código. Abri um exemplo com um erro de propósito: faltou fechar o parêntese do print.",
+        "This is where you write code. I opened an example with a deliberate mistake: the closing parenthesis of print is missing.",
       ),
     },
   },
@@ -117,6 +121,10 @@ export const STEPS: TourStep[] = [
       asm: T(
         "Apertei F5. O programa parou no breakpoint e o painel mostra registradores, flags, pilha e memória. Em um salto, ele diz se vai pular ou não. Use Próxima instrução para andar uma instrução por vez.",
         "I pressed F5. The program stopped at the breakpoint and the panel shows registers, flags, stack and memory. On a jump it tells you whether it will be taken. Use Next instruction to move one instruction at a time.",
+      ),
+      py: T(
+        "Apertei F5. O programa parou no breakpoint, na linha do seu Python, e o painel mostra as variáveis e a pilha de chamadas. Use Próxima linha, Entrar e Sair para andar passo a passo.",
+        "I pressed F5. The program stopped at the breakpoint, on a line of your Python, and the panel shows the variables and the call stack. Use Next line, Step into and Step out to walk through it.",
       ),
     },
   },

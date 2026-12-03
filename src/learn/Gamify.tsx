@@ -2,6 +2,7 @@ import { Check, ChartColumn, Copy, Flame, Lock, LockOpen, Repeat, ShieldCheck, S
 import { useMemo, useState } from "react";
 import { Modal } from "@/hud/Dialogs";
 import { useT } from "@/lib/i18n";
+import type { CodeMode } from "@/lib/modes";
 import { copyText } from "@/lib/about";
 import { openChallenge, openItem, openReview } from "@/store/actions";
 import { useApp } from "@/store/app";
@@ -47,7 +48,7 @@ export function useGame() {
 }
 
 /** Primeiro item ainda não feito num módulo aberto das trilhas do modo atual (para "continue de onde parou"). */
-function nextItem(game: Game, free: boolean, mode: "c" | "asm"): Item | null {
+function nextItem(game: Game, free: boolean, mode: CodeMode): Item | null {
   for (const tr of tracksOf(mode)) {
     for (let i = 0; i < tr.modules.length; i++) {
       if (moduleLock(tr, i, { g: game, free }) === "locked") continue;

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import en from "./en.json";
 import { loc, moduleTitle, trackBlurb, trackTitle, translateComments } from "./localize";
 import { ALL_TRACKS, ITEMS } from "./tracks";
+import { commentsOf, PY_EN, pyCommentStart } from "./py/h";
 
 const fences = (s: string) => (s.match(/```/g) ?? []).length;
 const COMMENT = /(?:^|\s)(?:\/\/|#)\s?(.*)$/;
@@ -12,7 +13,7 @@ const PT_WORDS = /\b(você|voce|então|nesta|para o|para a|quando|porque|número
 describe("trilhas em inglês", () => {
   it("todo item tem tradução com a mesma estrutura do original", () => {
     for (const it of ITEMS) {
-      const tr = (en.items as Record<string, Record<string, unknown>>)[it.id];
+      const tr = ({ ...en.items, ...PY_EN } as Record<string, Record<string, unknown>>)[it.id];
       expect(tr, `falta tradução de ${it.id}`).toBeTruthy();
       if (!tr) continue;
       expect(String(tr.title).length, it.id).toBeGreaterThan(2);
@@ -25,8 +26,10 @@ describe("trilhas em inglês", () => {
       if ((it.kind === "program" || it.kind === "lab") && (out.kind === "program" || out.kind === "lab")) {
         // o código inicial só muda nos comentários: mesma quantidade de linhas e de comentários
         expect(out.starter.split("\n").length, `${it.id}: linhas do código inicial`).toBe(it.starter.split("\n").length);
-        expect((tr.c as string[] | undefined)?.length ?? 0, `${it.id}: comentários`).toBe(commentCount(it.starter));
-        expect(out.starter.replace(/(\/\/|#).*$/gm, "$1")).toBe(it.starter.replace(/(\/\/|#).*$/gm, "$1"));
+        const py = it.id.startsWith("py-");
+        expect((tr.c as string[] | undefined)?.length ?? 0, `${it.id}: comentários`).toBe(py ? commentsOf(it.starter).length : commentCount(it.starter));
+        const strip = (s: string) => (py ? s.split("\n").map((l) => { const i = pyCommentStart(l); return i < 0 ? l : l.slice(0, i + 1); }).join("\n") : s.replace(/(\/\/|#).*$/gm, "$1"));
+        expect(strip(out.starter)).toBe(strip(it.starter));
         if (it.kind === "program" && out.kind === "program") expect(out.tests).toEqual(it.tests);
       }
       if (it.kind === "quiz" && out.kind === "quiz") {

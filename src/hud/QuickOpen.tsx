@@ -51,7 +51,7 @@ export function QuickOpen() {
     const out: Entry[] = [];
     for (const tb of tabs.filter((x) => x.mode === mode)) out.push({ kind: "file", label: tb.name, hint: tb.path ?? undefined, run: () => activateTab(tb.id) });
     for (const f of project?.files ?? []) out.push({ kind: "project", label: f.name, hint: f.path, run: () => void openPath(f.path) });
-    for (const s of listSymbols(tab.doc, tab.mode)) out.push({ kind: "symbol", label: tab.mode === "c" ? `${s.name}()` : `${s.name}:`, hint: `${tab.name}:${s.line}`, run: () => void gotoLocation({ tabId: tab.id }, s.line) });
+    for (const s of listSymbols(tab.doc, tab.mode)) out.push({ kind: "symbol", label: tab.mode === "asm" ? `${s.name}:` : `${s.name}()`, hint: `${tab.name}:${s.line}`, run: () => void gotoLocation({ tabId: tab.id }, s.line) });
     for (const it of ITEMS) out.push({ kind: "lesson", label: loc(it, lang).title, hint: it.id, run: () => openItem(it.id) });
     return out;
   }, [tabs, project, tab.id, tab.doc, tab.mode, tab.name, mode, lang]);

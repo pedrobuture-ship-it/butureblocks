@@ -186,3 +186,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, "JetBrains Mono", monospace;
 .lang { font: inherit; font-size: 12px; font-weight: 600; color: rgb(245 245 247 / 0.85); background: transparent; border: 1px solid rgb(245 245 247 / 0.35); border-radius: 980px; padding: 3px 10px; cursor: pointer; }
 .lang:hover { color: #fff; border-color: #fff; }
 .about-more .pix-side .pix-title { color: var(--ink); font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
+
+.tile pre.code { margin: 12px 0 0; padding: 16px 18px; border-radius: 12px; background: #1d1d1f; color: #f5f5f7; font: 500 14px/1.55 "JetBrains Mono", ui-monospace, monospace; overflow-x: auto; white-space: pre; }
+.tile.dark pre.code { background: #000; }
+.tile pre.code .dim { color: #8e8e93; }

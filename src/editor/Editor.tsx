@@ -1,6 +1,8 @@
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { cpp } from "@codemirror/lang-cpp";
+import { python } from "@codemirror/lang-python";
+import { pyCompletions } from "@/py/language";
 import {
   HighlightStyle,
   bracketMatching,
@@ -249,7 +251,9 @@ function toCm(view: EditorView, ds: Diagnostic[]): CmDiag[] {
 }
 
 function stateFor(tabId: string, doc: string): EditorState {
-  const asm = useApp.getState().tabs.find((x) => x.id === tabId)?.mode === "asm";
+  const tmode = useApp.getState().tabs.find((x) => x.id === tabId)?.mode;
+  const asm = tmode === "asm";
+  const py = tmode === "py";
   const bpGutter = gutter({
     class: "cm-bp-gutter",
     markers: (v) => v.state.field(bpField),
@@ -278,9 +282,9 @@ function stateFor(tabId: string, doc: string): EditorState {
     highlightSelectionMatches(),
     indentUnit.of("    "),
     EditorState.tabSize.of(4),
-    ...(asm ? [asmLanguage, asmHover] : [cpp()]),
+    ...(asm ? [asmLanguage, asmHover] : py ? [python()] : [cpp()]),
     syntaxHighlighting(highlight),
-    autocompletion({ override: [asm ? asmCompletions : cCompletions], activateOnTyping: true, icons: false }),
+    autocompletion({ override: [asm ? asmCompletions : py ? pyCompletions : cCompletions], activateOnTyping: true, icons: false }),
     keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...completionKeymap, indentWithTab]),
     bpField,
     debugLineField,

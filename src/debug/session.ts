@@ -179,18 +179,22 @@ async function refreshState(seq: number): Promise<void> {
     if (app().debug.status === "paused" && seq === stopSeq) app().set({ debug: { ...app().debug, vars: [], stack } });
     return;
   }
+  const py = mode === "py";
   const [vr, fr] = await Promise.all([mi("-stack-list-variables --all-values"), mi("-stack-list-frames")]);
   const vars: DebugVar[] = asList(vr.data?.variables)
     .map(asObject)
-    .map((v) => ({ name: asString(v.name), value: asString(v.value), arg: asString(v.arg) === "1" }));
+    .map((v) => ({ name: asString(v.name), value: asString(v.value), arg: asString(v.arg) === "1" }))
+    // em Python as variáveis temporárias do tradutor (bt_*) não são do aluno
+    .filter((v) => !py || !v.name.startsWith("bt_"));
   const stack: DebugFrame[] = asList(fr.data?.stack)
     .map((x) => asObject(asObject(x).frame))
     .map((f) => ({
       level: Number(asString(f.level)),
-      func: asString(f.func),
+      func: py && asString(f.func) === "main" ? "<module>" : asString(f.func),
       line: Number(asString(f.line)) || 0,
       file: asString(f.fullname),
-    }));
+    }))
+    .filter((f) => !py || !/buture_py\.h$/.test(f.file));
   // endereços (para ligar ponteiros às variáveis que eles apontam)
   const addrs = await Promise.all(
     vars.map((v) => (/^[A-Za-z_]\w*$/.test(v.name) ? mi(`-data-evaluate-expression ${quote("&" + v.name)}`) : Promise.resolve(null))),
@@ -243,6 +247,8 @@ export async function debugStart(l: DebugLaunch): Promise<void> {
   // sem shell intermediário: no Windows o GDB passaria o programa por cmd/PowerShell, que quebra com espaços ou acentos no caminho
   await mi("-gdb-set startup-with-shell off");
   if (mode === "asm") await mi("-gdb-set disassembly-flavor intel");
+  // Python: "entrar" não deve cair dentro da biblioteca de apoio (listas, textos, erros)
+  if (mode === "py") await mi("-interpreter-exec console \"skip file buture_py.h\"");
   let remote = false;
   if (pty.tty && !forceRemote) await mi(`-gdb-set inferior-tty ${pty.tty}`);
   else {

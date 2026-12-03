@@ -61,7 +61,7 @@ export function Inspector() {
               <dt>{t("insp.lines")}</dt>
               <dd>{tab.doc.split("\n").length}</dd>
               <dt>{t("insp.language")}</dt>
-              <dd>{tab.mode === "asm" ? "Assembly x86-64 (Intel)" : "C"}</dd>
+              <dd>{tab.mode === "asm" ? "Assembly x86-64 (Intel)" : tab.mode === "py" ? "Python" : "C"}</dd>
             </dl>
           </>
         )}

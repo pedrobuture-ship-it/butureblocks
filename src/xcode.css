@@ -250,6 +250,7 @@ body { font-size: 13px; letter-spacing: 0; background: var(--bg); }
 .tfi { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 4px; font-size: 9px; font-weight: 800; color: #fff; background: var(--accent); flex: none; }
 .tfi.h { background: #8e8e93; }
 .tfi.s { background: #af52de; }
+.tfi.py { background: #3572a5; }
 .tclose { width: 18px; height: 18px; border-radius: 4px; }
 
 /* ── jump bar ──────────────────────────────── */

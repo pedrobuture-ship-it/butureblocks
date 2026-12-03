@@ -1,5 +1,7 @@
 import type { Lang } from "@/lib/i18n";
 import en from "./en.json";
+import { PY_EN, PY_META, translatePyComments } from "./py/h";
+import "./py/tracks";
 import type { Item, Module, Track } from "./types";
 
 /** Tradução em inglês das trilhas. As trilhas são escritas em português; o inglês é uma camada por cima, por id. */
@@ -22,8 +24,8 @@ interface MetaTr {
   blurb: string;
   modules: Record<string, string>;
 }
-const ITEMS_EN = en.items as Record<string, ItemTr>;
-const META_EN = en.meta as Record<string, MetaTr>;
+const ITEMS_EN = { ...(en.items as Record<string, ItemTr>), ...PY_EN };
+const META_EN = { ...(en.meta as Record<string, MetaTr>), ...PY_META };
 
 const COMMENT = /(?:^|\s)(?:\/\/|#)\s?(.*)$/;
 const SKIP = /^\s*#\s*(include|define|if|endif|pragma)/;
@@ -59,10 +61,10 @@ export function loc(item: Item, lang: Lang): Item {
       out = { ...item, title: tr.title, body: tr.body ?? item.body };
       break;
     case "program":
-      out = { ...item, title: tr.title, brief: tr.brief ?? item.brief, hint: tr.hint ?? item.hint, starter: translateComments(item.starter, tr.c) };
+      out = { ...item, title: tr.title, brief: tr.brief ?? item.brief, hint: tr.hint ?? item.hint, starter: (item.id.startsWith("py-") ? translatePyComments : translateComments)(item.starter, tr.c) };
       break;
     case "lab":
-      out = { ...item, title: tr.title, brief: tr.brief ?? item.brief, hint: tr.hint ?? item.hint, starter: translateComments(item.starter, tr.c) };
+      out = { ...item, title: tr.title, brief: tr.brief ?? item.brief, hint: tr.hint ?? item.hint, starter: (item.id.startsWith("py-") ? translatePyComments : translateComments)(item.starter, tr.c) };
       break;
     case "quiz":
       out = {

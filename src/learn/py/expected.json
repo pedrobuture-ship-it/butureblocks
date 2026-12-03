@@ -1,0 +1,585 @@
+{
+ "py-a-ola": [
+  "Olá, mundo!\n"
+ ],
+ "py-a-dobro": [
+  "42\n",
+  "0\n",
+  "-14\n",
+  "2000000\n"
+ ],
+ "py-a-media": [
+  "8.25\n",
+  "10.00\n",
+  "2.75\n",
+  "5.00\n"
+ ],
+ "py-a-celsius": [
+  "212.0\n",
+  "32.0\n",
+  "-40.0\n",
+  "97.9\n"
+ ],
+ "py-a-troco": [
+  "50: 1\n25: 1\n10: 1\n5: 1\n1: 3\n",
+  "50: 0\n25: 0\n10: 0\n5: 0\n1: 0\n",
+  "50: 0\n25: 0\n10: 0\n5: 1\n1: 0\n",
+  "50: 2\n25: 0\n10: 0\n5: 0\n1: 0\n",
+  "50: 4\n25: 1\n10: 2\n5: 0\n1: 4\n"
+ ],
+ "py-a-parimpar": [
+  "PAR\n",
+  "IMPAR\n",
+  "PAR\n",
+  "IMPAR\n",
+  "PAR\n"
+ ],
+ "py-a-faixa": [
+  "APROVADO\n",
+  "APROVADO\n",
+  "RECUPERACAO\n",
+  "RECUPERACAO\n",
+  "REPROVADO\n",
+  "REPROVADO\n"
+ ],
+ "py-a-bissexto": [
+  "SIM\n",
+  "NAO\n",
+  "NAO\n",
+  "SIM\n",
+  "NAO\n",
+  "SIM\n"
+ ],
+ "py-a-triangulo": [
+  "EQUILATERO\n",
+  "ISOSCELES\n",
+  "ESCALENO\n",
+  "INVALIDO\n",
+  "INVALIDO\n",
+  "ISOSCELES\n"
+ ],
+ "py-a-maior3": [
+  "3\n",
+  "9\n",
+  "8\n",
+  "-2\n",
+  "7\n"
+ ],
+ "py-a-tabuada": [
+  "3 x 1 = 3\n3 x 2 = 6\n3 x 3 = 9\n3 x 4 = 12\n3 x 5 = 15\n3 x 6 = 18\n3 x 7 = 21\n3 x 8 = 24\n3 x 9 = 27\n3 x 10 = 30\n",
+  "7 x 1 = 7\n7 x 2 = 14\n7 x 3 = 21\n7 x 4 = 28\n7 x 5 = 35\n7 x 6 = 42\n7 x 7 = 49\n7 x 8 = 56\n7 x 9 = 63\n7 x 10 = 70\n",
+  "1 x 1 = 1\n1 x 2 = 2\n1 x 3 = 3\n1 x 4 = 4\n1 x 5 = 5\n1 x 6 = 6\n1 x 7 = 7\n1 x 8 = 8\n1 x 9 = 9\n1 x 10 = 10\n",
+  "12 x 1 = 12\n12 x 2 = 24\n12 x 3 = 36\n12 x 4 = 48\n12 x 5 = 60\n12 x 6 = 72\n12 x 7 = 84\n12 x 8 = 96\n12 x 9 = 108\n12 x 10 = 120\n"
+ ],
+ "py-a-soma-ate": [
+  "soma=15 quantidade=5\n",
+  "soma=0 quantidade=0\n",
+  "soma=6 quantidade=2\n",
+  "soma=7 quantidade=1\n"
+ ],
+ "py-a-fatorial": [
+  "120\n",
+  "1\n",
+  "1\n",
+  "3628800\n",
+  "2432902008176640000\n"
+ ],
+ "py-a-primos": [
+  "2 3 5 7 11 13 17 19 23 29\n",
+  "2\n",
+  "nenhum\n",
+  "2 3 5 7 11 13 17 19 23 29 31 37 41 43 47\n",
+  "2 3 5 7\n"
+ ],
+ "py-a-collatz": [
+  "8\n",
+  "0\n",
+  "111\n",
+  "118\n",
+  "16\n"
+ ],
+ "py-a-media-acima": [
+  "media=7.50\nacima=2\n",
+  "media=6.50\nacima=0\n",
+  "media=9.00\nacima=0\n",
+  "media=4.00\nacima=1\n"
+ ],
+ "py-a-segundo-maior": [
+  "7\n",
+  "5\n",
+  "40\n",
+  "-3\n"
+ ],
+ "py-a-palindromo": [
+  "SIM\n",
+  "NAO\n",
+  "SIM\n",
+  "SIM\n",
+  "NAO\n"
+ ],
+ "py-a-vogais": [
+  "5\n",
+  "0\n",
+  "5\n",
+  "4\n"
+ ],
+ "py-a-cesar": [
+  "def\n",
+  "zab\n",
+  "uryyb\n",
+  "python\n",
+  "a\n"
+ ],
+ "py-a-quadrado": [
+  "9\n",
+  "0\n",
+  "25\n",
+  "144\n"
+ ],
+ "py-a-mdc": [
+  "6\n",
+  "1\n",
+  "10\n",
+  "12\n",
+  "7\n"
+ ],
+ "py-a-pot-mod": [
+  "24\n",
+  "9\n",
+  "1\n",
+  "235042059\n",
+  "49\n"
+ ],
+ "py-a-hanoi": [
+  "1 -> 3\n",
+  "1 -> 2\n1 -> 3\n2 -> 3\n",
+  "1 -> 3\n1 -> 2\n3 -> 2\n1 -> 3\n2 -> 1\n2 -> 3\n1 -> 3\n",
+  "1 -> 2\n1 -> 3\n2 -> 3\n1 -> 2\n3 -> 1\n3 -> 2\n1 -> 2\n1 -> 3\n2 -> 3\n2 -> 1\n3 -> 1\n2 -> 3\n1 -> 2\n1 -> 3\n2 -> 3\n"
+ ],
+ "py-a-soma-digitos": [
+  "10\n",
+  "0\n",
+  "9\n",
+  "54\n",
+  "1\n"
+ ],
+ "py-a-permutacoes": [
+  "1\n",
+  "1 2\n2 1\n",
+  "1 2 3\n1 3 2\n2 1 3\n2 3 1\n3 1 2\n3 2 1\n",
+  "1 2 3 4\n1 2 4 3\n1 3 2 4\n1 3 4 2\n1 4 2 3\n1 4 3 2\n2 1 3 4\n2 1 4 3\n2 3 1 4\n2 3 4 1\n2 4 1 3\n2 4 3 1\n3 1 2 4\n3 1 4 2\n3 2 1 4\n3 2 4 1\n3 4 1 2\n3 4 2 1\n4 1 2 3\n4 1 3 2\n4 2 1 3\n4 2 3 1\n4 3 1 2\n4 3 2 1\n"
+ ],
+ "py-a-busca-bin": [
+  "pos=3 passos=1\n",
+  "pos=0 passos=3\n",
+  "pos=6 passos=3\n",
+  "pos=-1\n",
+  "pos=0 passos=1\n",
+  "pos=-1\n"
+ ],
+ "py-a-bolha": [
+  "1 2 3 4\ntrocas=6\n",
+  "1 2 3 4 5\ntrocas=0\n",
+  "0 1 2 4 5 8\ntrocas=9\n",
+  "9\ntrocas=0\n",
+  "1 1 2 2 3 3 3\ntrocas=13\n"
+ ],
+ "py-a-insercao": [
+  "1 2 3 4\ndeslocamentos=6\n",
+  "1 2 3 4 5\ndeslocamentos=0\n",
+  "0 1 2 4 5 8\ndeslocamentos=9\n",
+  "1 2 2\ndeslocamentos=2\n"
+ ],
+ "py-a-merge": [
+  "1 2 5 5 6 9\n",
+  "3\n",
+  "1 2 3 4 5 6 7 8\n",
+  "1 1 1 1 1\n",
+  "-3 -3 0 2 7 8 10\n"
+ ],
+ "py-a-transposta": [
+  "1 4\n2 5\n3 6\n",
+  "7\n",
+  "1 3 5\n2 4 6\n",
+  "9\n8\n7\n6\n",
+  "1 0 0\n0 1 0\n0 0 1\n"
+ ],
+ "py-a-mult-matriz": [
+  "19 22\n43 50\n",
+  "12\n",
+  "9 8 7\n6 5 4\n3 2 1\n",
+  "1 0\n0 1\n"
+ ],
+ "py-a-vida": [
+  ".....\n.....\n.###.\n.....\n.....\n",
+  ".....\n..#..\n..#..\n..#..\n.....\n",
+  "....\n.##.\n.##.\n....\n",
+  ".....\n..#..\n...#.\n.###.\n.....\n",
+  "...\n...\n...\n"
+ ],
+ "py-a-extremos": [
+  "2 9 22\n",
+  "5 5 5\n",
+  "-9 -1 -22\n",
+  "10 10 30\n"
+ ],
+ "py-a-pares": [
+  "Bia 10\nAna 8\nCaio 6\n",
+  "Bia 9\nCaio 9\nAna 5\nZe 5\n",
+  "Solo 7\n",
+  "A 5\nB 4\nC 3\nD 2\nE 1\n"
+ ],
+ "py-a-contar-palavras": [
+  "a: 1\nde: 1\ndo: 1\no: 2\nrato: 2\nrei: 1\nroeu: 1\nroma: 1\nroupa: 1\n",
+  "a: 3\nb: 2\n",
+  "unico: 1\n",
+  "x: 3\ny: 2\nz: 1\n"
+ ],
+ "py-a-anagramas": [
+  "cat\ngoogle gogole\nlisten silent enlist\n",
+  "abc\ndef\nghi\n",
+  "car\nrat tar art\n",
+  "solo\n"
+ ],
+ "py-a-soma-dois": [
+  "0 1\n",
+  "1 2\n",
+  "nenhum\n",
+  "1 2\n",
+  "nenhum\n"
+ ],
+ "py-a-fib-memo": [
+  "fib=55 chamadas=19\n",
+  "fib=0 chamadas=1\n",
+  "fib=1 chamadas=1\n",
+  "fib=832040 chamadas=59\n",
+  "fib=2880067194370816120 chamadas=179\n"
+ ],
+ "py-a-troco-min": [
+  "2\n",
+  "6\n",
+  "-1\n",
+  "0\n",
+  "7\n"
+ ],
+ "py-a-mochila": [
+  "220\n",
+  "0\n",
+  "90\n",
+  "0\n",
+  "15\n"
+ ],
+ "py-a-lcs": [
+  "3\n",
+  "0\n",
+  "4\n",
+  "2\n",
+  "1\n"
+ ],
+ "py-a-intervalos": [
+  "2\n",
+  "3\n",
+  "1\n",
+  "3\n",
+  "2\n"
+ ],
+ "py-a-bfs": [
+  "3\n",
+  "-1\n",
+  "0\n",
+  "3\n",
+  "1\n"
+ ],
+ "py-a-componentes": [
+  "2\n",
+  "4\n",
+  "1\n",
+  "2\n",
+  "1\n"
+ ],
+ "py-b-corrige-tipo": [
+  "Daqui a 10 anos: 27\n",
+  "Daqui a 10 anos: 10\n",
+  "Daqui a 10 anos: 52\n"
+ ],
+ "py-b-maior-fatorial": [
+  "20 2432902008176640000\n"
+ ],
+ "py-b-relogio": [
+  "3\n",
+  "21\n",
+  "23\n",
+  "12\n",
+  "0\n",
+  "1\n"
+ ],
+ "py-b-copia": [
+  "original: 1 2 3\ndobrada: 2 4 6\n",
+  "original: 10\ndobrada: 20\n",
+  "original: 5 0 -2 7\ndobrada: 10 0 -4 14\n"
+ ],
+ "py-b-chamadas-fib": [
+  "fib=55 chamadas=177\n",
+  "fib=0 chamadas=1\n",
+  "fib=1 chamadas=1\n",
+  "fib=6765 chamadas=21891\n",
+  "fib=75025 chamadas=242785\n"
+ ],
+ "py-i-jarros": [
+  "6\n",
+  "4\n",
+  "-1\n",
+  "8\n",
+  "0\n",
+  "1\n",
+  "6\n"
+ ],
+ "py-i-labirinto": [
+  "5\n",
+  "-1\n",
+  "4\n",
+  "7\n",
+  "1\n"
+ ],
+ "py-i-travessia": [
+  "11\n",
+  "1\n",
+  "5\n",
+  "-1\n",
+  "-1\n"
+ ],
+ "py-i-custo": [
+  "2\n",
+  "20\n",
+  "0\n",
+  "6\n",
+  "6\n"
+ ],
+ "py-i-astar": [
+  "custo=5 bfs=10 astar=6\n",
+  "custo=8 bfs=25 astar=9\n",
+  "custo=10 bfs=19 astar=15\n",
+  "custo=-1 bfs=3 astar=3\n",
+  "custo=5 bfs=6 astar=6\n"
+ ],
+ "py-i-oito": [
+  "1\n",
+  "0\n",
+  "14\n",
+  "-1\n",
+  "-1\n",
+  "31\n"
+ ],
+ "py-i-velha": [
+  "X\n",
+  "empate\n",
+  "X\n",
+  "O\n",
+  "X\n",
+  "O\n"
+ ],
+ "py-i-nim": [
+  "A\nPG\n",
+  "B\nPGGGP\n",
+  "A\nPGGGPGGG\n",
+  "B\nPGGGPGGGPGGGP\n",
+  "A\nPGGGPGGGPGG\n",
+  "A\nPGGGPG\n"
+ ],
+ "py-i-alfabeta": [
+  "valor=3 minimax=4 alfabeta=3\n",
+  "valor=5 minimax=8 alfabeta=5\n",
+  "valor=7 minimax=2 alfabeta=2\n",
+  "valor=6 minimax=8 alfabeta=6\n",
+  "valor=6 minimax=16 alfabeta=10\n",
+  "valor=4 minimax=16 alfabeta=8\n"
+ ],
+ "py-i-rainhas": [
+  "1\n0\n",
+  "2\n1 3 0 2\n",
+  "4\n1 3 5 0 2 4\n",
+  "92\n0 4 7 5 2 6 1 3\n",
+  "0\n-\n",
+  "352\n0 2 5 7 1 3 8 6 4\n"
+ ],
+ "py-i-sudoku": [
+  "534678912\n672195348\n198342567\n859761423\n426853791\n713924856\n961537284\n287419635\n345286179\n",
+  "534678912\n672195348\n198342567\n859761423\n426853791\n713924856\n961537284\n287419635\n345286179\n",
+  "519748632\n783652419\n426139875\n357986241\n264317598\n198524367\n975863124\n832491756\n641275983\n"
+ ],
+ "py-i-coloracao": [
+  "0 1 2 0\n",
+  "impossivel\n",
+  "impossivel\n",
+  "0 1 0 1 2\n",
+  "0\n"
+ ],
+ "py-i-bayes": [
+  "0.1667\n",
+  "0.9000\n",
+  "0.0902\n",
+  "0.4000\n",
+  "1.0000\n"
+ ],
+ "py-i-pi": [
+  "3.11200\n",
+  "3.13728\n",
+  "3.60000\n",
+  "3.14465\n"
+ ],
+ "py-i-monty": [
+  "manter=332 trocar=668\n",
+  "manter=9998 trocar=20002\n",
+  "manter=1 trocar=0\n",
+  "manter=1702 trocar=3298\n"
+ ],
+ "py-i-markov": [
+  "sol=0.9000 chuva=0.1000\n",
+  "sol=0.8333 chuva=0.1667\n",
+  "sol=0.5560 chuva=0.4440\n",
+  "sol=1.0000 chuva=0.0000\n",
+  "sol=0.0000 chuva=1.0000\n"
+ ],
+ "py-i-bigramas": [
+  "gato\n",
+  "c\n",
+  "?\n",
+  "dois\n",
+  "sol\n"
+ ],
+ "py-i-gerar": [
+  "o gato viu o gato fugiu do rato e\n",
+  "a b a b a c a b a d\n",
+  "z\n",
+  "ele nao disse que ela disse nada\n"
+ ],
+ "py-i-autocompletar": [
+  "casa carro cafe\n",
+  "-\n",
+  "bala bola bolo\n",
+  "ab\n",
+  "zip zoo zebra\n"
+ ],
+ "py-m-estatistica": [
+  "media=3.8000 variancia=0.9600 desvio=0.9798\n",
+  "media=7.0000 variancia=0.0000 desvio=0.0000\n",
+  "media=3.0000 variancia=1.2500 desvio=1.1180\n",
+  "media=10.0000 variancia=0.0000 desvio=0.0000\n",
+  "media=0.0000 variancia=0.6667 desvio=0.8165\n"
+ ],
+ "py-m-normalizar": [
+  "0.000 0.667 0.667 0.667 1.000\n-1.837 0.204 0.204 0.204 1.225\n",
+  "0.000 0.500 1.000\n-1.225 0.000 1.225\n",
+  "0.000 0.333 0.667 1.000\n-1.342 -0.447 0.447 1.342\n",
+  "0.000 1.000\n-1.000 1.000\n"
+ ],
+ "py-m-treino-teste": [
+  "treino: 6 8 9 7 5 3 0 4\nteste: 1 2\n",
+  "treino: 7 3 2 8 5\nteste: 6 9 4 0 1\n",
+  "treino: 0 2 3 6\nteste: 5 4 1\n",
+  "treino: 18 4 14 11 7 8 19 10 12 13 1 3 9 6 16\nteste: 0 5 15 2 17\n",
+  "treino: 0\nteste: \n"
+ ],
+ "py-m-minimos": [
+  "a=2.0000 b=0.0000\n",
+  "a=1.9600 b=0.2200\n",
+  "a=-2.0000 b=5.0000\n",
+  "a=0.9629 b=6.1333\n"
+ ],
+ "py-m-erro": [
+  "mse=0.0000 r2=1.0000\n",
+  "mse=3.5000 r2=0.3000\n",
+  "mse=0.0220 r2=0.9971\n",
+  "mse=2.6667 r2=0.0000\n"
+ ],
+ "py-m-correlacao": [
+  "1.0000\n",
+  "-1.0000\n",
+  "0.8000\n",
+  "-0.4472\n"
+ ],
+ "py-m-gd1d": [
+  "x=3.0000 f=1.0000\n",
+  "x=3.0000 f=1.0000\n",
+  "x=1.9390 f=2.1256\n",
+  "x=2.9654 f=1.0012\n",
+  "x=3.0000 f=1.0000\n"
+ ],
+ "py-m-gd-linear": [
+  "a=2.0000 b=0.0000 mse=0.0000\n",
+  "a=2.0000 b=1.0000 mse=0.0000\n",
+  "a=-2.0000 b=5.0000 mse=0.0000\n",
+  "a=1.5104 b=0.4936 mse=0.8330\n"
+ ],
+ "py-m-taxas": [
+  "taxa=0.0001 mse=27.1431\ntaxa=0.0010 mse=10.9595\ntaxa=0.0100 mse=0.0524\ntaxa=0.0500 mse=0.0251\n",
+  "taxa=0.0200 mse=0.0433\ntaxa=0.1000 mse=0.0100\ntaxa=0.2000 diverge\n",
+  "taxa=0.0300 mse=0.0361\ntaxa=0.2000 diverge\n"
+ ],
+ "py-m-acuracia": [
+  "acuracia=0.6667 precisao=0.6667 revocacao=0.6667\n",
+  "acuracia=1.0000 precisao=0.0000 revocacao=0.0000\n",
+  "acuracia=0.0000 precisao=0.0000 revocacao=0.0000\n",
+  "acuracia=1.0000 precisao=1.0000 revocacao=1.0000\n",
+  "acuracia=0.8000 precisao=0.0000 revocacao=0.0000\n"
+ ],
+ "py-m-knn": [
+  "0\n1\n",
+  "1\n",
+  "2\n1\n1\n"
+ ],
+ "py-m-logistica": [
+  "w1=1.104 w2=1.104 b=-5.715 acuracia=1.000\n",
+  "w1=7.412 w2=7.412 b=-11.291 acuracia=1.000\n",
+  "w1=2.475 w2=2.475 b=0.000 acuracia=1.000\n",
+  "w1=0.038 w2=0.025 b=0.000 acuracia=0.500\n"
+ ],
+ "py-m-gini": [
+  "gini=0.5000 entropia=1.0000\n",
+  "gini=0.0000 entropia=0.0000\n",
+  "gini=0.6667 entropia=1.5850\n",
+  "gini=0.2188 entropia=0.5436\n"
+ ],
+ "py-m-toco": [
+  "limiar=5.0000 gini=0.0000\n",
+  "limiar=1.5000 gini=0.4000\n",
+  "sem divisao\n",
+  "limiar=5.0000 gini=0.0000\n",
+  "limiar=0.5000 gini=0.0000\n"
+ ],
+ "py-m-naive": [
+  "spam=-2.367 ham=-4.159 -> spam\n",
+  "spam=-3.060 ham=-3.753 -> spam\n",
+  "spam=-0.693 ham=-0.693 -> ham\n"
+ ],
+ "py-m-kmeans": [
+  "1.333 1.333\n8.667 8.667\ninercia=2.667\n",
+  "0.500 0.500\n5.500 5.500\n9.500 0.500\ninercia=3.000\n",
+  "1.000 1.000\ninercia=8.000\n",
+  "1.000 1.000\n2.000 2.000\n3.000 3.000\n4.000 4.000\n5.000 5.000\ninercia=0.000\n",
+  "0.833 1.167\n3.900 5.100\ninercia=10.233\n"
+ ],
+ "py-m-cotovelo": [
+  "k=1 inercia=182.875\nk=2 inercia=19.333\nk=3 inercia=3.167\nk=4 inercia=2.333\n",
+  "k=1 inercia=536.333\nk=2 inercia=203.000\nk=3 inercia=202.000\n",
+  "k=1 inercia=32.000\nk=2 inercia=8.000\nk=3 inercia=0.000\n"
+ ],
+ "py-m-perceptron": [
+  "w1=2 w2=1 b=-3 epocas=6\n",
+  "w1=1 w2=1 b=-1 epocas=4\n",
+  "nao convergiu\n",
+  "w1=-1 w2=0 b=0 epocas=3\n"
+ ],
+ "py-m-xor": [
+  "0 0 -> 0.017\n0 1 -> 0.980\n1 0 -> 0.984\n1 1 -> 0.016\n",
+  "0 0 -> 0.024\n0 1 -> 0.972\n1 0 -> 0.978\n1 1 -> 0.021\n",
+  "0 0 -> 0.537\n0 1 -> 0.490\n1 0 -> 0.547\n1 1 -> 0.502\n",
+  "0 0 -> 0.512\n0 1 -> 0.478\n1 0 -> 0.517\n1 1 -> 0.483\n"
+ ],
+ "py-m-formas": [
+  "p=0.996 classe=1\n",
+  "p=0.001 classe=0\n",
+  "p=0.986 classe=1\n",
+  "p=0.003 classe=0\n"
+ ]
+}

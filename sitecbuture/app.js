@@ -10,12 +10,12 @@
   const J = {
     pt: { dlWin: "Baixar para Windows", dlLinux: "Baixar para Linux", free: "Baixar grátis", copy: "Copiar", copied: "Copiado", byHand: "Copie à mão", copyCode: "Copiar Pix copia e cola",
           soon: "em breve", first: "A primeira versão está a caminho. Acompanhe na página de versões do GitHub.", noVideo: "Seu navegador não toca vídeo.", dlVideo: "Baixe o trailer",
-          title: "C-Buture — IDE de C e Assembly para iniciantes", desc: "IDE gratuita de C e Assembly x86-64 para quem está começando: compilador incluso, erros explicados em português, depurador visual e trilhas de estudo. Windows e Linux.",
-          ogDesc: "Erros explicados em português, depurador visual, Assembly x86-64 e 247 aulas e exercícios. Grátis para Windows e Linux.", other: "EN", loc: "pt-BR", capLabel: "Português", capLang: "pt", suffix: "" },
+          title: "C-Buture — IDE de C, Assembly e Python para iniciantes", desc: "IDE gratuita de C, Assembly x86-64 e Python para quem está começando: compilador incluso, erros explicados em português, depurador visual e trilhas de estudo, de algoritmos a inteligência artificial e machine learning. Windows e Linux.",
+          ogDesc: "Erros explicados em português, depurador visual, Assembly x86-64, Python e 402 aulas e exercícios. Grátis para Windows e Linux.", other: "EN", loc: "pt-BR", capLabel: "Português", capLang: "pt", suffix: "" },
     en: { dlWin: "Download for Windows", dlLinux: "Download for Linux", free: "Download free", copy: "Copy", copied: "Copied", byHand: "Copy by hand", copyCode: "Copy Pix copy-and-paste code",
           soon: "soon", first: "The first version is on its way. Follow the releases page on GitHub.", noVideo: "Your browser cannot play video.", dlVideo: "Download the trailer",
-          title: "C-Buture — a C and Assembly IDE for beginners", desc: "Free C and x86-64 Assembly IDE for beginners: built-in compiler, plain-language errors, a visual debugger and study tracks. Windows and Linux.",
-          ogDesc: "Plain-language errors, a visual debugger, x86-64 Assembly and 247 lessons and exercises. Free for Windows and Linux.", other: "PT", loc: "en-US", capLabel: "English", capLang: "en", suffix: "-en" },
+          title: "C-Buture — a C, Assembly and Python IDE for beginners", desc: "Free C, x86-64 Assembly and Python IDE for beginners: built-in compiler, plain-language errors, a visual debugger and study tracks, from algorithms to artificial intelligence and machine learning. Windows and Linux.",
+          ogDesc: "Plain-language errors, a visual debugger, x86-64 Assembly, Python and 402 lessons and exercises. Free for Windows and Linux.", other: "PT", loc: "en-US", capLabel: "English", capLang: "en", suffix: "-en" },
   };
   const detect = () => {
     try {

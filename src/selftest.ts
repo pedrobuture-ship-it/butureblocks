@@ -487,7 +487,7 @@ export async function runSelftest(dir: string): Promise<void> {
     const { ASM_TEMPLATES } = await import("@/asm/templates");
     (document.querySelector(".scheme > button") as HTMLButtonElement).click();
     await sleep(120);
-    check("seletor de esquema lista C e ASM", document.querySelectorAll(".scheme .dropdown button").length === 2 && document.querySelector(".scheme .dropdown button.cur")?.getAttribute("data-mode") === "c");
+    check("seletor de esquema lista C, Python e ASM", document.querySelectorAll(".scheme .dropdown button").length === 3 && document.querySelector(".scheme .dropdown button.cur")?.getAttribute("data-mode") === "c");
     (document.querySelector('.scheme .dropdown button[data-mode="asm"]') as HTMLButtonElement).click();
     await sleep(300);
     check("clicar em ASM troca o modo", app().mode === "asm" && document.documentElement.dataset.mode === "asm" && activeTab(app()).name === "main.s", `${app().mode} ${activeTab(app()).name}`);

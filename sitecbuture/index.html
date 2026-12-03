@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>C-Buture — IDE de C e Assembly para iniciantes</title>
-  <meta name="description" content="IDE gratuita de C e Assembly x86-64 para quem está começando: compilador incluso, erros explicados em português, depurador visual e trilhas de estudo. Windows e Linux.">
+  <title>C-Buture — IDE de C, Assembly e Python para iniciantes</title>
+  <meta name="description" content="IDE gratuita de C, Assembly x86-64 e Python para quem está começando: compilador incluso, erros explicados em português, depurador visual e trilhas de estudo, de algoritmos a inteligência artificial e machine learning. Windows e Linux.">
   <meta name="theme-color" content="#000000">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="C-Buture — IDE de C e Assembly para iniciantes">
-  <meta property="og:description" content="Erros explicados em português, depurador visual, Assembly x86-64 e 247 aulas e exercícios. Grátis para Windows e Linux.">
+  <meta property="og:title" content="C-Buture — IDE de C, Assembly e Python para iniciantes">
+  <meta property="og:description" content="Erros explicados em português, depurador visual, Assembly x86-64, Python e 402 aulas e exercícios. Grátis para Windows e Linux.">
   <meta property="og:image" content="assets/trailer-poster.jpg">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -35,7 +35,7 @@
     <section class="hero">
       <img class="hero-icon" src="assets/logo.svg" alt="Logotipo do C-Buture: uma coruja" data-i18n-alt="a0" width="148" height="148">
       <h1>C-Buture</h1>
-      <p class="hero-sub" data-i18n="k6">Aprenda C e Assembly de verdade.<br>Com os erros explicados em português.</p>
+      <p class="hero-sub" data-i18n="k6">Aprenda C, Assembly e Python de verdade.<br>Com os erros explicados em português.</p>
       <div class="hero-cta">
         <a class="btn-primary" id="cta-main" href="#baixar" data-i18n="k7">Baixar grátis</a>
         <a class="link-arrow" href="#trailer" data-i18n="k8">Ver o trailer</a>
@@ -90,8 +90,24 @@
         </article>
         <article class="tile">
           <img src="assets/shots/trilha.webp" alt="Exercício de trilha concluído com os testes passando" data-i18n-alt="a6" loading="lazy" width="1600" height="1000">
-          <h3 data-i18n="k21">247 aulas e exercícios</h3>
-          <p data-i18n="k22">Algoritmos, Estruturas de Dados, Análise de Algoritmos e quatro trilhas de Assembly, corrigidos na hora.</p>
+          <h3 data-i18n="k21">402 aulas e exercícios</h3>
+          <p data-i18n="k22">Algoritmos, Estruturas de Dados, Análise de Algoritmos, Assembly, Python, Inteligência Artificial e Machine Learning, corrigidos na hora.</p>
+        </article>
+        <article class="tile">
+          <h3 data-i18n="k77">Python que vira C</h3>
+          <p data-i18n="k78">Escreva Python e veja o C e o assembly que o seu código vira, linha por linha. Roda como o Python de verdade, mas compilado, e o depurador anda nas linhas do <code>.py</code>.</p>
+          <pre class="code" aria-hidden="true"><code>def fib(n):
+    return n if n &lt; 2 else fib(n-1) + fib(n-2)
+
+print(fib(40))
+<span class="dim">→ int64_t fib(int64_t n) { … }</span></code></pre>
+        </article>
+        <article class="tile dark">
+          <h3 data-i18n="k79">IA e Machine Learning do zero</h3>
+          <p data-i18n="k80">Busca, A*, minimax, Bayes e modelos de linguagem. Regressão, descida do gradiente, k-means e uma rede neural com retropropagação, sem bibliotecas: só Python e matemática.</p>
+          <pre class="code" aria-hidden="true"><code>a = a - taxa * ga
+b = b - taxa * gb
+<span class="dim">→ a=2.0000 b=0.0000 mse=0.0000</span></code></pre>
         </article>
       </div>
 
@@ -161,7 +177,7 @@
         <span class="photo"><img src="assets/pedro.jpg" alt="Foto de Pedro Buture" data-i18n-alt="a8" width="560" height="621" loading="lazy"></span>
         <div>
           <h2>Pedro Buture</h2>
-          <p class="lead" data-i18n="k57">Criei o C-Buture para que aprender C e Assembly fosse menos assustador: erros que dá para entender, um depurador que mostra a memória e exercícios que corrigem na hora.</p>
+          <p class="lead" data-i18n="k57">Criei o C-Buture para que aprender C, Assembly e Python fosse menos assustador: erros que dá para entender, um depurador que mostra a memória e exercícios que corrigem na hora.</p>
         </div>
       </div>
       <div class="about-more">
@@ -209,6 +225,7 @@
         <details><summary data-i18n="k69">Posso usar na minha aula ou curso?</summary><p data-i18n="k70">Pode, desde que seja sem fins comerciais e com o crédito ao autor. Para um curso pago, fale comigo antes.</p></details>
         <details><summary data-i18n="k71">Funciona no Mac?</summary><p data-i18n="k72">Ainda não. Por enquanto, só Windows e Linux.</p></details>
         <details><summary data-i18n="k73">Que Assembly ele ensina?</summary><p data-i18n="k74">x86-64 em sintaxe Intel (<code>mov rax, 5</code>), o mesmo do seu processador, montado pelo GNU as. Funciona igual no Windows e no Linux graças à biblioteca Buture.</p></details>
+        <details><summary data-i18n="k81">Que Python ele ensina?</summary><p data-i18n="k82">Um subconjunto do Python (números, textos, listas, tuplas, dicionários, conjuntos, funções, <code>math</code>, <code>random</code> e <code>heapq</code>) que o app traduz para C e compila com o GCC. Ainda não há classes, <code>try/except</code> nem bibliotecas externas como NumPy. As trilhas de Algoritmos, IA e Machine Learning são escritas nesse subconjunto.</p></details>
       </div>
     </section>
   </main>

@@ -24,7 +24,7 @@ pub struct Entry {
     pub path: String,
 }
 
-/// Lista arquivos .c, .h e de assembly (.s, .S, .asm) de uma pasta (até 3 níveis), ignorando pastas ocultas.
+/// Lista arquivos .c, .h, de assembly (.s, .S, .asm) e Python (.py) de uma pasta (até 3 níveis), ignorando pastas ocultas.
 #[tauri::command]
 pub fn list_project(dir: String) -> Result<Vec<Entry>, String> {
     fn walk(dir: &Path, root: &Path, depth: u8, out: &mut Vec<Entry>) {
@@ -41,7 +41,7 @@ pub fn list_project(dir: String) -> Result<Vec<Entry>, String> {
                 if depth < 3 {
                     walk(&p, root, depth + 1, out);
                 }
-            } else if matches!(p.extension().and_then(|x| x.to_str()), Some("c" | "h" | "s" | "S" | "asm")) {
+            } else if matches!(p.extension().and_then(|x| x.to_str()), Some("c" | "h" | "s" | "S" | "asm" | "py")) {
                 let rel = p.strip_prefix(root).unwrap_or(&p).to_string_lossy().replace('\\', "/");
                 out.push(Entry { name: rel, path: p.to_string_lossy().into_owned() });
             }

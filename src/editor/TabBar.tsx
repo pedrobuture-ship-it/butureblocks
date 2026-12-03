@@ -79,7 +79,7 @@ export function TabBar() {
           onAuxClick={(e) => e.button === 1 && void closeTab(t.id)}
           title={t.path ?? t.name}
         >
-          <span className={`tfi ${/\.h$/i.test(t.name) ? "h" : t.mode === "asm" ? "s" : "c"}`}>{/\.h$/i.test(t.name) ? "H" : t.mode === "asm" ? "S" : "C"}</span>
+          <span className={`tfi ${/\.h$/i.test(t.name) ? "h" : t.mode === "asm" ? "s" : t.mode === "py" ? "py" : "c"}`}>{/\.h$/i.test(t.name) ? "H" : t.mode === "asm" ? "S" : t.mode === "py" ? "Py" : "C"}</span>
           {t.learnId && <Trophy size={13} className="tmis" />}
           <span className="tname">{t.name}</span>
           {t.path && isDirty(t) && <span className="tdirty">●</span>}
