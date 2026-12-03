@@ -1,6 +1,7 @@
 import {
   Bug, Compass, Cpu, Eye, FileCode2, FilePlus, FileText, FolderOpen, Hammer, Info, Keyboard, LibraryBig, PanelBottom, PanelLeft, PanelRight, Play, Plus, RefreshCw, Save, SaveAll,
   Search, Settings as SettingsIcon, Square, StepForward, WandSparkles, X, TriangleAlert, CircleX, type LucideIcon,
+  CircuitBoard,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { dbgContinue } from "@/debug/session";
@@ -34,6 +35,9 @@ function useActivity() {
   const dbg = useApp((s) => s.debug);
   const tc = useApp((s) => s.toolchain);
   const name = useApp((s) => activeTab(s).name);
+  const mode = useApp((s) => s.mode);
+  // o modo Circuitos não usa o compilador
+  if (mode === "circ") return { text: t("act.idle"), kind: "idle" as const, name };
   if (tc === null) return { text: t("act.noCompiler"), kind: "fail" as const };
   if (build_.status === "compiling") return { text: t("act.compiling"), kind: "busy" as const };
   if (dbg.status === "paused") return { text: `${t("act.paused")} ${dbg.line ?? "—"}`, kind: "busy" as const, name };
@@ -112,7 +116,7 @@ export function MenuBar() {
     return () => window.removeEventListener("mousedown", away);
   }, []);
 
-  const menus: { id: string; label: Key; items: Item[] }[] = [
+  const allMenus: { id: string; label: Key; items: Item[] }[] = [
     {
       id: "file",
       label: "menu.file",
@@ -160,6 +164,8 @@ export function MenuBar() {
       ],
     },
   ];
+  // o modo Circuitos não compila nem depura: sem o menu Executar
+  const menus = mode === "circ" ? allMenus.filter((m) => m.id !== "run") : allMenus;
 
   const ver = tc ? tc.version.replace(/\s*\(.*?\)\s*/, " ").replace(/^.*?(\d+\.\d+(\.\d+)?).*$/, "$1") : "";
   return (
@@ -174,6 +180,10 @@ export function MenuBar() {
           ) : mode === "py" ? (
             <>
               Python <span>Buture</span>
+            </>
+          ) : mode === "circ" ? (
+            <>
+              Circuitos <span>Buture</span>
             </>
           ) : (
             <>
@@ -213,6 +223,7 @@ export function MenuBar() {
         ))}
       </nav>
 
+      {mode !== "circ" && (
       <div className="tgroup">
         {stopping ? (
           <button className="tbtn stop" title={`${t("tb.stop")} (${labelFor(scheme, "stop")})`} aria-label={t("tb.stop")} onClick={() => void (dbg !== "off" ? stopDebug() : stopRun())}>
@@ -233,19 +244,20 @@ export function MenuBar() {
           </button>
         )}
       </div>
+      )}
 
       <div className="scheme" title={t("tb.scheme")}>
         <button className={open === "scheme" ? "on" : ""} onClick={() => setOpen(open === "scheme" ? null : "scheme")} aria-haspopup="menu">
           <img src="/logo.svg" alt="" />
           <span>ButureBlocks</span>
           <span className="sep">›</span>
-          <span>{mode === "asm" ? "ASM" : mode === "py" ? "PY" : "C"}</span>
+          <span>{mode === "asm" ? "ASM" : mode === "py" ? "PY" : mode === "circ" ? "CIRC" : "C"}</span>
           {ver && <span className="dim">· {ver}</span>}
           <span className="dim">⌄</span>
         </button>
         {open === "scheme" && (
           <div className="dropdown panel" role="menu">
-            {(["c", "py", "asm"] as const).map((m) => (
+            {(["c", "py", "asm", "circ"] as const).map((m) => (
               <button
                 key={m}
                 data-mode={m}
@@ -255,7 +267,7 @@ export function MenuBar() {
                   setMode(m);
                 }}
               >
-                <span className="mi">{m === "c" ? <FileText size={15} /> : m === "py" ? <FileCode2 size={15} /> : <Cpu size={15} />}{t(m === "c" ? "scheme.c" : m === "py" ? "scheme.py" : "scheme.asm")}</span>
+                <span className="mi">{m === "c" ? <FileText size={15} /> : m === "py" ? <FileCode2 size={15} /> : m === "circ" ? <CircuitBoard size={15} /> : <Cpu size={15} />}{t(m === "c" ? "scheme.c" : m === "py" ? "scheme.py" : m === "circ" ? "scheme.circ" : "scheme.asm")}</span>
               </button>
             ))}
           </div>

@@ -1,3 +1,4 @@
+import { instantiate, useCircRun } from "@/circ/exercise";
 import { invoke } from "@tauri-apps/api/core";
 import { appCacheDir } from "@tauri-apps/api/path";
 import { open, save } from "@tauri-apps/plugin-dialog";
@@ -70,7 +71,7 @@ export function belongsToTab(tab: Pick<Tab, "id" | "path">, d: Diagnostic): bool
 export function liveEligible(tab: Pick<Tab, "name" | "path">): boolean {
   if (tab.name.endsWith(".h")) return false;
   // o montador checa um arquivo isolado sem problema; só o C precisa dos #include do projeto
-  if (modeOfName(tab.name) === "asm" || modeOfName(tab.name) === "py") return true;
+  if (modeOfName(tab.name) === "asm" || modeOfName(tab.name) === "py" || modeOfName(tab.name) === "circ") return true;
   const proj = app().project;
   return !(proj && tab.path && isInside(proj.dir, tab.path));
 }
@@ -212,7 +213,7 @@ export async function openPath(path: string): Promise<void> {
 }
 
 const fileFilter = (m: CodeMode): { name: string; extensions: string[] } =>
-  m === "asm" ? { name: "Assembly", extensions: ["s", "S", "asm"] } : m === "py" ? { name: "Python", extensions: ["py"] } : { name: "C", extensions: ["c", "h"] };
+  m === "circ" ? { name: "Circuito", extensions: ["cir"] } : m === "asm" ? { name: "Assembly", extensions: ["s", "S", "asm"] } : m === "py" ? { name: "Python", extensions: ["py"] } : { name: "C", extensions: ["c", "h"] };
 
 export async function openFileDialog(): Promise<void> {
   const picked = await open({
@@ -341,6 +342,7 @@ function pyDiagnostics(res: PyResult): Diagnostic[] {
 async function runLiveCheck(): Promise<void> {
   const s = app();
   const tab = activeTab(s);
+  if (tab.mode === "circ") return;
   if (tab.mode === "py") {
     // o tradutor roda aqui mesmo, sem chamar o GCC: a checagem é instantânea e não depende do compilador
     const doc = tab.doc;
@@ -479,6 +481,7 @@ async function buildPy(composeFn?: ComposeFn): Promise<BuildOutcome | null> {
 
 export async function build(composeFn?: ComposeFn): Promise<BuildOutcome | null> {
   const s = app();
+  if (activeTab(s).mode === "circ") return null;
   if (!s.toolchain) {
     s.toast(tr("tc.missing"), "bad");
     return null;
@@ -609,6 +612,7 @@ export async function sendTerminalInput(data: string): Promise<void> {
 
 export async function startDebug(): Promise<void> {
   const s = app();
+  if (activeTab(s).mode === "circ") return;
   if (s.debug.status !== "off") return;
   if (s.running) await stopRun();
   if (!s.toolchain?.gdb) {
@@ -649,7 +653,8 @@ export function openItem(id: string): void {
     return;
   }
   const existing = s.tabs.find((t) => t.learnId === id);
-  if (existing) s.set({ activeId: existing.id, readId: null, learnRun: null });
+  if (existing) s.set({ activeId: existing.id, readId: null, learnRun: null, mode: existing.mode });
+  else if (item.kind === "circuit") newTab(instantiate(item, useCircRun.getState().seed(id)).cir, `${id}.cir`, id, "circ");
   else newTab((loc(item, useSettings.getState().lang) as typeof item).starter, `${id}.${extOf(modeOfItem(id))}`, id, modeOfItem(id));
 }
 

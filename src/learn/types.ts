@@ -78,7 +78,48 @@ export interface Lab extends Base {
   answer: Complexity;
 }
 
-export type Item = Lesson | Program | Quiz | Lab;
+export type CircUnit = "V" | "A" | "Ω" | "W" | "Hz" | "F" | "H" | "s" | "S" | "dB" | "°" | "";
+
+/** Uma pergunta numérica de um exercício de análise ("calcule o V_D"). `expr` é calculada no circuito sorteado. */
+export interface CircAsk {
+  id: string;
+  label: string;
+  unit: CircUnit;
+  expr: string;
+  /** erro relativo aceito (padrão 3%) */
+  tol?: number;
+  /** erro absoluto aceito, para valores perto de zero */
+  abs?: number;
+}
+/** Uma exigência de um projeto: o valor medido no circuito do aluno tem de cair entre `min` e `max` (expressões). */
+export interface CircCheck {
+  label: string;
+  expr: string;
+  min?: string;
+  max?: string;
+}
+/**
+ * Exercício do modo Circuitos. `analyze`: o circuito vem pronto e o aluno calcula; `design`: o aluno monta o circuito
+ * que cumpre as exigências; `fix`: o circuito vem com defeito e o aluno o conserta.
+ */
+export interface CircuitEx extends Base {
+  kind: "circuit";
+  type: "analyze" | "design" | "fix";
+  brief: string;
+  hint: string;
+  /** o circuito em texto `.cir`; `{R1}` vira o valor sorteado */
+  cir: string;
+  /** valores possíveis de cada variável sorteada */
+  vars?: Record<string, number[]>;
+  asks?: CircAsk[];
+  checks?: CircCheck[];
+  /** tipos de componente liberados na paleta (projeto) */
+  allowed?: string[];
+  /** um circuito que cumpre o exercício (projeto e conserto), pronto ou calculado a partir dos valores sorteados; só os testes usam */
+  solution?: string | ((v: Record<string, number>) => string);
+}
+
+export type Item = Lesson | Program | Quiz | Lab | CircuitEx;
 
 export interface Module {
   id: string;

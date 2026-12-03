@@ -185,6 +185,7 @@ kbd { font-family: var(--font-ui); font-size: 11px; padding: 1px 7px; margin-lef
 .stage { flex: 1; min-height: 0; display: flex; }
 .stage.hidden { display: none; }
 .stage.with-learn { display: grid; grid-template-columns: minmax(300px, 40%) minmax(0, 1fr); gap: 10px; }
+.stage.with-learn.circ-stage { grid-template-columns: minmax(280px, 26%) minmax(0, 1fr); }
 .work { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .editor-wrap { flex: 1; min-height: 120px; overflow: hidden; position: relative; }
 .editor-host, .editor-host .cm-editor { height: 100%; }

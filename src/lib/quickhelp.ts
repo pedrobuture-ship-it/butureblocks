@@ -67,7 +67,7 @@ export const C_DOCS: Record<string, CFn> = {
 export function quickHelp(word: string, mode: CodeMode, lang: Lang): QuickHelp | null {
   const pt = lang === "pt";
   const w = word.toLowerCase();
-  if (!w) return null;
+  if (!w || mode === "circ") return null;
   if (mode === "asm") {
     const ins = instrOf(w);
     if (ins) return { title: ins.op, sig: ins.syntax, text: pt ? ins.pt : ins.en, extra: [{ k: "Flags", v: ins.flags }] };

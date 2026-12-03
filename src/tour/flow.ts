@@ -30,6 +30,13 @@ export const SAMPLES: Record<CodeMode, { name: string; broken: string; fixed: st
     fixed: 'total = 20 + 22\nprint("Total:", total)\nprint("Fim")\n',
     bpLine: 2,
   },
+  // o tour nunca roda no modo Circuitos (passa pelo C): a entrada só completa o tipo
+  circ: {
+    name: "tour.c",
+    broken: '#include <stdio.h>\n\nint main(void) {\n    int total = 20 + 22;\n    printf("Total: %d\\n", total)\n    return 0;\n}\n',
+    fixed: '#include <stdio.h>\n\nint main(void) {\n    int total = 20 + 22;\n    printf("Total: %d\\n", total);\n    return 0;\n}\n',
+    bpLine: 5,
+  },
 };
 
 interface Snapshot {
@@ -75,7 +82,9 @@ export function startTour(): boolean {
     settings: { bottomOpen: st.bottomOpen, bottomH: st.bottomH, bottomMax: st.bottomMax, sidebar: st.sidebar, inspector: st.inspector },
   };
   tourTabId = null;
-  s.set({ welcomeOpen: false, settingsOpen: false, aboutOpen: false, shortcutsOpen: false, quickOpen: false, readId: null, tour: { step: 0, busy: false } });
+  // o tour mostra o editor e a depuração: o modo Circuitos não tem isso, então ele passa pelo C
+  if (s.mode === "circ") setMode("c");
+  app().set({ welcomeOpen: false, settingsOpen: false, aboutOpen: false, shortcutsOpen: false, quickOpen: false, readId: null, tour: { step: 0, busy: false } });
   return true;
 }
 
@@ -105,7 +114,7 @@ export async function endTour(): Promise<void> {
 const ACTIONS: Record<TourAction, () => Promise<void>> = {
   async sample() {
     const m = app().mode;
-    const smp = SAMPLES[m];
+    const smp = SAMPLES[m === "circ" ? "c" : m];
     useSettings.getState().set({ bottomOpen: true, bottomMax: false, sidebar: true });
     const t = newTab(smp.broken, smp.name, undefined, m);
     tourTabId = t.id;
@@ -121,7 +130,7 @@ const ACTIONS: Record<TourAction, () => Promise<void>> = {
   },
   async "fix-run"() {
     if (!tourTabId) return;
-    setDoc(tourTabId, SAMPLES[app().mode].fixed);
+    setDoc(tourTabId, SAMPLES[app().mode === "circ" ? "c" : app().mode].fixed);
     await sleep(300);
     app().set({ bottomTab: "terminal" });
     await runActive();
@@ -135,13 +144,13 @@ const ACTIONS: Record<TourAction, () => Promise<void>> = {
   async breakpoint() {
     if (!tourTabId) return;
     const have = app().breakpoints[tourTabId] ?? [];
-    const line = SAMPLES[app().mode].bpLine;
+    const line = SAMPLES[app().mode === "circ" ? "c" : app().mode].bpLine;
     if (!have.includes(line)) toggleBreakpoint(tourTabId, null, line);
     await sleep(200);
   },
   async debug() {
     useSettings.getState().set({ bottomOpen: true });
-    const line = SAMPLES[app().mode].bpLine;
+    const line = SAMPLES[app().mode === "circ" ? "c" : app().mode].bpLine;
     await startDebug();
     // para primeiro no main; segue até o breakpoint do exemplo
     if (await waitFor(() => app().debug.status === "paused", 12000)) {

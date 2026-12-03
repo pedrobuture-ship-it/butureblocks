@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { dbgContinue, dbgFinish, dbgNext, dbgStep, toggleBreakpoint } from "@/debug/session";
 import { Editor } from "@/editor/Editor";
 import { TabBar } from "@/editor/TabBar";
+import { CircWork } from "@/circ/CircWork";
 import { Library } from "@/library/Library";
 import { useLibrary } from "@/library/state";
 import { About, ConfirmDialog, Settings, Shortcuts, ToolchainSetup, Toasts, UpdateDialog, Welcome } from "@/hud/Dialogs";
@@ -97,6 +98,7 @@ export default function App() {
   const libraryOpen = useLibrary((s) => s.open);
   const shortcutsOpen = useApp((s) => s.shortcutsOpen);
   const readId = useApp((s) => s.readId);
+  const mode = useApp((s) => s.mode);
   const quickOpen = useApp((s) => s.quickOpen);
   const welcomeOpen = useApp((s) => s.welcomeOpen);
   const termFull = useApp((s) => s.termFull);
@@ -142,17 +144,21 @@ export default function App() {
         <section className="center">
           <TabBar />
           {reading && learnItem && <LearnPane item={learnItem} full />}
-          <div className={`stage ${learnItem && !reading ? "with-learn" : ""} ${reading ? "hidden" : ""}`}>
+          <div className={`stage ${learnItem && !reading ? "with-learn" : ""} ${mode === "circ" ? "circ-stage" : ""} ${reading ? "hidden" : ""}`}>
             {learnItem && !reading && <LearnPane item={learnItem} full={false} />}
-            <div className="work">
-              <div className="editor-col panel">
-                <JumpBar />
-                <div className="editor-wrap">
-                  <Editor />
+            {mode === "circ" ? (
+              <CircWork />
+            ) : (
+              <div className="work">
+                <div className="editor-col panel">
+                  <JumpBar />
+                  <div className="editor-wrap">
+                    <Editor />
+                  </div>
                 </div>
+                {settings.bottomOpen && <BottomPanel />}
               </div>
-              {settings.bottomOpen && <BottomPanel />}
-            </div>
+            )}
           </div>
         </section>
         {settings.inspector && <Inspector />}

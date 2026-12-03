@@ -28,6 +28,9 @@ export interface ItemTr {
   hint?: string;
   c?: string[];
   qs?: QTr[];
+  /** exercícios de circuito: rótulos das perguntas e das exigências */
+  asks?: string[];
+  checks?: string[];
 }
 export interface MetaTr {
   title: string;

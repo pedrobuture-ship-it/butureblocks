@@ -3,6 +3,7 @@ import en from "./en.json";
 import { PY_EN, PY_META, translatePyComments } from "./py/h";
 import "./py/tracks";
 import "@/library/books";
+import "@/circ/content/tracks";
 import type { Item, Module, Track } from "./types";
 
 /** Tradução em inglês das trilhas. As trilhas são escritas em português; o inglês é uma camada por cima, por id. */
@@ -19,6 +20,8 @@ interface ItemTr {
   hint?: string;
   c?: string[];
   qs?: QTr[];
+  asks?: string[];
+  checks?: string[];
 }
 interface MetaTr {
   title: string;
@@ -66,6 +69,16 @@ export function loc(item: Item, lang: Lang): Item {
       break;
     case "lab":
       out = { ...item, title: tr.title, brief: tr.brief ?? item.brief, hint: tr.hint ?? item.hint, starter: (item.id.startsWith("py-") || item.id.startsWith("bk-") ? translatePyComments : translateComments)(item.starter, tr.c) };
+      break;
+    case "circuit":
+      out = {
+        ...item,
+        title: tr.title,
+        brief: tr.brief ?? item.brief,
+        hint: tr.hint ?? item.hint,
+        asks: item.asks?.map((a, i) => ({ ...a, label: tr.asks?.[i] ?? a.label })),
+        checks: item.checks?.map((c, i) => ({ ...c, label: tr.checks?.[i] ?? c.label })),
+      };
       break;
     case "quiz":
       out = {

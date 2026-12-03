@@ -385,7 +385,7 @@ export function Welcome() {
       <div className="welcome">
         <div className="l">
           <img src="/logo.svg" alt="" />
-          <h2>{mode === "asm" ? "Assembly Buture" : mode === "py" ? "Python Buture" : "ButureBlocks"}</h2>
+          <h2>{mode === "asm" ? "Assembly Buture" : mode === "py" ? "Python Buture" : mode === "circ" ? "Circuitos Buture" : "ButureBlocks"}</h2>
           <p>{t("welcome.sub")}</p>
           <p>{labelFor(scheme, "run")} · {labelFor(scheme, "quickOpen")}</p>
         </div>

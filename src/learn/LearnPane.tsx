@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, Check, FlaskConical, Lightbulb, Play, RotateCcw, X } from "lucide-react";
 import { useMemo, useState } from "react";
+import { CircuitView } from "@/circ/CircuitView";
 import { useT } from "@/lib/i18n";
 import { useSettings } from "@/store/settings";
 import { loc, trackTitle } from "./localize";
@@ -378,6 +379,7 @@ export function LearnPane({ item: rawItem, full }: { item: Item; full: boolean }
         {item.kind === "quiz" && <QuizView key={item.id} quiz={item} />}
         {item.kind === "program" && <ProgramView p={item} />}
         {item.kind === "lab" && <LabView key={item.id} l={item} />}
+        {item.kind === "circuit" && <CircuitView key={item.id} ex={item} />}
       </div>
     </section>
   );

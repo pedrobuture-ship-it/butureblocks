@@ -597,4 +597,40 @@ html[data-drag="x"], html[data-drag="x"] * { cursor: col-resize !important; }
   --prim-press: #9a3fd0;
 }
 
+/* modo Circuitos: verde de placa de circuito */
+:root[data-mode="circ"] {
+  --accent: #1a7f55;
+  --accent-deep: #11694a;
+  --brand-fill: #1fa56c;
+  --brand-fill-hover: #2bbb7d;
+  --on-brand-fill: #ffffff;
+  --brand-logo: #1fa56c;
+  --peach: rgb(31 165 108 / 0.2);
+  --peach-soft: rgb(31 165 108 / 0.1);
+  --focus: #1fa56c;
+  --prim-top: #1fa56c;
+  --prim-bot: #1fa56c;
+  --prim-edge: #1fa56c;
+  --prim-top-hover: #2bbb7d;
+  --prim-bot-hover: #2bbb7d;
+  --prim-press: #11694a;
+}
+:root[data-mode="circ"][data-theme="dark"] {
+  --accent: #3ddc97;
+  --accent-deep: #6ee8b3;
+  --on-accent: #06281a;
+  --brand-fill: #3ddc97;
+  --brand-fill-hover: #6ee8b3;
+  --on-brand-fill: #06281a;
+  --brand-logo: #3ddc97;
+  --peach: rgb(61 220 151 / 0.26);
+  --peach-soft: rgb(61 220 151 / 0.12);
+  --focus: #3ddc97;
+  --prim-top: #3ddc97;
+  --prim-bot: #3ddc97;
+  --prim-edge: #3ddc97;
+  --prim-press: #25b97a;
+}
+.tfi.circ { background: #1fa56c; }
+
 .upd-notes { white-space: pre-wrap; font: inherit; font-size: 13px; max-height: 260px; overflow: auto; margin: 10px 0 0; padding: 10px 12px; border-radius: var(--r-field); background: var(--surface-2); border: 1px solid var(--sep); }
