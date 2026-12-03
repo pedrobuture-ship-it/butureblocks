@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronLeft, CircleHelp, Code2, Library as LibraryIcon, Sparkles, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Inline, Markdown } from "@/learn/Markdown";
 import { moduleStars } from "@/learn/game";
 import { useGame } from "@/learn/Gamify";
@@ -34,39 +34,27 @@ function useBookStats(book: Book) {
   }, [book, game]);
 }
 
-function Shelf({ anim }: { anim: boolean }) {
+function Shelf() {
   const t = useT();
   const lang = useSettings((s) => s.lang);
   const lib = useLibrary();
-  const [busy, setBusy] = useState<{ id: string; kind: "opening" | "shake" } | null>(null);
   const click = (b: Book) => {
-    if (busy) return;
-    if (b.status === "soon") {
-      setBusy({ id: b.id, kind: "shake" });
-      useApp.getState().toast(t("lib.soon"));
-      setTimeout(() => setBusy(null), anim ? 320 : 0);
-      return;
-    }
-    if (!anim) return lib.openBook(b.id);
-    setBusy({ id: b.id, kind: "opening" });
-    setTimeout(() => {
-      setBusy(null);
-      lib.openBook(b.id);
-    }, 460);
+    if (b.status === "soon") useApp.getState().toast(t("lib.soon"));
+    else lib.openBook(b.id);
   };
   return (
     <div className="shelf">
-      {BOOKS.map((b, i) => (
-        <ShelfBook key={b.id} book={b} lang={lang} delay={i * 40} state={busy?.id === b.id ? busy.kind : "idle"} onOpen={() => click(b)} />
+      {BOOKS.map((b) => (
+        <ShelfBook key={b.id} book={b} lang={lang} state="idle" onOpen={() => click(b)} />
       ))}
     </div>
   );
 }
 
-function ShelfBook({ book, lang, state, onOpen, delay }: { book: Book; lang: "pt" | "en"; state: "idle" | "opening" | "shake"; onOpen: () => void; delay: number }) {
+function ShelfBook({ book, lang, state, onOpen }: { book: Book; lang: "pt" | "en"; state: "idle"; onOpen: () => void }) {
   const s = useBookStats(book);
   return (
-    <div className="slot" style={{ animationDelay: `${delay}ms` }}>
+    <div className="slot">
       <BookCover book={book} lang={lang} frac={s.frac} stars={s.stars} onOpen={onOpen} state={state} />
     </div>
   );
@@ -76,7 +64,6 @@ function Reader({ book }: { book: Book }) {
   const t = useT();
   const lang = useSettings((s) => s.lang);
   const lib = useLibrary();
-  const g = useGame();
   const completed = useProgress((s) => s.completed);
   const track = book.track;
   const pages = useMemo(() => (track?.modules ?? []).flatMap((m, ci) => m.items.map((item) => ({ item, ci }))), [track]);
@@ -101,32 +88,6 @@ function Reader({ book }: { book: Book }) {
     setDir(to >= idx ? "next" : "prev");
     lib.goPage(p.item.id);
   };
-
-  // carimbo quando um capítulo termina agora (e não ao abrir um que já estava pronto)
-  const [stamp, setStamp] = useState<string | null>(null);
-  const prev = useRef<Record<number, boolean>>({});
-  useEffect(() => {
-    (track?.modules ?? []).forEach((m, i) => {
-      const full = m.items.every((it) => done.has(it.id));
-      if (prev.current[i] === false && full) {
-        const title = loc({ id: m.id, kind: "lesson", title: m.title, xp: 0, body: "" }, lang).title;
-        setStamp(`${t("lib.chapterDone")} · ${chapterTitle(book, i, lang) || title}`);
-        setTimeout(() => setStamp(null), 1900);
-      }
-      prev.current[i] = full;
-    });
-  }, [done, track, book, lang, t]);
-
-  // "+XP" que sobe
-  const [fly, setFly] = useState<{ n: number; k: number } | null>(null);
-  const lastXp = useRef(g.xp);
-  useEffect(() => {
-    if (g.xp > lastXp.current) {
-      setFly({ n: g.xp - lastXp.current, k: Date.now() });
-      setTimeout(() => setFly(null), 950);
-    }
-    lastXp.current = g.xp;
-  }, [g.xp]);
 
   if (!track || !cur) return null;
   const item = loc(cur.item, lang);
@@ -193,7 +154,7 @@ function Reader({ book }: { book: Book }) {
           )}
           {item.kind === "quiz" && <QuizView key={item.id} quiz={item} />}
           {(item.kind === "program" || item.kind === "lab") && (
-            <div className="activity">
+            <div className="lib-activity">
               <span className="tag">
                 <Code2 size={13} /> {t("lib.activity")} · Python
               </span>
@@ -221,12 +182,6 @@ function Reader({ book }: { book: Book }) {
             {last ? t("lib.finish") : t("lib.next")} <ArrowRight size={15} />
           </button>
         </div>
-        {fly && (
-          <span key={fly.k} className="xpfly">
-            +{fly.n} XP
-          </span>
-        )}
-        {stamp && <div className="stamp">{stamp} ✓</div>}
       </div>
     </div>
   );
@@ -244,7 +199,7 @@ const CHAP_EN = {
   },
 };
 
-function Glossary({ anim }: { anim: boolean }) {
+function Glossary() {
   const t = useT();
   const lang = useSettings((s) => s.lang);
   const completed = useProgress((s) => s.completed);
@@ -254,9 +209,9 @@ function Glossary({ anim }: { anim: boolean }) {
     <div className="glossary">
       <p className="dim">{t("lib.glossaryIntro", { a: got.size, b: ALL_TERMS.length })}</p>
       <div className="cards">
-        {ALL_TERMS.map((tm, i) =>
+        {ALL_TERMS.map((tm) =>
           got.has(tm.id) ? (
-            <div key={tm.id} className={`tcard ${anim ? "flip" : ""}`} style={{ animationDelay: `${Math.min(i, 20) * 25}ms` }}>
+            <div key={tm.id} className="tcard">
               <b>{tm.term[l]}</b>
               <span>{tm.def[l]}</span>
             </div>
@@ -329,9 +284,9 @@ export function Library() {
           </button>
         </header>
         <div className="libbody">
-          {lib.view === "shelf" && <Shelf anim={anim} />}
+          {lib.view === "shelf" && <Shelf />}
           {lib.view === "reader" && book && <Reader key={book.id} book={book} />}
-          {lib.view === "glossary" && <Glossary anim={anim} />}
+          {lib.view === "glossary" && <Glossary />}
         </div>
       </div>
     </div>

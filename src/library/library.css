@@ -1,7 +1,7 @@
 /* Biblioteca. É a única parte do app com animações: as regras abaixo têm `!important` e mais especificidade
    que o "sem animações" global, e só valem com data-anim="on" (opção ligada e sem "reduzir movimento"). */
 
-.lib-back { position: fixed; inset: 0; z-index: 85; background: var(--backdrop); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: grid; place-items: center; }
+.lib-back { position: fixed; inset: 0; z-index: 85; background: var(--backdrop); display: grid; place-items: center; }
 .library { width: min(1200px, 95vw); height: min(800px, 91vh); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r-panel); box-shadow: var(--shadow-float); overflow: hidden; }
 .libhead { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--sep); background: var(--surface-2); flex: none; }
 .libhead h2 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
@@ -52,9 +52,9 @@
 .newterms { margin-top: 18px; padding: 10px 12px; border-radius: var(--r-field); background: var(--peach-soft); font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .termchip { padding: 2px 9px; border-radius: 999px; background: var(--surface); border: 1px solid var(--sep); font-weight: 600; }
 .termchip.got { border-color: var(--accent); color: var(--accent); }
-.activity { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px 18px; border-radius: var(--r-panel); border: 1px dashed var(--sep-strong); background: var(--surface-2); }
-.activity .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
-.activity .brief { margin: 0; }
+.lib-activity { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px 18px; border-radius: var(--r-panel); border: 1px dashed var(--sep-strong); background: var(--surface-2); }
+.lib-activity .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
+.lib-activity .brief { margin: 0; }
 .pnav { display: flex; justify-content: space-between; padding: 10px 22px 14px; border-top: 1px solid var(--sep); }
 .xpfly { position: absolute; right: 36px; bottom: 64px; font-weight: 800; font-size: 20px; color: var(--accent); pointer-events: none; text-shadow: 0 1px 8px var(--surface); }
 .stamp { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%) rotate(-7deg); padding: 12px 26px; border: 3px solid var(--green); border-radius: 12px; color: var(--green); font-size: 22px; font-weight: 850; letter-spacing: 0.03em; background: color-mix(in srgb, var(--surface) 88%, transparent); pointer-events: none; text-align: center; }
@@ -69,25 +69,11 @@
 .tcard.locked b { color: var(--ink-faint); }
 
 /* ── animações (só aqui) ── */
-@keyframes shelf-in { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
-@keyframes book-open { 0% { transform: rotateY(0) scale(1); opacity: 1; } 100% { transform: rotateY(-100deg) scale(1.12); opacity: 0; } }
-@keyframes soon-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
 @keyframes turn-next { from { opacity: 0; transform: perspective(1200px) rotateY(-9deg) translateX(22px); } to { opacity: 1; transform: none; } }
 @keyframes turn-prev { from { opacity: 0; transform: perspective(1200px) rotateY(9deg) translateX(-22px); } to { opacity: 1; transform: none; } }
-@keyframes stamp-in { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(-7deg) scale(2.4); } 22% { opacity: 1; transform: translate(-50%, -50%) rotate(-7deg) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) rotate(-7deg) scale(1); } }
-@keyframes xp-fly { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-74px); } }
-@keyframes card-flip { from { opacity: 0; transform: perspective(700px) rotateY(90deg); } to { opacity: 1; transform: none; } }
 
-.lib-back[data-anim="on"] .slot { animation: shelf-in 0.4s ease-out both !important; }
-.lib-back[data-anim="on"] .book { transition: transform 0.15s ease, box-shadow 0.15s ease !important; }
-.lib-back[data-anim="on"] .book:not(.soon):hover { transform: rotateY(-14deg) translateY(-4px) !important; box-shadow: 0 18px 30px rgb(0 0 0 / 0.32) !important; }
-.lib-back[data-anim="on"] .book.opening { animation: book-open 0.45s ease-in forwards !important; }
-.lib-back[data-anim="on"] .book.shake { animation: soon-shake 0.3s !important; }
 .lib-back[data-anim="on"] .page.turn-next { animation: turn-next 0.26s ease-out !important; }
 .lib-back[data-anim="on"] .page.turn-prev { animation: turn-prev 0.26s ease-out !important; }
-.lib-back[data-anim="on"] .stamp { animation: stamp-in 1.9s ease-out forwards !important; }
-.lib-back[data-anim="on"] .xpfly { animation: xp-fly 0.6s ease-out forwards !important; }
-.lib-back[data-anim="on"] .tcard.flip { animation: card-flip 0.4s ease-out both !important; }
 .lib-back[data-anim="on"] .xpbar i, .lib-back[data-anim="on"] .ring-fg { transition: stroke-dasharray 0.5s ease, width 0.5s ease !important; }
 
 @media (max-width: 760px) {
