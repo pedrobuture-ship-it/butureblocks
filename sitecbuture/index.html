@@ -111,11 +111,10 @@ b = b - taxa * gb
         </article>
         <article class="tile dark">
           <h3 data-i18n="k89">Circuitos e Eletrônica</h3>
-          <p data-i18n="k90">Um modo para aprender análise de circuitos, Eletrônica 1 e Eletrônica 2. A tela se divide em um <strong>caderno</strong> (uma conta por linha, ou à mão, com caneta digitalizadora) e uma <strong>bancada</strong> onde você arrasta resistores, diodos, transistores e amplificadores operacionais. Um simulador próprio calcula tensões, correntes, formas de onda e o diagrama de Bode. Exercícios de analisar, projetar e consertar, com valores sorteados.</p>
-          <pre class="code" aria-hidden="true"><code>Vs = 12
-R1 = 2,2k
-I = Vs / (R1 + 4k7)
-<span class="dim">→ I = 1,739 mA</span></code></pre>
+          <p data-i18n="k90">Um modo para aprender análise de circuitos, Eletrônica 1 e Eletrônica 2. A tela se divide em um <strong>caderno</strong> (rascunho para as contas, digitado ou à mão, com caneta digitalizadora) e uma <strong>bancada</strong> onde você arrasta resistores, diodos, transistores e amplificadores operacionais. Um simulador próprio calcula tensões, correntes, formas de onda e o diagrama de Bode. Exercícios de analisar, projetar e consertar, com valores sorteados.</p>
+          <pre class="code" aria-hidden="true"><code>I = Vs / (R1 + R2)
+I = 12 / 6900
+<span class="dim">→ resposta: 1,739m</span></code></pre>
         </article>
         <article class="tile">
           <h3 data-i18n="k85">Biblioteca</h3>
@@ -238,7 +237,7 @@ I = Vs / (R1 + 4k7)
         <details><summary data-i18n="k71">Funciona no Mac?</summary><p data-i18n="k72">Ainda não. Por enquanto, só Windows e Linux.</p></details>
         <details><summary data-i18n="k73">Que Assembly ele ensina?</summary><p data-i18n="k74">x86-64 em sintaxe Intel (<code>mov rax, 5</code>), o mesmo do seu processador, montado pelo GNU as. Funciona igual no Windows e no Linux graças à biblioteca Buture.</p></details>
         <details><summary data-i18n="k83">O C-Buture mudou de nome?</summary><p data-i18n="k84">Sim: agora é <strong>ButureBlocks</strong>. Quem já tem o app recebe a atualização sozinho, sem perder o progresso das trilhas. Se preferir, baixe o instalador novo nesta página.</p></details>
-        <details><summary data-i18n="k91">Preciso de algum programa para o modo Circuitos?</summary><p data-i18n="k92">Não. O simulador é do próprio app, então não precisa de compilador nem de internet. Para escrever à mão, use uma caneta digitalizadora, o dedo numa tela de toque ou o mouse; se não tiver nenhum, o caderno digitado faz tudo igual.</p></details>
+        <details><summary data-i18n="k91">Preciso de algum programa para o modo Circuitos?</summary><p data-i18n="k92">Não. O simulador é do próprio app, então não precisa de compilador nem de internet. Para escrever à mão, use uma caneta digitalizadora, o dedo numa tela de toque ou o mouse; se não tiver nenhum, o caderno digitado faz tudo igual. O caderno não calcula por você: você faz a conta e o app confere a resposta.</p></details>
         <details><summary data-i18n="k87">O que é a Biblioteca?</summary><p data-i18n="k88">É o botão de livro ao lado do seletor C, Python e Assembly (atalho <code>Ctrl+Shift+L</code>). Lá estão livros para ler com calma, com quizzes e atividades que corrigem seu código. Ler e acertar dá XP e sobe o mesmo nível das trilhas, e os termos novos entram num glossário. As animações ficam só dentro da Biblioteca e podem ser desligadas em Configurações.</p></details>
         <details><summary data-i18n="k81">Que Python ele ensina?</summary><p data-i18n="k82">Um subconjunto do Python (números, textos, listas, tuplas, dicionários, conjuntos, funções, <code>math</code>, <code>random</code> e <code>heapq</code>) que o app traduz para C e compila com o GCC. Também há <strong>classes</strong> (herança, <code>@property</code>, <code>@dataclass</code>…), que viram <code>struct</code> no C. Ainda não há <code>try/except</code> nem bibliotecas externas como NumPy. As trilhas de Algoritmos, Programação Orientada a Objetos, IA e Machine Learning são escritas nesse subconjunto.</p></details>
       </div>

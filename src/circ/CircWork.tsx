@@ -1,13 +1,11 @@
 // A área de trabalho do modo Circuitos: o caderno de um lado e a bancada do outro.
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { getItem } from "@/learn/tracks";
 import { activeTab, useApp } from "@/store/app";
 import { setDoc } from "@/store/actions";
 import { Bench } from "./Bench";
 import { Notebook } from "./Notebook";
 import { useCircRun } from "./exercise";
-import { parseCir } from "./doc";
-import { Session } from "./session";
 import "./circ.css";
 
 const SPLIT_KEY = "buture.circ.split";
@@ -43,11 +41,10 @@ export function CircWork() {
   const ex = item?.kind === "circuit" ? item : null;
   const revealed = useCircRun((s) => (ex ? !!s.revealed[ex.id] : true));
   const analyze = ex?.type === "analyze";
-  const session = useMemo(() => new Session(parseCir(tab.doc).doc), [tab.doc]);
   return (
     <div className="circ-work" ref={box} style={{ gridTemplateColumns: `minmax(0, ${frac}fr) 6px minmax(0, ${1 - frac}fr)` }}>
       <div className="circ-half circ-left">
-        <Notebook key={tab.learnId ?? tab.id} nbKey={tab.learnId ?? `tab-${tab.id}`} session={session} locked={analyze && !revealed} />
+        <Notebook key={tab.learnId ?? tab.id} nbKey={tab.learnId ?? `tab-${tab.id}`} />
       </div>
       <div className="circ-split" onPointerDown={startDrag} onDoubleClick={() => { setFrac(0.42); localStorage.removeItem(SPLIT_KEY); }} role="separator" aria-orientation="vertical" title="Arraste para redimensionar" />
       <div className="circ-half circ-right">

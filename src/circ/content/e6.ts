@@ -36,7 +36,7 @@ export const filtros = mod("e2-filtros", ["Filtros ativos, 555 e reguladores", "
       "O filtro ativo inversor tem **R_in = {Rin}Ω**, **R_f = {Rf}Ω** e **C_f = 10 nF**. Calcule o ganho em baixa frequência (em dB) e a frequência de corte.",
       "The active inverting filter has **R_in = {Rin}Ω**, **R_f = {Rf}Ω** and **C_f = 10 nF**. Compute the low-frequency gain (in dB) and the cutoff frequency.",
     ],
-    hint: ["Ganho = R_f / R_in; em dB, 20·log(ganho) (no caderno, ¦dB(x)¦). Corte: 1 / (2π · R_f · C_f).", "Gain = R_f / R_in; in dB, 20·log(gain) (in the notebook, ¦dB(x)¦). Cutoff: 1 / (2π · R_f · C_f)."],
+    hint: ["Ganho = R_f / R_in; em dB, 20·log₁₀(ganho). Corte: 1 / (2π · R_f · C_f).", "Gain = R_f / R_in; in dB, 20·log₁₀(gain). Cutoff: 1 / (2π · R_f · C_f)."],
     cir: filtro("10n"),
     vars: { Rin: [1000, 2200], Rf: [4700, 10000, 22000] },
     asks: [

@@ -1,6 +1,6 @@
 # Plano: modo Circuitos (análise de circuitos e Eletrônica 1 e 2 no ButureBlocks)
 
-> **Estado: implementado na versão 0.6.0.** Entregue: motor MNA (DC, transitório BDF2, CA, BJT/MOSFET/JFET/diodo/amp. op./555/regulador), caderno digitado com resultado por linha, caneta com pressão e borracha, bancada de arrastar e soltar (rotação, espelho, fios, copiar/colar, desfazer), formato `.cir`, 63 itens em três trilhas (Circuitos elétricos, Eletrônica 1, Eletrônica 2) com exercícios de analisar, projetar e consertar corrigidos pelo simulador, o mesmo XP das outras trilhas e 8 modelos prontos. Ficaram para depois: ruído, varredura de parâmetros, mais componentes (ponte H, comparador com histerese como peça) e exportar os cadernos junto com o progresso.
+> **Estado: implementado na versão 0.6.0.** Entregue: motor MNA (DC, transitório BDF2, CA, BJT/MOSFET/JFET/diodo/amp. op./555/regulador), caderno digitado e à mão (rascunho: na 0.6.1 ele deixou de calcular por conta própria), caneta com pressão e borracha, bancada de arrastar e soltar (rotação, espelho, fios, copiar/colar, desfazer), formato `.cir`, 63 itens em três trilhas (Circuitos elétricos, Eletrônica 1, Eletrônica 2) com exercícios de analisar, projetar e consertar corrigidos pelo simulador, o mesmo XP das outras trilhas e 8 modelos prontos. Ficaram para depois: ruído, varredura de parâmetros, mais componentes (ponte H, comparador com histerese como peça) e exportar os cadernos junto com o progresso.
 
 
 ## O pedido

@@ -455,17 +455,13 @@ export function evalSheet(src: string, ext?: Env["ext"], raw?: Set<string>, lock
   return { lines, vars: env.vars };
 }
 
-/** Avalia uma resposta digitada: um número ("0,7", "700m", "0,7 V", "5,1k") ou uma conta ("= Ic", "(12-0,7)/2,2k"). */
-export function evalAnswer(src: string, vars: Map<string, Cx>): { ok: true; val: Cx } | { ok: false; err: Msg } {
-  let s = src.trim();
-  if (s.startsWith("=")) s = s.slice(1);
+/** Lê uma resposta digitada: um número com prefixo e unidade opcionais ("0,7", "700m", "0,7 V", "5,1k"). Não calcula contas. */
+export function evalAnswer(src: string): { ok: true; val: Cx } | { ok: false; err: Msg } {
+  const s = src.trim();
   if (s === "") return { ok: false, err: { pt: "Escreva uma resposta.", en: "Write an answer." } };
   const q = parseQuantity(s);
   if (q) return { ok: true, val: cx(q.value) };
-  const l = evalLine(s, { vars: new Map(vars) });
-  if (l.kind === "error") return { ok: false, err: l.err as Msg };
-  if (l.val) return { ok: true, val: l.val };
-  return { ok: false, err: { pt: "Escreva uma resposta.", en: "Write an answer." } };
+  return { ok: false, err: { pt: "Escreva só o número, ex.: 4,7m, 2,2k ou 0,7 V.", en: "Write just the number, e.g. 4.7m, 2.2k or 0.7 V." } };
 }
 
 /** Texto do resultado de uma linha, em notação de engenharia. */

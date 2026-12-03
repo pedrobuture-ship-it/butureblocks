@@ -1,57 +1,12 @@
-// O caderno: contas digitadas que se resolvem linha a linha, e uma camada de caneta por cima para escrever à mão.
-import { autocompletion, type CompletionContext } from "@codemirror/autocomplete";
+// O caderno: um rascunho para fazer as contas, digitado ou à mão (camada de caneta por cima). Não calcula nada por você.
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { EditorState, StateEffect, StateField, type Extension } from "@codemirror/state";
-import { Decoration, EditorView, WidgetType, keymap, type DecorationSet } from "@codemirror/view";
+import { EditorState, type Extension } from "@codemirror/state";
+import { EditorView, keymap } from "@codemirror/view";
 import { Eraser, Highlighter, PenLine, Trash2, Type } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { evalSheet, fmtCx } from "./calc";
 import { InkLayer, PALETTE } from "./Ink";
-import { loadNotes, saveNotes, useSheetVars, type Stroke } from "./notes";
-import { CIRCUIT_FNS, type Session } from "./session";
-import { useL, useLang } from "./useL";
-
-class ResultWidget extends WidgetType {
-  constructor(
-    readonly text: string,
-    readonly bad: boolean,
-  ) {
-    super();
-  }
-  override eq(o: ResultWidget): boolean {
-    return o.text === this.text && o.bad === this.bad;
-  }
-  override toDOM(): HTMLElement {
-    const s = document.createElement("span");
-    s.className = this.bad ? "nb-res bad" : "nb-res";
-    s.textContent = this.text;
-    return s;
-  }
-  override ignoreEvent(): boolean {
-    return true;
-  }
-}
-
-const setResults = StateEffect.define<{ text: string; bad: boolean }[]>();
-const resultsField = StateField.define<DecorationSet>({
-  create: () => Decoration.none,
-  update(deco, tr) {
-    for (const e of tr.effects) {
-      if (e.is(setResults)) {
-        const ranges = [];
-        for (let i = 0; i < e.value.length && i < tr.state.doc.lines; i++) {
-          const r = e.value[i] as { text: string; bad: boolean };
-          if (!r.text) continue;
-          const line = tr.state.doc.line(i + 1);
-          ranges.push(Decoration.widget({ widget: new ResultWidget(r.text, r.bad), side: 1 }).range(line.to));
-        }
-        return Decoration.set(ranges, true);
-      }
-    }
-    return tr.docChanged ? deco.map(tr.changes) : deco;
-  },
-  provide: (f) => EditorView.decorations.from(f),
-});
+import { loadNotes, saveNotes, type Stroke } from "./notes";
+import { useL } from "./useL";
 
 const theme = EditorView.theme({
   "&": { height: "auto", color: "var(--ink)", backgroundColor: "transparent", fontSize: "calc(var(--editor-font) + 1px)" },
@@ -61,16 +16,12 @@ const theme = EditorView.theme({
   "&.cm-focused": { outline: "none" },
   ".cm-cursor": { borderLeftColor: "var(--accent)", borderLeftWidth: "2px" },
   ".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground": { backgroundColor: "color-mix(in srgb, var(--accent) 28%, transparent)" },
-  ".cm-placeholder": { color: "var(--ink-faint)" },
 });
 
-const CHIPS = ["Ω", "µ", "∠", "°", "||", "√", "²", "j"];
+const CHIPS = ["Ω", "µ", "π", "∠", "°", "||", "√", "²", "×", "÷"];
 
-const LOCKED = { pt: "Os instrumentos estão travados: faça a conta com os valores do desenho e confira sua resposta.", en: "The instruments are locked: work from the values in the drawing and check your answer." };
-
-export function Notebook({ nbKey, session, locked }: { nbKey: string; session: Session | null; locked?: boolean }) {
+export function Notebook({ nbKey }: { nbKey: string }) {
   const L = useL();
-  const lang = useLang();
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const initial = useMemo(() => loadNotes(nbKey), [nbKey]);
@@ -82,29 +33,14 @@ export function Notebook({ nbKey, session, locked }: { nbKey: string; session: S
   const [h, setH] = useState(900);
   const surf = useRef<HTMLDivElement>(null);
 
-  const varsRef = useRef<Map<string, { re: number; im: number }>>(new Map());
-  const sessRef = useRef(session);
-  useEffect(() => {
-    sessRef.current = session;
-  }, [session]);
-
   // cria o editor uma vez por caderno
   useEffect(() => {
     if (!host.current) return;
-    const complete = (ctx: CompletionContext) => {
-      const w = ctx.matchBefore(/[A-Za-zµΩ_][A-Za-z0-9_']*/);
-      if (!w || (w.from === w.to && !ctx.explicit)) return null;
-      const names = [...varsRef.current.keys()].map((l) => ({ label: l, type: "variable" }));
-      const fns = [...CIRCUIT_FNS, "sqrt", "sin", "cos", "tan", "atan", "atan2", "exp", "ln", "log", "abs", "mag", "ang", "db", "par", "pol", "re", "im", "conj", "min", "max", "round"].map((l) => ({ label: l, type: "function", apply: `${l}(` }));
-      return { from: w.from, options: [...names, ...fns, ...(sessRef.current?.doc.parts.map((p) => ({ label: p.id, type: "constant" })) ?? [])] };
-    };
     const exts: Extension[] = [
       history(),
       keymap.of([...defaultKeymap, ...historyKeymap]),
       theme,
       EditorView.lineWrapping,
-      resultsField,
-      autocompletion({ override: [complete], activateOnTyping: true }),
       EditorView.updateListener.of((u) => {
         if (u.docChanged) setText(u.state.doc.toString());
       }),
@@ -119,25 +55,6 @@ export function Notebook({ nbKey, session, locked }: { nbKey: string; session: S
     // o editor só se recria ao trocar de caderno
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nbKey]);
-
-  // avalia a cada mudança de texto ou de circuito
-  const { lines, vars } = useMemo(() => {
-    const env = session?.env();
-    const r = evalSheet(text, env?.ext, env?.raw ?? new Set(CIRCUIT_FNS), locked ? LOCKED : undefined);
-    return r;
-  }, [text, session, locked]);
-  useEffect(() => {
-    varsRef.current = vars;
-    useSheetVars.getState().set(vars);
-    const v = view.current;
-    if (!v) return;
-    const res = lines.map((l) => {
-      if (l.kind === "error") return { text: `⚠ ${l.err?.[lang] ?? ""}`, bad: true };
-      if (l.val) return { text: `= ${fmtCx(l.val, lang === "pt")}`, bad: false };
-      return { text: "", bad: false };
-    });
-    v.dispatch({ effects: setResults.of(res) });
-  }, [lines, vars, lang]);
 
   // guarda (com um pequeno atraso)
   useEffect(() => {

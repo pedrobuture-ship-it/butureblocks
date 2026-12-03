@@ -127,12 +127,12 @@ export function closeEnough(got: number, want: number, a: Pick<CircAsk, "tol" | 
   return Math.abs(got - want) <= Math.max(tol * Math.abs(want), abs);
 }
 
-export function gradeAsks(ex: CircuitEx, inst: Instance, answers: Record<string, string>, sheet: Map<string, Cx>, reveal: boolean): AskResult[] {
+export function gradeAsks(ex: CircuitEx, inst: Instance, answers: Record<string, string>, reveal: boolean): AskResult[] {
   const s = new Session(parseCir(inst.cir).doc);
   return (ex.asks ?? []).map((a) => {
     const want = expectedAsk(a, s, inst.values);
     const raw = answers[a.id] ?? "";
-    const r = evalAnswer(raw, sheet);
+    const r = evalAnswer(raw);
     if (!r.ok) return { id: a.id, ok: false, got: null, want: reveal ? want : null, err: r.err };
     const got = r.val.re;
     if (want === null) return { id: a.id, ok: false, got, want: null, err: { pt: "Não consegui calcular a resposta deste circuito.", en: "I could not compute this circuit's answer." } };

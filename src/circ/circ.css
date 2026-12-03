@@ -28,8 +28,6 @@
 .ink-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; color: var(--ink); }
 .ink-layer.on { pointer-events: auto; cursor: crosshair; }
 .ink-layer canvas { display: block; }
-.nb-res { margin-left: 1.4em; color: var(--accent); font-weight: 600; user-select: text; white-space: nowrap; }
-.nb-res.bad { color: var(--red); font-weight: 500; white-space: normal; }
 
 /* bancada */
 .circ-bench { flex: 1; min-height: 0; display: flex; flex-direction: column; outline: none; }

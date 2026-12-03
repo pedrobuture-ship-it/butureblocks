@@ -1,6 +1,4 @@
-// O caderno de cada exercício (texto e traços da caneta) guardado no próprio aparelho, e as variáveis que ele deixa disponíveis.
-import { create } from "zustand";
-import type { Cx } from "./calc";
+// O caderno de cada exercício (texto e traços da caneta), guardado no próprio aparelho.
 
 export interface Stroke {
   /** pontos x,y,pressão em unidades do caderno (px lógicos) */
@@ -46,6 +44,3 @@ export function allNotes(): Record<string, Notes> {
   }
   return out;
 }
-
-/** As variáveis do caderno em uso, para as respostas poderem citar "= Ic". */
-export const useSheetVars = create<{ vars: Map<string, Cx>; set: (v: Map<string, Cx>) => void }>((set) => ({ vars: new Map(), set: (vars) => set({ vars }) }));

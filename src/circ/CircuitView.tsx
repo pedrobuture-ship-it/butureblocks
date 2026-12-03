@@ -8,7 +8,6 @@ import { completeItem } from "@/store/actions";
 import { useProgress } from "@/store/progress";
 import { fmtUnit } from "./num";
 import { fill, gradeAsks, gradeChecks, instantiate, useCircRun } from "./exercise";
-import { useSheetVars } from "./notes";
 import { useL, useLang } from "./useL";
 
 export function CircuitView({ ex }: { ex: CircuitEx }) {
@@ -25,8 +24,7 @@ export function CircuitView({ ex }: { ex: CircuitEx }) {
 
   const check = () => {
     useProgress.getState().noteTry(ex.id);
-    const sheet = useSheetVars.getState().vars;
-    const asks = ex.asks?.length ? gradeAsks(ex, inst, answers, sheet, open) : [];
+    const asks = ex.asks?.length ? gradeAsks(ex, inst, answers, open) : [];
     const doc = activeTab(useApp.getState()).doc;
     const checks = ex.checks?.length ? gradeChecks(ex, inst.values, doc) : [];
     useCircRun.getState().setLast(ex.id, { asks, checks });
@@ -39,7 +37,7 @@ export function CircuitView({ ex }: { ex: CircuitEx }) {
   const showAnswers = () => {
     useProgress.getState().noteHint(ex.id);
     useCircRun.getState().reveal(ex.id);
-    if (ex.asks?.length) useCircRun.getState().setLast(ex.id, { asks: gradeAsks(ex, inst, answers, useSheetVars.getState().vars, true), checks: [] });
+    if (ex.asks?.length) useCircRun.getState().setLast(ex.id, { asks: gradeAsks(ex, inst, answers, true), checks: [] });
   };
   const again = () => {
     const n = useCircRun.getState().reroll(ex.id);
@@ -76,7 +74,7 @@ export function CircuitView({ ex }: { ex: CircuitEx }) {
                       value={answers[a.id] ?? ""}
                       spellCheck={false}
                       inputMode="decimal"
-                      placeholder={L("sua resposta, ex.: 4,7m ou = Ic", "your answer, e.g. 4.7m or = Ic")}
+                      placeholder={L("só o número, ex.: 4,7m ou 2,2k", "just the number, e.g. 4.7m or 2.2k")}
                       onChange={(e) => setAnswers({ ...answers, [a.id]: e.target.value })}
                       onKeyDown={(e) => e.key === "Enter" && check()}
                     />

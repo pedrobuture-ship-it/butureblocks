@@ -95,13 +95,13 @@ describe("caderno", () => {
     expect(evalSheet("1/0").lines[0]?.kind).toBe("error");
   });
   it("respostas", () => {
-    const vars = new Map([["Ic", { re: 0.001287, im: 0 }]]);
-    expect(evalAnswer("= Ic", vars)).toEqual({ ok: true, val: { re: 0.001287, im: 0 } });
-    const r = evalAnswer("(12-0,7)/2,2k", vars);
-    expect(r.ok && r.val.re).toBeCloseTo(0.005136, 5);
-    expect(evalAnswer("", vars).ok).toBe(false);
-    expect(evalAnswer("0,7 V", vars)).toEqual({ ok: true, val: { re: 0.7, im: 0 } });
-    expect(evalAnswer("700 mV", vars).ok).toBe(true);
+    // a resposta é só um número: o app não calcula contas por você
+    expect(evalAnswer("5,1k")).toEqual({ ok: true, val: { re: 5100, im: 0 } });
+    expect(evalAnswer("(12-0,7)/2,2k").ok).toBe(false);
+    expect(evalAnswer("= Ic").ok).toBe(false);
+    expect(evalAnswer("").ok).toBe(false);
+    expect(evalAnswer("0,7 V")).toEqual({ ok: true, val: { re: 0.7, im: 0 } });
+    expect(evalAnswer("700 mV").ok).toBe(true);
     expect(fmtCx({ re: 3, im: 4 })).toContain("5∠53,13°");
   });
 });
