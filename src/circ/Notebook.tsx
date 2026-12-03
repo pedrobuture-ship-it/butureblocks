@@ -2,7 +2,7 @@
 import { autocompletion, type CompletionContext } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { EditorState, StateEffect, StateField, type Extension } from "@codemirror/state";
-import { Decoration, EditorView, WidgetType, keymap, placeholder, type DecorationSet } from "@codemirror/view";
+import { Decoration, EditorView, WidgetType, keymap, type DecorationSet } from "@codemirror/view";
 import { Eraser, Highlighter, PenLine, Trash2, Type } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { evalSheet, fmtCx } from "./calc";
@@ -105,7 +105,6 @@ export function Notebook({ nbKey, session, locked }: { nbKey: string; session: S
       EditorView.lineWrapping,
       resultsField,
       autocompletion({ override: [complete], activateOnTyping: true }),
-      placeholder(L("Escreva suas contas aqui, uma por linha.\n  Vs = 12\n  R1 = 2,2k\n  I = Vs / R1\nUse v(a), i(R1), p(R1) para ler o circuito.", "Write your calculations here, one per line.\n  Vs = 12\n  R1 = 2.2k\n  I = Vs / R1\nUse v(a), i(R1), p(R1) to read the circuit.")),
       EditorView.updateListener.of((u) => {
         if (u.docChanged) setText(u.state.doc.toString());
       }),
@@ -117,7 +116,7 @@ export function Notebook({ nbKey, session, locked }: { nbKey: string; session: S
       v.destroy();
       view.current = null;
     };
-    // o placeholder só muda com o idioma: não vale recriar o editor
+    // o editor só se recria ao trocar de caderno
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nbKey]);
 
@@ -210,6 +209,7 @@ export function Notebook({ nbKey, session, locked }: { nbKey: string; session: S
       <div className="nb-surface" ref={surf}>
         <div className="nb-stack" style={{ minHeight: h }}>
           <div ref={host} className="nb-text" />
+          {mode === "type" && text === "" && ink.length === 0 && <div className="nb-hint">{L("Escreva uma conta por linha, ex.: I = 12 / 2,2k", "Write one calculation per line, e.g. I = 12 / 2.2k")}</div>}
           <InkLayer strokes={ink} onChange={setInk} active={mode !== "type"} tool={mode === "eraser" ? "eraser" : "pen"} width={width} color={color} height={h} />
         </div>
       </div>

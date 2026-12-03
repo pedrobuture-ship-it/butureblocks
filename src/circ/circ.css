@@ -116,3 +116,4 @@
 .circ-checks .dotl { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--ink-faint); margin: 5px 3px; flex: none; }
 .circ-checks em { font-style: normal; color: var(--ink-dim); font-size: 12px; }
 .circ-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.nb-hint { position: absolute; left: 14px; top: 10px; right: 14px; font-size: 12.5px; line-height: 1.4; color: var(--ink-faint); pointer-events: none; user-select: none; font-family: inherit; }
