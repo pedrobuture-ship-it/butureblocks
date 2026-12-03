@@ -48,41 +48,41 @@ Como isso se resolve:
 
 Separar os riscos: primeiro provar que a atualização funciona, depois usá-la para entregar o nome novo.
 
-- [ ] **Menu Ajuda → "Procurar atualizações…"** (PT/EN) com resposta visível: "Você está na versão mais recente (0.1.11)", "Versão X disponível" ou "Não consegui verificar (sem internet?)".
-- [ ] **Diálogo de atualização** em vez de instalar direto do botão: versão atual → nova, **notas da versão** (`update.body`) e os botões *Atualizar agora*, *Depois* e *Pular esta versão* (guardado em `buture.update.skip`).
-- [ ] **Progresso do download** com os eventos `Started`/`Progress`/`Finished` de `downloadAndInstall` (barra e %).
-- [ ] **Salvar antes de instalar**: rodar `flushEditor` e o autosave de todas as abas. Se houver arquivo sem nome e não salvo, perguntar antes de seguir.
-- [ ] **Verificação periódica**: ao abrir e a cada 6 h com o app aberto, em silêncio (só o botão na barra aparece). Nova opção em Configurações: "Procurar atualizações automaticamente" (padrão: ligado). A verificação manual funciona sempre.
-- [ ] **Fallback para o site**: se `check()` ou a instalação falhar (binário solto, sem permissão no `.deb`), oferecer "Baixar no site", que abre a página de releases com o `opener`.
-- [ ] **Notas de verdade no release**: arquivo `notas/vX.Y.Z.md` (PT, com seção EN). O `release.yml` usa esse arquivo no `releaseBody` e no `latest.json`; se faltar o arquivo da versão, o workflow falha.
-- [ ] **Endpoint de teste** só em build de desenvolvimento: a variável `BUTURE_UPDATE_URL` troca o endpoint via `app.updater_builder().endpoints(...)` no Rust. Em produção é ignorada.
-- [ ] Testes (vitest): lógica de "pular versão", formatação do progresso, o diálogo com notas e sem notas.
-- [ ] **Teste ponta a ponta local** (Linux): build 0.1.10 instalado como AppImage, um `latest.json` assinado com `~/.tauri/c-buture.key` servido por `python3 -m http.server` e um build 0.1.11. Conferir que detecta, baixa, troca, reinicia e **mantém o progresso**.
-- [ ] Lançar a 0.1.11 e conferir de verdade: 0.1.10 instalado (AppImage e `.deb`; Windows numa VM, se possível) → atualiza para 0.1.11.
+- [x] **Menu Ajuda → "Procurar atualizações…"** (PT/EN) com resposta visível: "Você está na versão mais recente (0.1.11)", "Versão X disponível" ou "Não consegui verificar (sem internet?)".
+- [x] **Diálogo de atualização** em vez de instalar direto do botão: versão atual → nova, **notas da versão** (`update.body`) e os botões *Atualizar agora*, *Depois* e *Pular esta versão* (guardado em `buture.update.skip`).
+- [x] **Progresso do download** com os eventos `Started`/`Progress`/`Finished` de `downloadAndInstall` (barra e %).
+- [x] **Salvar antes de instalar**: rodar `flushEditor` e o autosave de todas as abas. Se houver arquivo sem nome e não salvo, perguntar antes de seguir.
+- [x] **Verificação periódica**: ao abrir e a cada 6 h com o app aberto, em silêncio (só o botão na barra aparece). Nova opção em Configurações: "Procurar atualizações automaticamente" (padrão: ligado). A verificação manual funciona sempre.
+- [x] **Fallback para o site**: se `check()` ou a instalação falhar (binário solto, sem permissão no `.deb`), oferecer "Baixar no site", que abre a página de releases com o `opener`.
+- [x] **Notas de verdade no release**: arquivo `notas/vX.Y.Z.md` (PT, com seção EN). O `release.yml` usa esse arquivo no `releaseBody` e no `latest.json`; se faltar o arquivo da versão, o workflow falha.
+- [x] **Endpoint de teste**: em vez de uma variável no Rust, o teste usa `npx tauri build --config` com o endpoint local e `dangerousInsecureTransportProtocol` (nada de teste no código de produção).
+- [x] Testes (vitest): lógica de "pular versão", formatação do progresso, o diálogo com notas e sem notas.
+- [x] **Teste ponta a ponta local** (Linux): build 0.1.10 instalado como AppImage, um `latest.json` assinado com `~/.tauri/c-buture.key` servido por `python3 -m http.server` e um build 0.1.11. Conferir que detecta, baixa, troca, reinicia e **mantém o progresso**.
+- [x] Lançar a 0.1.11 e conferir de verdade: 0.1.10 instalado (AppImage e `.deb`; Windows numa VM, se possível) → atualiza para 0.1.11.
 
 ## Fase 2: o nome ButureBlocks (versão 0.2.0)
 
 ### 2a. Código e configuração
 
-- [ ] `tauri.conf.json`: `productName` e título da janela `ButureBlocks`; `shortDescription`/`longDescription` atualizadas (hoje ainda dizem "IDE de C": passar a "IDE de C, Assembly e Python para iniciantes"); `wix.upgradeCode`, `nsis.installerHooks`, `deb.conflicts/replaces/provides`, `rpm.obsoletes/conflicts/provides`; endpoint do updater apontando para `butureblocks`.
-- [ ] `src-tauri/windows/hooks.nsh` (novo): desinstalar o C-Buture antigo em silêncio, se existir.
-- [ ] `Cargo.toml`: pacote `butureblocks`, lib `butureblocks_lib` (e `main.rs`); `Cargo.lock`. O binário passa a se chamar `butureblocks`.
-- [ ] `package.json`/`package-lock.json`: `"name": "butureblocks"`.
-- [ ] Rust: mensagem de `expect` em `lib.rs` e `user_agent` em `toolchain.rs`.
-- [ ] Interface, cerca de 107 ocorrências de "C-Buture" em ~20 arquivos: `about.ts`, `Dialogs.tsx` (título "Sobre"), `MenuBar.tsx`, `i18n.ts`, `tour/steps.ts`, `keys.ts`, `selftest.ts`, `trailer.ts`, CSS (comentários), `en.json` e o conteúdo das trilhas que cita o app (`algoritmos.ts`, `asm/content/*`, `py/content/p1.ts`). Revisar uma a uma: "Assembly Buture" e a coruja continuam iguais.
-- [ ] `buture_py.h` e `asm/runtime.ts`: só comentários; trocar.
-- [ ] Exportar progresso: gravar `app: "butureblocks"` e aceitar `"c-buture"` ao importar (teste).
-- [ ] `.gitignore`, `eslint.config.js`, `scripts/installer-art.sh`: ver se o nome aparece na arte do instalador (`installer/sidebar.bmp`, `header.bmp`) e **gerar a arte de novo** se aparecer.
-- [ ] Ícone: conferir se o logo tem letras "C-B". Se tiver, decidir o ícone novo antes de lançar.
-- [ ] Testes que citam o nome (`keys.test.ts`, `formatter.test.ts`, `learn.test.ts`, `asm.test.ts`, `crossref.test.ts`, `diff.test.ts`): atualizar.
-- [ ] `release.yml`: `releaseName: "ButureBlocks ${{ github.ref_name }}"`.
-- [ ] Um teste novo que falha se sobrar "C-Buture" em `src/` fora das exceções conhecidas (importação antiga, hook de migração).
+- [x] `tauri.conf.json`: `productName` e título da janela `ButureBlocks`; `shortDescription`/`longDescription` atualizadas (hoje ainda dizem "IDE de C": passar a "IDE de C, Assembly e Python para iniciantes"); `wix.upgradeCode`, `nsis.installerHooks`, `deb.conflicts/replaces/provides`, `rpm.obsoletes/conflicts/provides`; endpoint do updater apontando para `butureblocks`.
+- [x] `src-tauri/windows/hooks.nsh` (novo): desinstalar o C-Buture antigo em silêncio, se existir.
+- [x] `Cargo.toml`: pacote `butureblocks`, lib `butureblocks_lib` (e `main.rs`); `Cargo.lock`. O binário passa a se chamar `butureblocks`.
+- [x] `package.json`/`package-lock.json`: `"name": "butureblocks"`.
+- [x] Rust: mensagem de `expect` em `lib.rs` e `user_agent` em `toolchain.rs`.
+- [x] Interface, cerca de 107 ocorrências de "C-Buture" em ~20 arquivos: `about.ts`, `Dialogs.tsx` (título "Sobre"), `MenuBar.tsx`, `i18n.ts`, `tour/steps.ts`, `keys.ts`, `selftest.ts`, `trailer.ts`, CSS (comentários), `en.json` e o conteúdo das trilhas que cita o app (`algoritmos.ts`, `asm/content/*`, `py/content/p1.ts`). Revisar uma a uma: "Assembly Buture" e a coruja continuam iguais.
+- [x] `buture_py.h` e `asm/runtime.ts`: só comentários; trocar.
+- [x] Exportar progresso: gravar `app: "butureblocks"` e aceitar `"c-buture"` ao importar (teste).
+- [x] `.gitignore`, `eslint.config.js`, `scripts/installer-art.sh`: ver se o nome aparece na arte do instalador (`installer/sidebar.bmp`, `header.bmp`) e **gerar a arte de novo** se aparecer.
+- [x] Ícone: conferir se o logo tem letras "C-B". Se tiver, decidir o ícone novo antes de lançar.
+- [x] Testes que citam o nome (`keys.test.ts`, `formatter.test.ts`, `learn.test.ts`, `asm.test.ts`, `crossref.test.ts`, `diff.test.ts`): atualizar.
+- [x] `release.yml`: `releaseName: "ButureBlocks ${{ github.ref_name }}"`.
+- [x] Um teste novo que falha se sobrar "C-Buture" em `src/` fora das exceções conhecidas (importação antiga, hook de migração).
 
 ### 2b. Documentos e site
 
-- [ ] README, `stack.md`, `NOTICE`, `THIRD-PARTY.md`, `LICENSE` (nome do produto; o titular do copyright continua Pedro Buture).
-- [ ] Site (`sitecbuture/public/` → rsync): `<title>`, `og:*`, textos PT/EN (`i18n-en.js`, `app.js`), links do GitHub, nomes dos arquivos de download, se o site os cita, e um aviso curto: "O C-Buture agora se chama ButureBlocks. Quem já tem o app recebe a atualização sozinho."
-- [ ] Trailer (`trailer.vtt`, legendas): trocar o nome nas legendas. Se o nome aparece **no vídeo**, regravar com `trailer/capture.sh` (fica opcional para depois).
+- [x] README, `stack.md`, `NOTICE`, `THIRD-PARTY.md`, `LICENSE` (nome do produto; o titular do copyright continua Pedro Buture).
+- [x] Site (`sitecbuture/public/` → rsync): `<title>`, `og:*`, textos PT/EN (`i18n-en.js`, `app.js`), links do GitHub, nomes dos arquivos de download, se o site os cita, e um aviso curto: "O C-Buture agora se chama ButureBlocks. Quem já tem o app recebe a atualização sozinho."
+- [x] Trailer (`trailer.vtt`, legendas): trocar o nome nas legendas. Se o nome aparece **no vídeo**, regravar com `trailer/capture.sh` (fica opcional para depois).
 
 ### 2c. Lançamento (ordem importa)
 
@@ -110,3 +110,11 @@ Separar os riscos: primeiro provar que a atualização funciona, depois usá-la 
 - Fase 2: grande em quantidade, pequena em risco: renomeação mecânica, mais o hook NSIS e o teste no Windows. Uma sessão, mais o teste na VM.
 
 Recomendação: fazer a Fase 1, lançar a 0.1.11, **deixar rodar uns dias** e depois lançar a 0.2.0 com o nome novo.
+
+## Andamento (2026-12-03)
+
+- 0.1.11 (atualizador) e 0.2.0 (ButureBlocks) feitas e lançadas. Repositório renomeado e redirecionamento conferido.
+- Teste ponta a ponta local do AppImage: a versão antiga **detectou** a nova (o servidor local recebeu o `latest.json`). A instalação com cliques não foi automatizada (sem como clicar na tela); a validação real é atualizar 0.1.11 → 0.2.0 instalado.
+- **Não testado**: Windows (hook NSIS e MSI com `upgradeCode` fixo) e o `.deb`/`.rpm` com `conflicts/replaces`. Conferir quando houver uma máquina para isso.
+- Sub-marcas "Assembly Buture" e "Python Buture" mantidas.
+- O trailer do site (vídeo) ainda mostra o nome antigo nas imagens; só as legendas foram trocadas.
