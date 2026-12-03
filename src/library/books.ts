@@ -1,5 +1,6 @@
 import type { Item, Track } from "../learn/types";
 import { arqModules } from "./content/arq";
+import { esModules } from "./content/es";
 import { lgModules } from "./content/lg";
 import { rdModules } from "./content/rd";
 import { soModules } from "./content/so";
@@ -32,6 +33,13 @@ const lg = track(
   ["Lógica Computacional", "Computational Logic"],
   ["Proposições, tabelas-verdade, álgebra booleana, portas lógicas e provas.", "Propositions, truth tables, boolean algebra, logic gates and proofs."],
   lgModules,
+);
+
+const es = track(
+  "bk-es",
+  ["Engenharia de Software", "Software Engineering"],
+  ["Requisitos, ágil, git, testes, revisão, versões e o trabalho em equipe.", "Requirements, agile, git, tests, review, releases and teamwork."],
+  esModules,
 );
 
 /** A estante, na ordem em que aparece. Para um livro novo: uma linha aqui (e o conteúdo em `content/`). */
@@ -71,13 +79,14 @@ export const BOOKS: Book[] = [
   },
   {
     id: "engsw",
-    status: "soon",
+    status: "available",
     icon: "wrench",
     color: "#7b4fd1",
     accent: "#d8c4ff",
     title: ["Engenharia de Software", "Software Engineering"],
     subtitle: ["Requisitos, testes, git e revisão", "Requirements, tests, git and review"],
     blurb: ["Como times constroem software que dura.", "How teams build software that lasts."],
+    track: es,
   },
   {
     id: "logica",

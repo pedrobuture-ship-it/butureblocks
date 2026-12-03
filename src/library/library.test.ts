@@ -59,8 +59,8 @@ const runExe = (exe: string, input: string, ms = 20000): string => spawnSync(exe
 
 describe("livros: estrutura", () => {
   it("a estante tem os 4 livros prontos e a capa em breve", () => {
-    expect(BOOKS.filter((b) => b.status === "available").map((b) => b.id)).toEqual(["so", "arq", "redes", "logica"]);
-    expect(BOOKS.filter((b) => b.status === "soon").map((b) => b.id)).toEqual(["engsw"]);
+    expect(BOOKS.filter((b) => b.status === "available").map((b) => b.id)).toEqual(["so", "arq", "redes", "engsw", "logica"]);
+    expect(BOOKS.filter((b) => b.status === "soon").map((b) => b.id)).toEqual([]);
     for (const b of BOOKS) expect(!!b.track, b.id).toBe(b.status === "available");
   });
   it("ids únicos com prefixo bk-, capítulos com 3 ou mais páginas, textos nos dois idiomas", () => {

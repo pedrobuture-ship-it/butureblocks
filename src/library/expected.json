@@ -119,6 +119,46 @@
   "enviados=3 recebidos=0 perda=100%\nsem resposta\n",
   "enviados=4 recebidos=4 perda=0%\nmin=30 media=30 max=31\n"
  ],
+ "bk-es-1-sprints": [
+  "Sprint 1: login cadastro (8 pts)\nSprint 2: busca perfil (10 pts)\nSprint 3: relatorio (7 pts)\ntotal: 3 sprints\n",
+  "Sprint 1: a (5 pts)\nSprint 2: b (5 pts)\nSprint 3: c (5 pts)\ntotal: 3 sprints\n",
+  "Sprint 1: x y (10 pts)\ntotal: 1 sprints\n"
+ ],
+ "bk-es-2-historia": [
+  "ok: cliente | salvar enderecos | nao digitar tudo\nok: admin | bloquear usuario | impedir abusos\ninvalida\ninvalida\n",
+  "ok: aluno | ver notas | acompanhar o curso\ninvalida\n",
+  "invalida\n"
+ ],
+ "bk-es-3-acoplamento": [
+  "ui entrada=0 saida=2 instabilidade=100%\napi entrada=1 saida=2 instabilidade=66%\nauth entrada=2 saida=1 instabilidade=33%\ndb entrada=2 saida=0 instabilidade=0%\nmais instavel: ui\n",
+  "A entrada=0 saida=2 instabilidade=100%\nB entrada=1 saida=1 instabilidade=50%\nC entrada=2 saida=0 instabilidade=0%\nmais instavel: A\n",
+  "x entrada=0 saida=1 instabilidade=100%\ny entrada=2 saida=0 instabilidade=0%\nz entrada=0 saida=1 instabilidade=100%\nmais instavel: x\n"
+ ],
+ "bk-es-4-merge": [
+  "preco12\nlogin\nfrete7\nCONFLITO(A|B)\ny\nconflitos: 1\n",
+  "a\nCONFLITO(c|d)\nf\nconflitos: 1\n",
+  "v\nconflitos: 0\n"
+ ],
+ "bk-es-5-cobertura": [
+  "cobertura: 60%\nnao cobertas: 7 8 9 10\n",
+  "cobertura: 100%\nnao cobertas: nenhuma\n",
+  "cobertura: 0%\nnao cobertas: 1 2 3 4\n"
+ ],
+ "bk-es-6-complexidade": [
+  "complexidade: 6\nmoderada\n",
+  "complexidade: 1\nsimples\n",
+  "complexidade: 10\nmoderada\n"
+ ],
+ "bk-es-7-versao": [
+  "proxima: 2.0.0\n",
+  "proxima: 2.4.0\n",
+  "proxima: 0.4.0\n"
+ ],
+ "bk-es-8-rice": [
+  "1. login 45000\n2. modoescuro 20000\n3. exportar 5000\n4. busca 4000\n",
+  "1. a 1000\n2. b 1000\n3. c 500\n",
+  "1. unico 100\n"
+ ],
  "bk-lg-1-conectivos": [
   "F\nV\nF\nF\nV\nV\n",
   "V\nF\nF\nF\n",
