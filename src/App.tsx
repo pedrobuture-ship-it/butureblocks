@@ -2,6 +2,8 @@ import { useEffect, useMemo } from "react";
 import { dbgContinue, dbgFinish, dbgNext, dbgStep, toggleBreakpoint } from "@/debug/session";
 import { Editor } from "@/editor/Editor";
 import { TabBar } from "@/editor/TabBar";
+import { Library } from "@/library/Library";
+import { useLibrary } from "@/library/state";
 import { About, ConfirmDialog, Settings, Shortcuts, ToolchainSetup, Toasts, UpdateDialog, Welcome } from "@/hud/Dialogs";
 import { Onboarding } from "@/hud/Onboarding";
 import { Tour } from "@/tour/Tour";
@@ -78,6 +80,7 @@ function useGlobalKeys(): void {
         case "inspector": st.set({ inspector: !st.inspector }); break;
         case "termFullscreen": void toggleTermFull(); break;
         case "quickOpen": s.set({ quickOpen: !s.quickOpen }); break;
+        case "library": useLibrary.getState().toggle(); break;
         case "toggleBreakpoint": toggleBreakpoint(tab.id, pathOfTab(tab), s.cursor.line); break;
       }
     };
@@ -91,6 +94,7 @@ export default function App() {
   const settingsOpen = useApp((s) => s.settingsOpen);
   const aboutOpen = useApp((s) => s.aboutOpen);
   const progressOpen = useApp((s) => s.progressOpen);
+  const libraryOpen = useLibrary((s) => s.open);
   const shortcutsOpen = useApp((s) => s.shortcutsOpen);
   const readId = useApp((s) => s.readId);
   const quickOpen = useApp((s) => s.quickOpen);
@@ -157,6 +161,7 @@ export default function App() {
       {settingsOpen && <Settings />}
       {aboutOpen && <About />}
       <UpdateDialog />
+      {libraryOpen && <Library />}
       {progressOpen && <ProgressDialog />}
       {shortcutsOpen && <Shortcuts />}
       {welcomeOpen && <Welcome />}

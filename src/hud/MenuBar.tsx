@@ -1,5 +1,5 @@
 import {
-  Bug, Compass, Cpu, Eye, FileCode2, FilePlus, FileText, FolderOpen, Hammer, Info, Keyboard, PanelBottom, PanelLeft, PanelRight, Play, Plus, RefreshCw, Save, SaveAll,
+  Bug, Compass, Cpu, Eye, FileCode2, FilePlus, FileText, FolderOpen, Hammer, Info, Keyboard, LibraryBig, PanelBottom, PanelLeft, PanelRight, Play, Plus, RefreshCw, Save, SaveAll,
   Search, Settings as SettingsIcon, Square, StepForward, WandSparkles, X, TriangleAlert, CircleX, type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -7,6 +7,7 @@ import { dbgContinue } from "@/debug/session";
 import { summarize } from "@/errors/diagnostics";
 import { formatDocument } from "@/format/apply";
 import { startTour } from "@/tour/flow";
+import { useLibrary } from "@/library/state";
 import { checkForUpdate, openUpdateDialog } from "@/lib/updater";
 import { useT, type Key } from "@/lib/i18n";
 import { labelFor, type Action } from "@/lib/keys";
@@ -260,6 +261,10 @@ export function MenuBar() {
           </div>
         )}
       </div>
+
+      <button className="tbtn libbtn" title={`${t("lib.title")} (${labelFor(scheme, "library")})`} aria-label={t("lib.title")} onClick={() => useLibrary.getState().toggle()}>
+        <LibraryBig size={17} />
+      </button>
 
       <Activity />
 

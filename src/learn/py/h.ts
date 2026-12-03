@@ -1,6 +1,7 @@
 // Ajudantes para escrever as trilhas de Python. Cada texto é escrito nos dois idiomas lado a lado
 // ([português, inglês]); o inglês vai para o registro `PY_EN`, que o `localize.ts` usa por cima do original.
 import type { Complexity, Item, Lab, Lesson, Module, Program, Question, TestCase, Track } from "../types";
+import BOOK_EXPECTED from "../../library/expected.json";
 import EXPECTED from "./expected.json";
 
 /** [português, inglês] */
@@ -78,7 +79,7 @@ export function translatePyComments(code: string, cs: string[] | undefined): str
     .join("\n");
 }
 
-const expectedFor = (id: string, i: number): string => (EXPECTED as Record<string, string[]>)[id]?.[i] ?? "";
+const expectedFor = (id: string, i: number): string => ((EXPECTED as Record<string, string[]>)[id] ?? (BOOK_EXPECTED as Record<string, string[]>)[id])?.[i] ?? "";
 
 export const lesson = (id: string, title: L2, body0: L2, xp = 10): Lesson => {
   const body = L(body0);

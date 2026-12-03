@@ -1,0 +1,82 @@
+{
+ "bk-so-1-syscalls": [
+  "write\nexit\ngetpid\ndesconhecida\n",
+  "read\nopen\nclose\n",
+  "desconhecida\nwrite\n"
+ ],
+ "bk-so-2-grep": [
+  "2\n",
+  "0\n",
+  "4\n"
+ ],
+ "bk-so-4-kernel": [
+  "b\nigual\nb\n",
+  "a\nigual\n",
+  "igual\n"
+ ],
+ "bk-so-5-wsl": [
+  "/mnt/c/Users/ana/foto.png\n/mnt/d/Jogos/saves/a.dat\n",
+  "/mnt/e/x\n",
+  "/mnt/c/\n/mnt/f/Docs/Trabalho/relatorio.docx\n/mnt/c/temp/log.txt\n"
+ ],
+ "bk-so-6-roundrobin": [
+  "B 6\nC 8\nA 10\n",
+  "z 5\nx 11\ny 13\n",
+  "solo 3\n"
+ ],
+ "bk-so-6-paginas": [
+  "FIFO 9\nLRU 10\n",
+  "FIFO 6\nLRU 5\n",
+  "FIFO 1\nLRU 1\n"
+ ],
+ "bk-so-7-chmod": [
+  "rwxr-xr-x\nrw-r--r--\nrwx------\n",
+  "rwxrwxrwx\n---------\n",
+  "rw-r-----\n--x--x--x\nr---w---x\n"
+ ],
+ "bk-so-8-log": [
+  "2xx: 2\n4xx: 1\n5xx: 1\nALERTA\n",
+  "2xx: 3\n4xx: 0\n5xx: 0\ntudo bem\n",
+  "2xx: 0\n4xx: 3\n5xx: 1\nALERTA\n"
+ ],
+ "bk-arq-1-url": [
+  "esquema=https host=exemplo.com porta=8080 caminho=/usuarios/42 query=ativo=1\nesquema=http host=site.org porta=80 caminho=/ query=-\nesquema=https host=api.dev porta=443 caminho=/v1/itens query=pagina=2&tam=10\n",
+  "esquema=http host=localhost porta=3000 caminho=/ query=-\nesquema=https host=a.b.c porta=443 caminho=/x query=-\n",
+  "esquema=http host=so.com porta=80 caminho=/ query=q=1\n"
+ ],
+ "bk-arq-2-servidor": [
+  "GET / -> 200\nGET /usuarios -> 200\nPOST /usuarios -> 201\nDELETE /usuarios -> 405\nGET /sumiu -> 404\n",
+  "POST / -> 405\nPUT /usuarios -> 405\nGET /usuarios/42 -> 404\n",
+  "GET / -> 200\nPOST /usuarios -> 201\n"
+ ],
+ "bk-arq-3-rotas": [
+  "lista\nver id=42\nenviar id=7\n404\n",
+  "item id=9 cor=azul\nitem id=9 cor=cores\n404\n",
+  "inicio\n404\n"
+ ],
+ "bk-arq-4-template": [
+  "Ola, Ana! Voce tem 3 mensagens.\n",
+  "1+2={{c}}\n",
+  "Sem marcadores aqui.\n"
+ ],
+ "bk-arq-5-validar": [
+  "ok\nerro: nome\nerro: idade,email\nerro: idade,email\n",
+  "ok\nok\n",
+  "erro: nome,idade,email\nerro: idade,email\nerro: email\n"
+ ],
+ "bk-arq-6-migrar": [
+  "aplicada criar_usuarios\naplicada adicionar_email\nversao 2\nrevertida adicionar_email\nrevertida criar_usuarios\nnada para desfazer\n",
+  "aplicada a\naplicada b\nnada para aplicar\nversao 2\nrevertida b\n",
+  "nada para desfazer\nversao 0\naplicada unica\n"
+ ],
+ "bk-arq-7-senha": [
+  "fraca: curta,sem_numero,sem_maiuscula\nforte\nfraca: sem_numero,sem_maiuscula\nfraca: sem_minuscula\n",
+  "fraca: sem_maiuscula,sem_minuscula\nforte\nfraca: sem_numero,sem_maiuscula\n",
+  "fraca: curta\nforte\n"
+ ],
+ "bk-arq-8-cache": [
+  "hit 1\nmiss\nhit 1\nhit 3\n",
+  "hit 10\nmiss\n",
+  "hit 1\nmiss\n"
+ ]
+}

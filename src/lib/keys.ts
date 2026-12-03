@@ -4,7 +4,7 @@ import type { KeyScheme } from "@/store/settings";
 export type Action =
   | "run" | "build" | "stop" | "debug" | "continue" | "stepOver" | "stepInto" | "stepOut" | "format"
   | "save" | "saveAs" | "open" | "openFolder" | "new" | "close" | "settings" | "help"
-  | "navigator" | "debugArea" | "inspector" | "quickOpen" | "toggleBreakpoint" | "termFullscreen";
+  | "navigator" | "debugArea" | "inspector" | "quickOpen" | "toggleBreakpoint" | "termFullscreen" | "library";
 
 export interface Binding {
   /** `e.key` em minúsculas */
@@ -32,6 +32,7 @@ const COMMON: Partial<Record<Action, Binding[]>> = {
   inspector: [c("Digit0", { ctrl: true, alt: true })],
   debugArea: [k("y", { ctrl: true, shift: true })],
   quickOpen: [k("p", { ctrl: true })],
+  library: [k("l", { ctrl: true, shift: true })],
   toggleBreakpoint: [c("Backslash", { ctrl: true })],
   format: [c("KeyF", { alt: true, shift: true })],
 };

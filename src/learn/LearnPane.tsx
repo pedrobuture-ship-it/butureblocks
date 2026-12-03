@@ -24,7 +24,7 @@ function isRight(q: Question, a: Answer): boolean {
   return Array.isArray(a) && a.length === q.items.length && a.every((x, i) => x === q.items[i]);
 }
 
-function QuizView({ quiz }: { quiz: Quiz }) {
+export function QuizView({ quiz }: { quiz: Quiz }) {
   const t = useT();
   const done = useProgress((s) => s.completed.includes(quiz.id));
   const [ans, setAns] = useState<Record<number, Answer>>({});

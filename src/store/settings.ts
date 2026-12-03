@@ -51,6 +51,8 @@ export interface Settings {
   onboarded: boolean;
   /** procura atualizações sozinho (ao abrir e a cada 6 horas) */
   autoUpdate: boolean;
+  /** animações dentro da Biblioteca (o resto do app não tem animações) */
+  libraryAnim: boolean;
 }
 
 export type KeyScheme = "buture" | "xcode";
@@ -75,7 +77,7 @@ function defaults(): Settings {
   return {
     lang, mode: "light", sound: false, volume: 60, uiSounds: true, keySounds: false, keyStyle: "soft", fontSize: 14, std: "", autosave: true, sidebar: true, formatStyle: "buture", formatOnSave: false,
     reduceTransparency: reduce, sidebarW: 264, bottomH: 300, inspectorW: 260, inspector: false, bottomOpen: true, bottomMax: false, termFont: 16, freeMode: false, dailyGoal: 20, owlTips: true, fullOnRun: false, nativeFull: false,
-    keyScheme: "buture", minimap: true, showWelcome: true, onboarded: false, autoUpdate: true,
+    keyScheme: "buture", minimap: true, showWelcome: true, onboarded: false, autoUpdate: true, libraryAnim: true,
   };
 }
 

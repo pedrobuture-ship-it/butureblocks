@@ -97,6 +97,10 @@ export function Settings() {
               {t("game.owlTips")}
             </label>
             <label className="check">
+              <input type="checkbox" checked={s.libraryAnim} onChange={(e) => s.set({ libraryAnim: e.target.checked })} />
+              {t("set.libraryAnim")}
+            </label>
+            <label className="check">
               <input type="checkbox" checked={s.autoUpdate} onChange={(e) => s.set({ autoUpdate: e.target.checked })} />
               {t("set.autoUpdate")}
             </label>
@@ -313,7 +317,7 @@ export function ConfirmDialog() {
 
 const SHORT_GROUPS: [string, Action[]][] = [
   ["short.group.general", ["run", "build", "stop", "format", "save", "saveAs", "open", "openFolder", "new", "close", "quickOpen", "settings", "help"]],
-  ["short.group.panels", ["navigator", "debugArea", "inspector", "termFullscreen"]],
+  ["short.group.panels", ["navigator", "debugArea", "inspector", "library", "termFullscreen"]],
   ["short.group.debug", ["debug", "continue", "stepOver", "stepInto", "stepOut", "toggleBreakpoint"]],
 ];
 
@@ -321,7 +325,7 @@ const ACTION_LABEL: Record<Action, string> = {
   run: "run.run", build: "run.build", stop: "run.stop", format: "run.format", save: "file.save", saveAs: "file.saveAs", open: "file.open",
   openFolder: "file.openFolder", new: "file.new", close: "file.close", quickOpen: "view.quickOpen", settings: "view.settings", help: "help.shortcuts",
   navigator: "view.navigator", debugArea: "view.debugArea", inspector: "view.inspector", debug: "run.debug", continue: "dbg.continue",
-  stepOver: "dbg.next", stepInto: "dbg.step", stepOut: "dbg.finish", toggleBreakpoint: "nav.breakpoints", termFullscreen: "term.fullscreen",
+  stepOver: "dbg.next", stepInto: "dbg.step", stepOut: "dbg.finish", toggleBreakpoint: "nav.breakpoints", termFullscreen: "term.fullscreen", library: "lib.title",
 };
 
 export function Shortcuts() {

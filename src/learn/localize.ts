@@ -2,6 +2,7 @@ import type { Lang } from "@/lib/i18n";
 import en from "./en.json";
 import { PY_EN, PY_META, translatePyComments } from "./py/h";
 import "./py/tracks";
+import "@/library/books";
 import type { Item, Module, Track } from "./types";
 
 /** Tradução em inglês das trilhas. As trilhas são escritas em português; o inglês é uma camada por cima, por id. */
@@ -61,10 +62,10 @@ export function loc(item: Item, lang: Lang): Item {
       out = { ...item, title: tr.title, body: tr.body ?? item.body };
       break;
     case "program":
-      out = { ...item, title: tr.title, brief: tr.brief ?? item.brief, hint: tr.hint ?? item.hint, starter: (item.id.startsWith("py-") ? translatePyComments : translateComments)(item.starter, tr.c) };
+      out = { ...item, title: tr.title, brief: tr.brief ?? item.brief, hint: tr.hint ?? item.hint, starter: (item.id.startsWith("py-") || item.id.startsWith("bk-") ? translatePyComments : translateComments)(item.starter, tr.c) };
       break;
     case "lab":
-      out = { ...item, title: tr.title, brief: tr.brief ?? item.brief, hint: tr.hint ?? item.hint, starter: (item.id.startsWith("py-") ? translatePyComments : translateComments)(item.starter, tr.c) };
+      out = { ...item, title: tr.title, brief: tr.brief ?? item.brief, hint: tr.hint ?? item.hint, starter: (item.id.startsWith("py-") || item.id.startsWith("bk-") ? translatePyComments : translateComments)(item.starter, tr.c) };
       break;
     case "quiz":
       out = {

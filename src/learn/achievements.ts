@@ -1,4 +1,5 @@
 import { currentStreak, dayKey, levelOf, moduleFrac, totalXp, type Game } from "./game";
+import { BOOK_TRACKS, collectedTerms } from "@/library/books";
 import { ALL_TRACKS, ITEMS, TRACKS, ASM_TRACKS } from "./tracks";
 
 export type AchGroup = "mastery" | "habit" | "explore";
@@ -24,11 +25,15 @@ const modFrac = (id: string, g: Game) => {
 const modAllStars = (g: Game) => ALL_TRACKS.flatMap((t) => t.modules).some((m) => m.items.length >= 3 && m.items.every((i) => (g.stars[i.id] ?? 0) >= 3));
 const trackDone = (id: string, g: Game) => {
   const t = ALL_TRACKS.find((x) => x.id === id);
-  return !!t && t.modules.every((m) => moduleFrac(m, g) >= 1);
+  return !!t && t.modules.length > 0 && t.modules.every((m) => moduleFrac(m, g) >= 1);
 };
 const allDone = (list: typeof TRACKS, g: Game) => list.every((t) => t.modules.every((m) => moduleFrac(m, g) >= 1));
 const anyAsm = (g: Game) => ASM_TRACKS.some((t) => t.modules.some((m) => m.items.some((i) => g.completed.includes(i.id))));
 const anyC = (g: Game) => TRACKS.some((t) => t.modules.some((m) => m.items.some((i) => g.completed.includes(i.id))));
+
+const bookPages = (g: Game) => g.completed.filter((id) => id.startsWith("bk-")).length;
+const bookChapters = (g: Game) => BOOK_TRACKS.flatMap((t) => t.modules).filter((m) => m.items.length > 0 && moduleFrac(m, g) >= 1).length;
+const booksDone = (g: Game) => BOOK_TRACKS.filter((t) => t.modules.length > 0 && t.modules.every((m) => moduleFrac(m, g) >= 1)).length;
 
 export const ACHIEVEMENTS: Ach[] = [
   // domínio
@@ -66,6 +71,14 @@ export const ACHIEVEMENTS: Ach[] = [
   { id: "nohint10", group: "explore", title: { pt: "Sem dicas", en: "No hints" }, desc: { pt: "Conclua 10 itens sem abrir a dica.", en: "Complete 10 items without opening the hint." }, test: (g) => g.stats.noHint >= 10 },
   { id: "bothlangs", group: "explore", title: { pt: "Bilíngue", en: "Bilingual" }, desc: { pt: "Conclua itens em C e em Assembly.", en: "Complete items in both C and Assembly." }, test: (g) => anyC(g) && anyAsm(g) },
   { id: "nightowl", group: "explore", hidden: true, title: { pt: "Corujão", en: "Night owl" }, desc: { pt: "Estude de madrugada.", en: "Study in the small hours." }, test: (g) => g.stats.nightOwl },
+  // Biblioteca
+  { id: "bkfirst", group: "explore", title: { pt: "Primeira página", en: "First page" }, desc: { pt: "Leia uma página de um livro da Biblioteca.", en: "Read a page of a Library book." }, test: (g) => bookPages(g) >= 1 },
+  { id: "bkchapter", group: "explore", title: { pt: "Capítulo lido", en: "Chapter read" }, desc: { pt: "Conclua um capítulo de um livro.", en: "Complete a chapter of a book." }, test: (g) => bookChapters(g) >= 1 },
+  { id: "bkchapter5", group: "explore", title: { pt: "Rato de biblioteca", en: "Bookworm" }, desc: { pt: "Conclua 5 capítulos.", en: "Complete 5 chapters." }, test: (g) => bookChapters(g) >= 5 },
+  { id: "bkbook", group: "explore", title: { pt: "Livro fechado", en: "Book closed" }, desc: { pt: "Conclua um livro inteiro.", en: "Finish a whole book." }, test: (g) => booksDone(g) >= 1 },
+  { id: "bkall", group: "explore", title: { pt: "Bibliotecário", en: "Librarian" }, desc: { pt: "Conclua todos os livros disponíveis.", en: "Finish every available book." }, test: (g) => BOOK_TRACKS.length > 0 && booksDone(g) === BOOK_TRACKS.length },
+  { id: "bkterms", group: "explore", title: { pt: "Colecionador", en: "Collector" }, desc: { pt: "Colete 30 termos no glossário.", en: "Collect 30 glossary terms." }, test: (g) => collectedTerms(g.completed).length >= 30 },
+  { id: "bknight", group: "explore", hidden: true, title: { pt: "Leitura noturna", en: "Night reading" }, desc: { pt: "Leia um livro de madrugada.", en: "Read a book in the small hours." }, test: (g) => g.stats.nightOwl && bookPages(g) >= 1 },
   { id: "perfect", group: "explore", hidden: true, title: { pt: "Perfeccionista", en: "Perfectionist" }, desc: { pt: "Dez itens de primeira.", en: "Ten items on the first try." }, test: (g) => g.stats.firstTry >= 10 },
 ];
 
