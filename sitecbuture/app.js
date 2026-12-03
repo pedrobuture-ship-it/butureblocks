@@ -1,6 +1,6 @@
-// Site do C-Buture: destaca o download do seu sistema, busca a última versão no GitHub e monta o e-mail.
+// Site do ButureBlocks: destaca o download do seu sistema, busca a última versão no GitHub e monta o e-mail.
 (() => {
-  const REPO = "pedrobuture-ship-it/c-buture";
+  const REPO = "pedrobuture-ship-it/butureblocks";
   const RELEASES = `https://github.com/${REPO}/releases`;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -10,11 +10,11 @@
   const J = {
     pt: { dlWin: "Baixar para Windows", dlLinux: "Baixar para Linux", free: "Baixar grátis", copy: "Copiar", copied: "Copiado", byHand: "Copie à mão", copyCode: "Copiar Pix copia e cola",
           soon: "em breve", first: "A primeira versão está a caminho. Acompanhe na página de versões do GitHub.", noVideo: "Seu navegador não toca vídeo.", dlVideo: "Baixe o trailer",
-          title: "C-Buture — IDE de C, Assembly e Python para iniciantes", desc: "IDE gratuita de C, Assembly x86-64 e Python para quem está começando: compilador incluso, erros explicados em português, depurador visual e trilhas de estudo, de algoritmos a inteligência artificial e machine learning. Windows e Linux.",
+          title: "ButureBlocks — IDE de C, Assembly e Python para iniciantes", desc: "IDE gratuita de C, Assembly x86-64 e Python para quem está começando: compilador incluso, erros explicados em português, depurador visual e trilhas de estudo, de algoritmos a inteligência artificial e machine learning. Windows e Linux.",
           ogDesc: "Erros explicados em português, depurador visual, Assembly x86-64, Python e 431 aulas e exercícios. Grátis para Windows e Linux.", other: "EN", loc: "pt-BR", capLabel: "Português", capLang: "pt", suffix: "" },
     en: { dlWin: "Download for Windows", dlLinux: "Download for Linux", free: "Download free", copy: "Copy", copied: "Copied", byHand: "Copy by hand", copyCode: "Copy Pix copy-and-paste code",
           soon: "soon", first: "The first version is on its way. Follow the releases page on GitHub.", noVideo: "Your browser cannot play video.", dlVideo: "Download the trailer",
-          title: "C-Buture — a C, Assembly and Python IDE for beginners", desc: "Free C, x86-64 Assembly and Python IDE for beginners: built-in compiler, plain-language errors, a visual debugger and study tracks, from algorithms to artificial intelligence and machine learning. Windows and Linux.",
+          title: "ButureBlocks — a C, Assembly and Python IDE for beginners", desc: "Free C, x86-64 Assembly and Python IDE for beginners: built-in compiler, plain-language errors, a visual debugger and study tracks, from algorithms to artificial intelligence and machine learning. Windows and Linux.",
           ogDesc: "Plain-language errors, a visual debugger, x86-64 Assembly, Python and 431 lessons and exercises. Free for Windows and Linux.", other: "PT", loc: "en-US", capLabel: "English", capLang: "en", suffix: "-en" },
   };
   const detect = () => {

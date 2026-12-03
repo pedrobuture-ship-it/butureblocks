@@ -1,4 +1,4 @@
-// Atalhos de teclado. Dois esquemas: o do C-Buture (F9, F5, F8…) e o estilo Xcode (com Ctrl no lugar de ⌘).
+// Atalhos de teclado. Dois esquemas: o do ButureBlocks (F9, F5, F8…) e o estilo Xcode (com Ctrl no lugar de ⌘).
 import type { KeyScheme } from "@/store/settings";
 
 export type Action =

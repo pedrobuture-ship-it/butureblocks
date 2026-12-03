@@ -78,7 +78,7 @@ Cada registrador pode ser usado inteiro ou em pedaços:
 ## Uma regra que surpreende
 Escrever em um registrador de **32 bits** zera os 32 bits de cima. Já escrever em 8 ou 16 bits **não** mexe no resto. Por isso \`xor eax, eax\` zera o \`rax\` inteiro e é menor que \`xor rax, rax\`.
 
-Passe o mouse sobre um registrador no editor: o C-Buture mostra o tamanho e para que serve.
+Passe o mouse sobre um registrador no editor: o ButureBlocks mostra o tamanho e para que serve.
 `
       ),
       lesson(

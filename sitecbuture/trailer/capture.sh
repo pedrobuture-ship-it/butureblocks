@@ -7,7 +7,7 @@
 # Uso: sitecbuture/trailer/capture.sh [pasta-de-saída]
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-APP="$ROOT/src-tauri/target/debug/c-buture"
+APP="$ROOT/src-tauri/target/debug/butureblocks"
 LANG_T="${TRAILER_LANG:-pt}"   # TRAILER_LANG=en grava o trailer em inglês
 SUF=""; [ "$LANG_T" = "en" ] && SUF="-en"
 OUT="${1:-$ROOT/sitecbuture/trailer/out$SUF/raw}"
@@ -44,7 +44,7 @@ hyprctl eval "hl.exec_cmd(\"env BUTURE_SELFTEST=$RUN WEBKIT_DISABLE_DMABUF_RENDE
 # espera a janela e descobre o endereço
 ADDR=""
 for _ in $(seq 1 100); do
-  ADDR=$(hyprctl clients -j | python3 -c "import json,sys; c=[x for x in json.load(sys.stdin) if x['class']=='c-buture' and x['workspace']['id']==$WS]; print(c[0]['address'] if c else '')")
+  ADDR=$(hyprctl clients -j | python3 -c "import json,sys; c=[x for x in json.load(sys.stdin) if x['class']=='butureblocks' and x['workspace']['id']==$WS]; print(c[0]['address'] if c else '')")
   [ -n "$ADDR" ] && break
   sleep 0.2
 done

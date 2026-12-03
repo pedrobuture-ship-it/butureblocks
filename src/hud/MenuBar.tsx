@@ -176,7 +176,7 @@ export function MenuBar() {
             </>
           ) : (
             <>
-              C-<span>Buture</span>
+              Buture<span>Blocks</span>
             </>
           )}
         </span>
@@ -236,7 +236,7 @@ export function MenuBar() {
       <div className="scheme" title={t("tb.scheme")}>
         <button className={open === "scheme" ? "on" : ""} onClick={() => setOpen(open === "scheme" ? null : "scheme")} aria-haspopup="menu">
           <img src="/logo.svg" alt="" />
-          <span>C-Buture</span>
+          <span>ButureBlocks</span>
           <span className="sep">›</span>
           <span>{mode === "asm" ? "ASM" : mode === "py" ? "PY" : "C"}</span>
           {ver && <span className="dim">· {ver}</span>}

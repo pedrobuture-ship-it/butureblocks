@@ -38,5 +38,5 @@ export const DIRECTIVES: { name: string; pt: string; en: string; snippet?: strin
   { name: ".float", pt: "Guarda números de ponto flutuante de 32 bits.", en: "Stores 32-bit floating point numbers." },
   { name: ".equ", pt: "Define uma constante: .equ TAMANHO, 10.", en: "Defines a constant: .equ SIZE, 10." },
   { name: ".align", pt: "Alinha o próximo dado em um múltiplo (ex.: .align 8).", en: "Aligns the next item to a multiple (e.g. .align 8)." },
-  { name: ".intel_syntax", pt: "Não é necessário: o C-Buture já usa a sintaxe Intel (.intel_syntax noprefix é aceito).", en: "Not needed: C-Buture already uses Intel syntax (.intel_syntax noprefix is accepted)." },
+  { name: ".intel_syntax", pt: "Não é necessário: o ButureBlocks já usa a sintaxe Intel (.intel_syntax noprefix é aceito).", en: "Not needed: ButureBlocks already uses Intel syntax (.intel_syntax noprefix is accepted)." },
 ];

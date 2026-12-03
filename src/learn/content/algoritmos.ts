@@ -718,7 +718,7 @@ int main(void) { printf("%.2f\\n", area_circulo(2)); return 0; }
 - \`#include <...>\` é para bibliotecas do sistema; \`#include "..."\` para os seus arquivos.
 - As linhas \`#ifndef / #define / #endif\` (*include guard*) evitam incluir o mesmo cabeçalho duas vezes.
 
-## No C-Buture
+## No ButureBlocks
 Use **Arquivo › Abrir pasta**: todos os \`.c\` da pasta são compilados juntos ao apertar F9. Essa ideia (esconder o *como* e mostrar só o *o quê*) é a base dos **tipos abstratos de dados**, assunto da próxima trilha.
 `
       ),

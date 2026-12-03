@@ -1,6 +1,8 @@
-# C-Buture
+# ButureBlocks
 
-IDE de **C para iniciantes** — o espírito do Code::Blocks, só que moderna: compilador embutido, erros traduzidos para português, depurador visual e uma interface **inspirada no Xcode** (painéis arredondados com vidro fosco, azul do sistema, botões planos), **modo claro e escuro**, sem animações. Windows e Linux.
+> Antes chamado **C-Buture** (até a versão 0.1.11). Quem já tinha o app recebe a atualização sozinho e mantém o progresso.
+
+IDE de **C para iniciantes** — o espírito do Code::Blocks, só que moderna: compilador embutido, erros traduzidos para português, depurador visual e uma interface **inspirada no Xcode** (painéis arredondados com vidro fosco, azul do sistema (amarelo no modo Python e roxo no Assembly), botões planos), **modo claro e escuro**, sem animações. Windows e Linux.
 
 Um seletor de esquema **C / ASM** na barra de ferramentas transforma o app no **Assembly Buture**: assembly **x86-64 em sintaxe Intel**, montado com o mesmo GCC (sem instalar nada novo), com depurador de instruções (registradores, flags, pilha e memória) e trilhas de estudo próprias.
 
@@ -10,7 +12,7 @@ Stack: **Tauri 2 (Rust) + React + TypeScript**, CodeMirror 6, xterm.js + PTY rea
 - **Interface estilo Xcode**: barra de ferramentas com ▶/■ e depurar, **seletor de esquema** (C ou ASM) e **área de atividade** no centro ("Build concluído · 52 ms", contagem de ⛔ e ⚠, "Pausado na linha 10"). À esquerda o **navegador** (Projeto, Busca, Problemas, Breakpoints, Trilhas, com filtro no rodapé); à direita o **inspetor** (**Ajuda rápida** do que está sob o cursor: instruções, registradores, funções da libc; e dados do arquivo); embaixo a **área de depuração**. Os três painéis são redimensionáveis (arraste a borda; duplo clique restaura) e escondíveis; as larguras ficam salvas.
 - **Editor**: abas com ícone de tipo (C, H, S), **jump bar** (pasta › arquivo › função ou rótulo + posição do cursor), **minimapa** (arquivos de até 400 linhas), **breakpoint como seta azul** no número da linha, **mensagem de erro no fim da linha**, e a paleta de cores do tema padrão do Xcode. **Abrir rapidamente** (`Ctrl+P`): abas, arquivos, símbolos e aulas.
 - **Reduzir transparência** (Configurações › Aparência, e acompanha a preferência do sistema): troca o vidro fosco por cores sólidas. Fontes Inter e JetBrains Mono embutidas.
-- **Dois esquemas de atalhos** (Configurações › Atalhos): *C-Buture* (`F9`, `F8`, `F5`…) e *estilo Xcode* (`Ctrl+R` executa, `Ctrl+B` compila, `Ctrl+.` para, `F6`/`F7`/`F8` passo a passo, `Ctrl+Alt+Y` continua). Nos dois: `Ctrl+P` abrir rapidamente, `Ctrl+0` navegador, `Ctrl+⇧+Y` área de depuração, `Ctrl+Alt+0` inspetor, `Ctrl+\` breakpoint na linha.
+- **Dois esquemas de atalhos** (Configurações › Atalhos): *ButureBlocks* (`F9`, `F8`, `F5`…) e *estilo Xcode* (`Ctrl+R` executa, `Ctrl+B` compila, `Ctrl+.` para, `F6`/`F7`/`F8` passo a passo, `Ctrl+Alt+Y` continua). Nos dois: `Ctrl+P` abrir rapidamente, `Ctrl+0` navegador, `Ctrl+⇧+Y` área de depuração, `Ctrl+Alt+0` inspetor, `Ctrl+\` breakpoint na linha.
 - **Trilhas em português e inglês**: as 247 aulas, exercícios, quizzes e laboratórios (C e Assembly) seguem o idioma escolhido em Configurações. A tradução fica em `src/learn/en.json` e entra por cima do texto original, por id; um teste confere que todo item tem tradução com a mesma estrutura.
 - **Gamificação das trilhas** (fundamentada em estudos de aprendizagem, sem ranking nem recompensas compráveis): **níveis** numerados com barra de XP, **estrelas** por item (concluir, sem dica, de primeira) que dão XP extra, **módulos com cadeado** que abrem com 80% do anterior ou vencendo o **desafio do módulo** (5 perguntas), **revisão espaçada** (1, 3, 7, 21 e 60 dias), **meta diária** de XP, **sequência** com proteções, **três missões do dia**, **33 conquistas** (algumas escondidas), painel **Seu progresso** (calendário, estatísticas, exportar e importar) e dicas da coruja. Todo cadeado abre à vontade: **"Desbloquear mesmo assim"** por módulo ou o **Modo livre** em Configurações. Regras em `src/learn/game.ts`, testadas em `game.test.ts`.
 - **Tour guiado** em **Ajuda › Tour guiado** (e na tela de boas-vindas): 13 passos com um exemplo que o próprio tour corrige e roda, até o depurador, e que devolve o app ao estado de antes ao terminar.
@@ -19,7 +21,7 @@ Stack: **Tauri 2 (Rust) + React + TypeScript**, CodeMirror 6, xterm.js + PTY rea
 - **Boas-vindas** (como a do Xcode) na primeira execução, e **Configurações com abas** (Geral, Editor, Aparência, Atalhos).
 - **F9** compila e roda. Terminal interativo real (`scanf`, `Ctrl+C`, cores).
 - **Erros em linguagem simples** (PT/EN): ~40 regras sobre as mensagens do GCC, com dicas e sublinhado na linha. Checagem de sintaxe ao digitar (`gcc -fsyntax-only`).
-- **Formatador** (clang-format em WebAssembly, sem instalar nada): `⇧Alt+F` ou Executar › Formatar código. Só mexe em espaços (se mexesse em outra coisa, recusa), vira um passo de desfazer e os breakpoints acompanham as linhas. Formata só a seleção, se houver uma. 3 estilos (C-Buture, K&R, Allman), "formatar ao salvar" opcional e um `.clang-format` do projeto, se existir, vence.
+- **Formatador** (clang-format em WebAssembly, sem instalar nada): `⇧Alt+F` ou Executar › Formatar código. Só mexe em espaços (se mexesse em outra coisa, recusa), vira um passo de desfazer e os breakpoints acompanham as linhas. Formata só a seleção, se houver uma. 3 estilos (ButureBlocks, K&R, Allman), "formatar ao salvar" opcional e um `.clang-format` do projeto, se existir, vence.
 - **Modo arquivo único** (sem "projeto" obrigatório) e **modo projeto**: abra uma pasta e todos os `.c` são compilados juntos.
 - **Depurador** (GDB): breakpoints na margem, `F10` próxima linha, `F11` entrar, `⇧F11` sair, variáveis, pilha, **mapa de memória** (arrays, structs, ponteiros → variável apontada), explicação de `SIGSEGV`.
 - **Trilhas de estudo** (134 itens, todas abertas): **Algoritmos**, **Estrutura de Dados 1**, **Estrutura de Dados 2** e **Análise de Algoritmos**. Aulas, quizzes, exercícios com testes automáticos (programas, funções com um `main` escondido, arquivos, detector de vazamento de memória e limite de tempo) e laboratórios que medem o crescimento do seu código e desenham o gráfico. XP e ranks.
@@ -57,9 +59,9 @@ Linux precisa de `webkit2gtk-4.1`, `gtk3`, `librsvg`, `patchelf`.
 
 ## Release e atualização automática
 1. Chave de assinatura do updater (já gerada em `~/.tauri/c-buture.key`; **a pública está em `tauri.conf.json`**). Guarde a privada em segredo e cadastre no GitHub: `TAURI_SIGNING_PRIVATE_KEY` (conteúdo do arquivo) e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (vazio, a chave foi gerada sem senha).
-2. `git tag v0.1.0 && git push --tags` → `.github/workflows/release.yml` gera instaladores, `latest.json` e publica a release.
-3. O endpoint do updater em `src-tauri/tauri.conf.json` aponta para `github.com/pedrobuture-ship-it/c-buture/releases/latest/download/latest.json`. **Ajuste se o repositório tiver outro nome.**
-4. O app procura atualização 6 s após abrir (só em build de release) e mostra "Atualizar para vX" na barra de status.
+2. Escreva as notas da versão em `notas/vX.Y.Z.md` (parte em português, uma linha `---`, parte em inglês) e rode `git tag vX.Y.Z && git push --tags` → `.github/workflows/release.yml` (que falha sem o arquivo de notas) gera instaladores, `latest.json` e publica a release. As notas aparecem na janela de atualização do app.
+3. O endpoint do updater em `src-tauri/tauri.conf.json` aponta para `github.com/pedrobuture-ship-it/butureblocks/releases/latest/download/latest.json`. **Ajuste se o repositório tiver outro nome.**
+4. O app procura atualização 6 s após abrir e a cada 6 horas (só em build de release; dá para desligar em Configurações) e mostra "Atualizar para vX" na barra de status. Em Ajuda › "Procurar atualizações…" a verificação é manual. A janela mostra as notas, o progresso do download e tem "Pular esta versão"; antes de reiniciar, o app salva as abas.
 
 ## Site
 O site fica em [`sitecbuture/`](sitecbuture/README.md): página estática com os downloads (sempre da última versão no GitHub), o trailer gravado do próprio app e a seção sobre o autor. Veja lá como publicar e como regenerar o trailer.
@@ -72,7 +74,7 @@ src/            format (clang-format WASM + diff por linha) · editor · termina
 ```
 
 ## Licença
-**Código aberto para estudo e uso não comercial.** O C-Buture está sob a [PolyForm Noncommercial 1.0.0](LICENSE): você pode estudar, usar (em casa, na escola, na faculdade), modificar e compartilhar, mas **não pode vender nem usar comercialmente**, e qualquer cópia ou versão modificada precisa manter o aviso de autoria do arquivo [`NOTICE`](NOTICE) (crédito a Pedro Buture). Não é "open source" no sentido da OSI, justamente por proibir o uso comercial. Componentes de terceiros: [`THIRD-PARTY.md`](THIRD-PARTY.md). O site (`sitecbuture/`) tem textos, imagens e trailer sob CC BY-NC 4.0.
+**Código aberto para estudo e uso não comercial.** O ButureBlocks está sob a [PolyForm Noncommercial 1.0.0](LICENSE): você pode estudar, usar (em casa, na escola, na faculdade), modificar e compartilhar, mas **não pode vender nem usar comercialmente**, e qualquer cópia ou versão modificada precisa manter o aviso de autoria do arquivo [`NOTICE`](NOTICE) (crédito a Pedro Buture). Não é "open source" no sentido da OSI, justamente por proibir o uso comercial. Componentes de terceiros: [`THIRD-PARTY.md`](THIRD-PARTY.md). O site (`sitecbuture/`) tem textos, imagens e trailer sob CC BY-NC 4.0.
 
 ## Apoie o projeto
-O C-Buture é gratuito. Se ele ajudou você, dá para apoiar o desenvolvimento com um Pix de qualquer valor. Chave Pix (aleatória): `853777c5-b781-47fc-97b7-9238093c640f`. Há também um QR Code Pix estático (`public/pix-qr.svg`) e o código "copia e cola". A chave também aparece em **Ajuda › Sobre** e no [site](https://cbuture.bmfactorycode.com.br), com botão de copiar.
+O ButureBlocks é gratuito. Se ele ajudou você, dá para apoiar o desenvolvimento com um Pix de qualquer valor. Chave Pix (aleatória): `853777c5-b781-47fc-97b7-9238093c640f`. Há também um QR Code Pix estático (`public/pix-qr.svg`) e o código "copia e cola". A chave também aparece em **Ajuda › Sobre** e no [site](https://cbuture.bmfactorycode.com.br), com botão de copiar.

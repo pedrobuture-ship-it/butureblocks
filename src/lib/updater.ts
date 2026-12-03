@@ -4,7 +4,7 @@ import { useApp } from "@/store/app";
 import { useSettings } from "@/store/settings";
 
 const SKIP_KEY = "buture.update.skip";
-export const RELEASES_URL = "https://github.com/pedrobuture-ship-it/c-buture/releases/latest";
+export const RELEASES_URL = "https://github.com/pedrobuture-ship-it/butureblocks/releases/latest";
 /** de quanto em quanto tempo o app procura sozinho, com ele aberto */
 export const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 

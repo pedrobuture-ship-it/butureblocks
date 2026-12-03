@@ -1,6 +1,6 @@
 # Componentes de terceiros
 
-O código do C-Buture está sob a PolyForm Noncommercial 1.0.0 (veja `LICENSE` e `NOTICE`). As partes abaixo
+O código do ButureBlocks está sob a PolyForm Noncommercial 1.0.0 (veja `LICENSE` e `NOTICE`). As partes abaixo
 são de terceiros e continuam com as próprias licenças.
 
 | Componente | Uso | Licença |

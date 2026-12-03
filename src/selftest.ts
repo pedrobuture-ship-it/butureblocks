@@ -168,7 +168,7 @@ export async function runSelftest(dir: string): Promise<void> {
         const firstMs = performance.now() - t0;
         const after = view.state.doc.toString();
         check("Shift+Alt+F formata (WASM carregou sob a CSP)", changed, `${firstMs.toFixed(0)} ms na 1ª vez`);
-        check("estilo C-Buture aplicado", after.includes("int main(void) {") && after.includes("    int i, total = 0;") && after.includes("for (i = 0; i < 10; i++) {"), JSON.stringify(after.slice(0, 120)));
+        check("estilo ButureBlocks aplicado", after.includes("int main(void) {") && after.includes("    int i, total = 0;") && after.includes("for (i = 0; i < 10; i++) {"), JSON.stringify(after.slice(0, 120)));
         const moved = lineOf(after, 'printf("%d');
         check("breakpoint acompanhou a linha ao formatar", app().breakpoints[ft.id]?.length === 1 && app().breakpoints[ft.id]?.[0] === moved && moved !== lineOf(messy, 'printf("%d'), `bp=${JSON.stringify(app().breakpoints[ft.id])} linha agora=${moved}`);
         await scene("14-formatado", 300);

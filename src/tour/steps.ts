@@ -28,8 +28,8 @@ export const STEPS: TourStep[] = [
     place: "center",
     title: T("Um passeio de 2 minutos", "A 2-minute walk-through"),
     text: T(
-      "Vou mostrar as partes principais do C-Buture. Algumas coisas acontecem sozinhas, numa aba temporária: nada do seu trabalho é tocado, e no fim tudo volta como estava. Use Enter ou as setas para andar, e Esc para sair.",
-      "I'll show the main parts of C-Buture. Some things happen on their own, in a temporary tab: none of your work is touched, and everything goes back as it was at the end. Use Enter or the arrows to move, and Esc to leave.",
+      "Vou mostrar as partes principais do ButureBlocks. Algumas coisas acontecem sozinhas, numa aba temporária: nada do seu trabalho é tocado, e no fim tudo volta como estava. Use Enter ou as setas para andar, e Esc para sair.",
+      "I'll show the main parts of ButureBlocks. Some things happen on their own, in a temporary tab: none of your work is touched, and everything goes back as it was at the end. Use Enter or the arrows to move, and Esc to leave.",
     ),
   },
   {
@@ -81,8 +81,8 @@ export const STEPS: TourStep[] = [
     action: "fix-run",
     title: T("Compilar e rodar com um clique", "Build and run with one click"),
     text: T(
-      "Corrigi o erro e apertei ▶ (atalho F9). O C-Buture compila com o GCC e roda o programa na hora.",
-      "I fixed the mistake and pressed ▶ (shortcut F9). C-Buture builds with GCC and runs the program right away.",
+      "Corrigi o erro e apertei ▶ (atalho F9). O ButureBlocks compila com o GCC e roda o programa na hora.",
+      "I fixed the mistake and pressed ▶ (shortcut F9). ButureBlocks builds with GCC and runs the program right away.",
     ),
   },
   {
@@ -168,8 +168,8 @@ export const STEPS: TourStep[] = [
     action: "menus",
     title: T("Ajustes e ajuda", "Settings and help"),
     text: T(
-      "Em Exibir › Configurações ficam o tema claro e escuro, os sons, o volume, os atalhos (C-Buture ou estilo Xcode) e o formatador de código. Este tour fica em Ajuda.",
-      "Under View › Settings you'll find light and dark themes, sounds, volume, shortcuts (C-Buture or Xcode style) and the code formatter. This tour lives under Help.",
+      "Em Exibir › Configurações ficam o tema claro e escuro, os sons, o volume, os atalhos (ButureBlocks ou estilo Xcode) e o formatador de código. Este tour fica em Ajuda.",
+      "Under View › Settings you'll find light and dark themes, sounds, volume, shortcuts (ButureBlocks or Xcode style) and the code formatter. This tour lives under Help.",
     ),
   },
   {

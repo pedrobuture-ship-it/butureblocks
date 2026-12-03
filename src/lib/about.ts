@@ -1,6 +1,6 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 
-/** Quem fez o C-Buture e como falar com a pessoa. */
+/** Quem fez o ButureBlocks e como falar com a pessoa. */
 export const AUTHOR = {
   name: "Pedro Buture",
   github: "pedrobuture-ship-it",

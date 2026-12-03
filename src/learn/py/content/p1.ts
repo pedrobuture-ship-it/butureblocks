@@ -28,7 +28,7 @@ print(p.distancia_da_origem())
 - ¦__init__¦ roda uma vez, na criação, e prepara os campos.
 - ¦p.distancia_da_origem()¦ chama um método **daquele** objeto.
 
-## O que o C-Buture faz
+## O que o ButureBlocks faz
 
 Cada classe vira uma ¦struct¦ do C e cada objeto, um bloco de memória com os campos. Abra o painel "C gerado" para ver ¦struct Ponto¦ e a função ¦Ponto_new¦.
 
@@ -59,7 +59,7 @@ print(p.distance_from_origin())
 - ¦__init__¦ runs once, at creation, and sets up the fields.
 - ¦p.distance_from_origin()¦ calls a method **of that** object.
 
-## What C-Buture does
+## What ButureBlocks does
 
 Each class becomes a C ¦struct¦ and each object a block of memory with the fields. Open the "Generated C" panel to see ¦struct Point¦ and the ¦Point_new¦ function.
 

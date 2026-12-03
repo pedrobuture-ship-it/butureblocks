@@ -455,7 +455,7 @@ No fundo, todo \`printf\` termina em uma **chamada ao sistema**: um pedido ao ke
 - \`syscall\` destrói \`rcx\` e \`r11\`.
 
 ## Por que este curso não usa
-O **Windows não tem** chamadas ao sistema estáveis para programas: os números mudam entre versões, e o caminho oficial é passar pelas bibliotecas (\`kernel32\`). Por isso o C-Buture usa a biblioteca Buture, que funciona nos dois sistemas.
+O **Windows não tem** chamadas ao sistema estáveis para programas: os números mudam entre versões, e o caminho oficial é passar pelas bibliotecas (\`kernel32\`). Por isso o ButureBlocks usa a biblioteca Buture, que funciona nos dois sistemas.
 
 Se você está no Linux, vale experimentar: é o jeito mais direto de ver o que a libc faz por baixo.
 `

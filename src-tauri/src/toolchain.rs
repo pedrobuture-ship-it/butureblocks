@@ -155,7 +155,7 @@ fn install_blocking(app: &AppHandle) -> Result<(), String> {
 
     progress(app, "consultando", 0, 0);
     let client = reqwest::blocking::Client::builder()
-        .user_agent("C-Buture")
+        .user_agent("ButureBlocks")
         .build()
         .map_err(|e| e.to_string())?;
     let rel: serde_json::Value = client

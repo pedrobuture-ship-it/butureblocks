@@ -1,5 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    c_buture_lib::run()
+    butureblocks_lib::run()
 }

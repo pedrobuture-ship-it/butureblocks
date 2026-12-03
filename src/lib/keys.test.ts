@@ -11,7 +11,7 @@ const ev = (o: Partial<KeyboardEventInit> & { key: string; code?: string }) => (
 });
 
 describe("atalhos", () => {
-  it("esquema C-Buture", () => {
+  it("esquema ButureBlocks", () => {
     expect(actionFor(ev({ key: "F9" }), "buture")).toBe("run");
     expect(actionFor(ev({ key: "F5", shiftKey: true }), "buture")).toBe("stop");
     expect(actionFor(ev({ key: "F10" }), "buture")).toBe("stepOver");

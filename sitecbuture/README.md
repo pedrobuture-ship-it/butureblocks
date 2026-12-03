@@ -1,4 +1,4 @@
-# Site do C-Buture
+# Site do ButureBlocks
 
 Página única e estática (HTML, CSS e um pouco de JS, sem etapa de build). Tudo é servido do próprio site:
 fontes, imagens e o trailer. A única chamada externa é à API do GitHub, para achar a última versão.
@@ -21,7 +21,7 @@ python3 -m http.server -d sitecbuture 8080   # abra http://localhost:8080
 ## Publicar
 **GitHub Pages (recomendado):** em *Settings › Pages › Source*, escolha **GitHub Actions**. Depois rode o
 workflow **Site** (aba *Actions › Site › Run workflow*). O site fica em
-`https://pedrobuture-ship-it.github.io/c-buture/`. Para publicar sozinho a cada mudança na pasta, descomente o
+`https://pedrobuture-ship-it.github.io/butureblocks/`. Para publicar sozinho a cada mudança na pasta, descomente o
 gatilho `push` em `.github/workflows/pages.yml`.
 
 **Vercel, Netlify ou Cloudflare Pages:** importe o repositório, defina a pasta raiz como `sitecbuture` e deixe

@@ -51,5 +51,5 @@ pub fn run() {
             selftest::selftest_exit,
         ])
         .run(tauri::generate_context!())
-        .expect("erro ao iniciar o C-Buture");
+        .expect("erro ao iniciar o ButureBlocks");
 }

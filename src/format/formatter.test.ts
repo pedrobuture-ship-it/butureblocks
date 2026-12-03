@@ -29,7 +29,7 @@ default: break;}
 `;
 
 describe("formatCode", () => {
-  it("arruma código bagunçado no estilo C-Buture", async () => {
+  it("arruma código bagunçado no estilo ButureBlocks", async () => {
     const out = await formatCode(MESSY, "buture");
     expect(out).toContain("int main(void) {");
     expect(out).toContain("    int i, total = 0;");

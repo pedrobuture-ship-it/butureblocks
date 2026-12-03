@@ -1,4 +1,4 @@
-/* buture_py.h: biblioteca de apoio do modo Python do C-Buture.
+/* buture_py.h: biblioteca de apoio do modo Python do ButureBlocks.
  *
  * O tradutor transforma o seu Python em C e usa estas funções para o que o C
  * não tem pronto: listas que crescem, textos que se juntam, divisão "de

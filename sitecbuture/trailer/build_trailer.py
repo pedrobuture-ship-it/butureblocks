@@ -117,8 +117,8 @@ def main() -> None:
 
     # abertura
     p = os.path.join(WORK, "00-abertura.png")
-    card([("C-Buture", "Inter-Bold", 110, "#f5f5f7@400"), (L("Aprenda C e Assembly de verdade.", "Learn C and Assembly for real."), "Inter-Medium", 40, "#86868b@555")], p, 150)
-    segs.append((p + ".mp4", L("C-Buture. Aprenda C e Assembly de verdade.", "C-Buture. Learn C and Assembly for real.")))
+    card([("ButureBlocks", "Inter-Bold", 110, "#f5f5f7@400"), (L("Aprenda C e Assembly de verdade.", "Learn C and Assembly for real."), "Inter-Medium", 40, "#86868b@555")], p, 150)
+    segs.append((p + ".mp4", L("ButureBlocks. Aprenda C e Assembly de verdade.", "ButureBlocks. Learn C and Assembly for real.")))
     still(p, 3.0, segs[-1][0], zoom=False)
 
     # digitando
@@ -169,15 +169,15 @@ def main() -> None:
     p = os.path.join(WORK, "09-fim.png")
     card(
         [
-            ("C-Buture", "Inter-Bold", 96, "#f5f5f7@380"),
+            ("ButureBlocks", "Inter-Bold", 96, "#f5f5f7@380"),
             (L("Grátis para Windows e Linux.", "Free for Windows and Linux."), "Inter-Medium", 40, "#f5f5f7@520"),
-            (L("Código aberto para estudo", "Source available for study") + " · github.com/pedrobuture-ship-it/c-buture", "Inter-Regular", 26, "#86868b@600"),
+            (L("Código aberto para estudo", "Source available for study") + " · github.com/pedrobuture-ship-it/butureblocks", "Inter-Regular", 26, "#86868b@600"),
         ],
         p,
         140,
     )
     still(p, 4.6, p + ".mp4", zoom=False)
-    segs.append((p + ".mp4", L("C-Buture. Grátis para Windows e Linux.", "C-Buture. Free for Windows and Linux.")))
+    segs.append((p + ".mp4", L("ButureBlocks. Grátis para Windows e Linux.", "ButureBlocks. Free for Windows and Linux.")))
 
     # junta tudo com transições suaves
     durs = [duration(f) for f, _ in segs]

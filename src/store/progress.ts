@@ -212,11 +212,11 @@ export const useProgress = create<ProgressStore>((set, get) => {
       save(g);
     },
 
-    exportJson: () => JSON.stringify({ app: "c-buture", ...get().game, dailyGoal: useSettings.getState().dailyGoal }),
+    exportJson: () => JSON.stringify({ app: "butureblocks", ...get().game, dailyGoal: useSettings.getState().dailyGoal }),
     importJson: (text) => {
       try {
         const obj = JSON.parse(text) as { app?: string; dailyGoal?: number; v?: number; completed?: unknown };
-        if (obj.app !== "c-buture" || !Array.isArray(obj.completed)) return false;
+        if ((obj.app !== "butureblocks" && obj.app !== "c-buture") || !Array.isArray(obj.completed)) return false;
         const g = migrate(obj);
         if (typeof obj.dailyGoal === "number") useSettings.getState().set({ dailyGoal: obj.dailyGoal });
         set({ game: g, completed: g.completed });
