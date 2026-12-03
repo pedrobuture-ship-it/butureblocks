@@ -103,7 +103,7 @@ describe("inteiros de 64 bits", () => {
       writeFileSync(join(dir, "p.c"), cForBuild(res, join(dir, "p.py")));
       execFileSync("gcc", ["-std=gnu17", "-w", "-o", join(dir, "p"), join(dir, "p.c"), "-lm"]);
       const r = spawnSync(join(dir, "p"), { encoding: "utf8" });
-      return { out: r.stdout, err: r.stderr, code: r.status ?? -1 };
+      return { out: r.stdout.replace(/\r\n/g, "\n"), err: r.stderr.replace(/\r\n/g, "\n"), code: r.status ?? -1 };
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
