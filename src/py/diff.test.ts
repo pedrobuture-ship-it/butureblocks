@@ -15,7 +15,16 @@ const have = (cmd: string): boolean => {
     return false;
   }
 };
-const ready = have("gcc") && have("python3");
+/** Só no Linux e com Python 3.12 ou mais novo: as mensagens de erro do CPython mudam entre versões, e o Windows termina linhas com \r\n. */
+const pythonOk = (): boolean => {
+  try {
+    const v = execFileSync("python3", ["-c", "import sys; print(sys.version_info[1] if sys.version_info[0] == 3 else 0)"], { encoding: "utf8" });
+    return process.platform === "linux" && Number(v.trim()) >= 12;
+  } catch {
+    return false;
+  }
+};
+const ready = have("gcc") && pythonOk();
 const dir = mkdtempSync(join(tmpdir(), "cbuture-py-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
