@@ -167,3 +167,5 @@ src/library/
 - [x] Fase D: livro de Arquitetura de Software (8 capítulos)
 - [x] Fase E: README, stack.md, site, notas e versão 0.3.0
 - [x] Livros de Redes e Lógica Computacional (0.4.0); falta só Engenharia de Software
+
+- [x] Livro **Engenharia de Software** (`bk-es`, 8 capítulos, 32 páginas, 74 termos), publicado na 0.5.0: a estante fica com os cinco livros e nenhum "Em breve".
