@@ -143,7 +143,7 @@ body { font-size: 13px; letter-spacing: 0; background: var(--bg); }
 :root[data-theme="dark"] .btn { background: var(--surface-3); border-color: var(--sep); }
 .btn:hover:not(:disabled) { background: var(--fill-hover); border-color: var(--sep-strong); }
 .btn:active:not(:disabled) { transform: none; box-shadow: none; background: var(--sep); }
-.btn.primary { background: var(--brand-fill); border-color: transparent; color: #fff; font-weight: 600; text-shadow: none; box-shadow: none; }
+.btn.primary { background: var(--brand-fill); border-color: transparent; color: var(--on-brand-fill); font-weight: 600; text-shadow: none; box-shadow: none; }
 .btn.primary:hover:not(:disabled) { background: var(--brand-fill-hover); }
 .btn.primary:active:not(:disabled) { background: var(--prim-press); box-shadow: none; }
 .btn.danger { background: transparent; border-color: color-mix(in srgb, var(--red) 50%, transparent); color: var(--red); }
@@ -168,7 +168,7 @@ body { font-size: 13px; letter-spacing: 0; background: var(--bg); }
 .menu > button.on { background: var(--fill-hover); color: var(--ink); }
 .dropdown { padding: 5px; border-radius: 10px; top: calc(100% + 6px); min-width: 230px; }
 .dropdown button { padding: 5px 10px; border-radius: 5px; font-size: 13px; }
-.dropdown button:hover { background: var(--brand-fill); color: #fff; }
+.dropdown button:hover { background: var(--brand-fill); color: var(--on-brand-fill); }
 .dropdown button:hover .mi svg, .dropdown button:hover kbd { color: #fff; }
 .dropdown button:hover kbd { background: rgb(255 255 255 / 0.2); }
 .mi svg { color: var(--ink-faint); }
@@ -222,7 +222,7 @@ body { font-size: 13px; letter-spacing: 0; background: var(--bg); }
 .item { padding: 4px 8px; font-size: 13px; border-radius: 6px; gap: 8px; }
 .item.on { background: var(--peach); color: var(--ink); }
 .item:hover:not(.on) { background: var(--fill); }
-.item.sel { background: var(--brand-fill); color: #fff; }
+.item.sel { background: var(--brand-fill); color: var(--on-brand-fill); }
 .hit { display: block; width: 100%; text-align: left; padding: 2px 8px 2px 22px; border-radius: 5px; font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hit:hover { background: var(--fill); color: var(--ink); }
 .hit mark { background: color-mix(in srgb, var(--yellow) 35%, transparent); color: inherit; border-radius: 2px; }
@@ -308,7 +308,7 @@ body { font-size: 13px; letter-spacing: 0; background: var(--bg); }
 .quick ul { list-style: none; margin: 0; padding: 6px; max-height: 340px; overflow: auto; }
 .quick li { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
 .quick li small { margin-left: auto; color: var(--ink-faint); }
-.quick li.sel { background: var(--brand-fill); color: #fff; }
+.quick li.sel { background: var(--brand-fill); color: var(--on-brand-fill); }
 .quick li.sel small { color: rgb(255 255 255 / 0.8); }
 .quick .kind { font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: var(--ink-faint); min-width: 54px; }
 .quick li.sel .kind { color: rgb(255 255 255 / 0.8); }
@@ -528,3 +528,73 @@ html[data-drag="x"], html[data-drag="x"] * { cursor: col-resize !important; }
 .rank.game > * { min-width: 0; max-width: 100%; }
 .rank.game .xp { overflow-wrap: anywhere; }
 .revbtn { white-space: normal; text-align: left; height: auto; padding-top: 5px; padding-bottom: 5px; }
+
+/* Cor do app por modo: C = azul (padrão acima), Python = amarelo, Assembly = roxo.
+   No claro, o texto de destaque (--accent) é um tom escuro para manter o contraste; o preenchimento
+   (--brand-fill) é a cor viva e leva texto escuro no amarelo. */
+:root[data-mode="py"] {
+  --accent: #946200;
+  --accent-deep: #7a5000;
+  --brand-fill: #f5b800;
+  --brand-fill-hover: #ffc61a;
+  --on-brand-fill: #231f20;
+  --brand-logo: #d99a00;
+  --peach: rgb(245 184 0 / 0.26);
+  --peach-soft: rgb(245 184 0 / 0.12);
+  --focus: #d99a00;
+  --prim-top: #f5b800;
+  --prim-bot: #f5b800;
+  --prim-edge: #f5b800;
+  --prim-top-hover: #ffc61a;
+  --prim-bot-hover: #ffc61a;
+  --prim-press: #d99a00;
+}
+:root[data-mode="py"][data-theme="dark"] {
+  --accent: #ffd60a;
+  --accent-deep: #ffe04d;
+  --on-accent: #1d1d1f;
+  --brand-fill: #ffd60a;
+  --brand-fill-hover: #ffe04d;
+  --on-brand-fill: #1d1d1f;
+  --brand-logo: #ffd60a;
+  --peach: rgb(255 214 10 / 0.26);
+  --peach-soft: rgb(255 214 10 / 0.12);
+  --focus: #ffd60a;
+  --prim-top: #ffd60a;
+  --prim-bot: #ffd60a;
+  --prim-edge: #ffd60a;
+  --prim-press: #e6c000;
+}
+:root[data-mode="asm"] {
+  --accent: #7a3fd1;
+  --accent-deep: #6429b8;
+  --brand-fill: #8e4ff0;
+  --brand-fill-hover: #a066f5;
+  --on-brand-fill: #ffffff;
+  --brand-logo: #8e4ff0;
+  --peach: rgb(142 79 240 / 0.18);
+  --peach-soft: rgb(142 79 240 / 0.09);
+  --focus: #8e4ff0;
+  --prim-top: #8e4ff0;
+  --prim-bot: #8e4ff0;
+  --prim-edge: #8e4ff0;
+  --prim-top-hover: #a066f5;
+  --prim-bot-hover: #a066f5;
+  --prim-press: #6429b8;
+}
+:root[data-mode="asm"][data-theme="dark"] {
+  --accent: #bf5af2;
+  --accent-deep: #d08aff;
+  --brand-fill: #bf5af2;
+  --brand-fill-hover: #d08aff;
+  --brand-logo: #d08aff;
+  --peach: rgb(191 90 242 / 0.3);
+  --peach-soft: rgb(191 90 242 / 0.14);
+  --focus: #bf5af2;
+  --prim-top: #bf5af2;
+  --prim-bot: #bf5af2;
+  --prim-edge: #bf5af2;
+  --prim-press: #9a3fd0;
+}
+
+.upd-notes { white-space: pre-wrap; font: inherit; font-size: 13px; max-height: 260px; overflow: auto; margin: 10px 0 0; padding: 10px 12px; border-radius: var(--r-field); background: var(--surface-2); border: 1px solid var(--sep); }

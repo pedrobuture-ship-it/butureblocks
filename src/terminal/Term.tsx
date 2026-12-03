@@ -19,7 +19,7 @@ function termTheme() {
     foreground: cssVar("--ink", "#231f20"),
     cursor: cssVar("--accent", "#0a4ca8"),
     cursorAccent: cssVar("--surface", "#ffffff"),
-    selectionBackground: dark ? "#3d8eff55" : "#0a4ca840",
+    selectionBackground: `${cssVar("--accent", "#0a4ca8")}${dark ? "55" : "40"}`,
     black: dark ? "#1d232c" : "#231f20",
     red: cssVar("--red", "#c42b1c"),
     green: cssVar("--green", "#2f7a3c"),
@@ -37,6 +37,7 @@ export function Term() {
   const termRef = useRef<Terminal | null>(null);
   const t = useT();
   const resolved = useSettings((s) => s.resolved);
+  const mode = useApp((s) => s.mode);
   const fontSize = useSettings((s) => s.fontSize);
   const termFull = useApp((s) => s.termFull);
   const termFont = useSettings((s) => s.termFont);
@@ -119,7 +120,7 @@ export function Term() {
     const term = termRef.current;
     if (!term) return;
     term.options.theme = termTheme();
-  }, [resolved]);
+  }, [resolved, mode]);
 
   useEffect(() => {
     const term = termRef.current;

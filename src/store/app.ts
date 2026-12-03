@@ -91,6 +91,13 @@ export interface MissionResult {
   timedOut: boolean;
 }
 
+export interface UpdateDlg {
+  status: "checking" | "none" | "found" | "installing" | "error";
+  /** 0 a 100 enquanto baixa; null quando o tamanho é desconhecido */
+  progress: number | null;
+  error?: string;
+}
+
 export interface Toast {
   id: number;
   text: string;
@@ -138,7 +145,10 @@ interface AppState {
   cursor: { line: number; col: number };
   goto: { tabId: string; line: number; col: number; n: number } | null;
   tcDismissed: boolean;
-  update: { version: string; install: () => Promise<void>; busy: boolean } | null;
+  /** versão nova encontrada (e as notas dela) */
+  update: { version: string; notes: string } | null;
+  /** janela de atualização: aberta quando não é null */
+  updateDlg: UpdateDlg | null;
   set: (patch: Partial<AppState>) => void;
   updateTab: (id: string, patch: Partial<Tab>) => void;
   toast: (text: string, kind?: Toast["kind"]) => void;
@@ -208,6 +218,7 @@ export const useApp = create<AppState>((set, get) => ({
   goto: null,
   tcDismissed: false,
   update: null,
+  updateDlg: null,
   set: (patch) => set(patch),
   updateTab: (id, patch) => set({ tabs: get().tabs.map((t) => (t.id === id ? { ...t, ...patch } : t)) }),
   toast: (text, kind = "info") => {

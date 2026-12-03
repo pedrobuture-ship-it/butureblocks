@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import { dbgContinue, dbgFinish, dbgNext, dbgStep, toggleBreakpoint } from "@/debug/session";
 import { Editor } from "@/editor/Editor";
 import { TabBar } from "@/editor/TabBar";
-import { About, ConfirmDialog, Settings, Shortcuts, ToolchainSetup, Toasts, Welcome } from "@/hud/Dialogs";
+import { About, ConfirmDialog, Settings, Shortcuts, ToolchainSetup, Toasts, UpdateDialog, Welcome } from "@/hud/Dialogs";
 import { Onboarding } from "@/hud/Onboarding";
 import { Tour } from "@/tour/Tour";
 import { Inspector } from "@/hud/Inspector";
@@ -156,6 +156,7 @@ export default function App() {
       <StatusBar />
       {settingsOpen && <Settings />}
       {aboutOpen && <About />}
+      <UpdateDialog />
       {progressOpen && <ProgressDialog />}
       {shortcutsOpen && <Shortcuts />}
       {welcomeOpen && <Welcome />}

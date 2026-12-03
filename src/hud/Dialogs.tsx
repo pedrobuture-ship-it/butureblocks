@@ -5,7 +5,7 @@ import { useT } from "@/lib/i18n";
 import { labelFor, SCHEMES, bindingLabel, type Action } from "@/lib/keys";
 import { basename } from "@/lib/paths";
 import { hasSourceExt } from "@/lib/modes";
-import { AUTHOR } from "@/lib/about";
+import { AUTHOR, openExternal } from "@/lib/about";
 import { startTour } from "@/tour/flow";
 import { Contacts, PixSupport } from "./Onboarding";
 import { useConfirm } from "@/store/confirm";
@@ -16,6 +16,7 @@ import { useSettings, type Mode } from "@/store/settings";
 import { sound } from "@/lib/sound";
 import type { KeyStyle } from "@/store/settings";
 import { useState } from "react";
+import { closeUpdateDialog, currentVersion, installUpdate, RELEASES_URL, skipUpdate } from "@/lib/updater";
 
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
   useEffect(() => {
@@ -94,6 +95,10 @@ export function Settings() {
             <label className="check">
               <input type="checkbox" checked={s.owlTips} onChange={(e) => s.set({ owlTips: e.target.checked })} />
               {t("game.owlTips")}
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={s.autoUpdate} onChange={(e) => s.set({ autoUpdate: e.target.checked })} />
+              {t("set.autoUpdate")}
             </label>
             <label className="check">
               <input type="checkbox" checked={s.autosave} onChange={(e) => s.set({ autosave: e.target.checked })} />
@@ -254,7 +259,7 @@ export function About() {
   const t = useT();
   const tc = useApp((s) => s.toolchain);
   return (
-    <Modal title="C-Buture 0.1.10" onClose={() => useApp.getState().set({ aboutOpen: false })} wide>
+    <Modal title={`C-Buture ${currentVersion()}`} onClose={() => useApp.getState().set({ aboutOpen: false })} wide>
       <p>{t("about.text")}</p>
       <p className="dim">{tc ? tc.version : t("tc.missing")}</p>
       <p className="dim" style={{ fontSize: 12 }}>{t("about.license")}</p>
@@ -497,5 +502,72 @@ export function Toasts() {
         </div>
       ))}
     </div>
+  );
+}
+
+/** Atualizações: resultado da verificação, notas da versão nova, download com progresso e erros. */
+export function UpdateDialog() {
+  const t = useT();
+  const dlg = useApp((s) => s.updateDlg);
+  const update = useApp((s) => s.update);
+  if (!dlg) return null;
+  const busy = dlg.status === "installing";
+  const body = (() => {
+    switch (dlg.status) {
+      case "checking":
+        return <p className="dim">{t("upd.checking")}</p>;
+      case "none":
+        return <p>{t("upd.none", { v: currentVersion() })}</p>;
+      case "error":
+        return (
+          <>
+            <p>{t("upd.error")}</p>
+            <p className="dim" style={{ fontSize: 12, wordBreak: "break-word" }}>{dlg.error}</p>
+          </>
+        );
+      case "installing":
+        return (
+          <>
+            <p>{t("upd.installing")}</p>
+            <div className="bar" role="progressbar" aria-valuenow={dlg.progress ?? undefined}>
+              <i style={{ width: `${dlg.progress ?? 100}%` }} />
+            </div>
+            <p className="dim" style={{ fontSize: 12 }}>{dlg.progress === null ? "…" : `${dlg.progress}%`}</p>
+          </>
+        );
+      case "found":
+        return update ? (
+          <>
+            <p>{t("upd.from", { a: currentVersion(), b: update.version })}</p>
+            {update.notes && <pre className="upd-notes">{update.notes}</pre>}
+          </>
+        ) : (
+          <p>{t("upd.none", { v: currentVersion() })}</p>
+        );
+    }
+  })();
+  return (
+    <Modal title={t("upd.title")} onClose={closeUpdateDialog}>
+      {body}
+      <div className="row" style={{ justifyContent: "flex-end", gap: 8, marginTop: 14 }}>
+        {dlg.status === "found" && update && (
+          <>
+            <button className="btn" onClick={skipUpdate}>{t("upd.skip")}</button>
+            <button className="btn" onClick={closeUpdateDialog}>{t("upd.later")}</button>
+            <button className="btn primary" onClick={() => void installUpdate()}>{t("upd.now")}</button>
+          </>
+        )}
+        {dlg.status === "error" && (
+          <>
+            <button className="btn" onClick={() => void openExternal(RELEASES_URL)}>{t("upd.site")}</button>
+            <button className="btn" onClick={closeUpdateDialog}>{t("upd.close")}</button>
+          </>
+        )}
+        {(dlg.status === "none" || dlg.status === "checking") && (
+          <button className="btn" onClick={closeUpdateDialog}>{t("upd.close")}</button>
+        )}
+        {busy && <span className="dim" style={{ fontSize: 12 }}>{t("upd.wait")}</span>}
+      </div>
+    </Modal>
   );
 }

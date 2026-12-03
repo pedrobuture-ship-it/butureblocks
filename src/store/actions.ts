@@ -5,7 +5,7 @@ import { askConfirm } from "./confirm";
 import { parseCompilerOutput, summarize, type Diagnostic } from "@/errors/diagnostics";
 import { api, events } from "@/lib/api";
 import { claim, startHub } from "@/lib/hub";
-import { checkForUpdate } from "@/lib/updater";
+import { scheduleUpdateChecks } from "@/lib/updater";
 import { formatDocument } from "@/format/apply";
 import { flushEditor, forgetTab } from "@/lib/editorSync";
 import { basename, dirname, isInside, joinPath, samePath } from "@/lib/paths";
@@ -274,6 +274,16 @@ export async function saveTab(id: string, forceAs = false): Promise<boolean> {
     app().toast(String(e), "bad");
     return false;
   }
+}
+
+/** Antes de reiniciar para atualizar: salva as abas com arquivo e pergunta se há texto sem nome. */
+export async function prepareForRestart(): Promise<boolean> {
+  flushEditor();
+  const tabs = app().tabs;
+  for (const t of tabs) if (t.path && isDirty(t)) if (!(await saveTab(t.id))) return false;
+  const loose = app().tabs.some((t) => !t.path && !t.learnId && t.doc.trim() !== "" && t.doc !== helloCode(t.mode, lang()));
+  if (!loose) return true;
+  return askConfirm(tr("upd.unsaved"), { ok: tr("upd.restart"), cancel: tr("confirm.cancel"), danger: true });
 }
 
 export async function closeTab(id: string): Promise<void> {
@@ -907,7 +917,7 @@ export async function initApp(): Promise<void> {
     }
   });
   scheduleLiveCheck();
-  if (!import.meta.env.VITE_SELFTEST && import.meta.env.PROD) setTimeout(() => void checkForUpdate(), 6000);
+  if (!import.meta.env.VITE_SELFTEST && import.meta.env.PROD) scheduleUpdateChecks();
   if (import.meta.env.VITE_SELFTEST) {
     const dir = await invoke<string | null>("selftest_dir").catch(() => null);
     if (dir) {

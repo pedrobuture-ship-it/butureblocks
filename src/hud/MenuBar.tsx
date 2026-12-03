@@ -1,5 +1,5 @@
 import {
-  Bug, Compass, Cpu, Eye, FileCode2, FilePlus, FileText, FolderOpen, Hammer, Info, Keyboard, PanelBottom, PanelLeft, PanelRight, Play, Plus, Save, SaveAll,
+  Bug, Compass, Cpu, Eye, FileCode2, FilePlus, FileText, FolderOpen, Hammer, Info, Keyboard, PanelBottom, PanelLeft, PanelRight, Play, Plus, RefreshCw, Save, SaveAll,
   Search, Settings as SettingsIcon, Square, StepForward, WandSparkles, X, TriangleAlert, CircleX, type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -7,6 +7,7 @@ import { dbgContinue } from "@/debug/session";
 import { summarize } from "@/errors/diagnostics";
 import { formatDocument } from "@/format/apply";
 import { startTour } from "@/tour/flow";
+import { checkForUpdate, openUpdateDialog } from "@/lib/updater";
 import { useT, type Key } from "@/lib/i18n";
 import { labelFor, type Action } from "@/lib/keys";
 import { templatesFor } from "@/lib/modes";
@@ -65,7 +66,7 @@ function Activity() {
         {act.text}
       </span>
       {update && (
-        <button className="upd" disabled={update.busy} onClick={() => void update.install()}>
+        <button className="upd" onClick={openUpdateDialog}>
           {t("upd.available", { v: update.version })}
         </button>
       )}
@@ -153,6 +154,7 @@ export function MenuBar() {
         { icon: Compass, label: "help.tour", run: () => startTour() },
         { icon: Eye, label: "help.welcome", run: () => set({ welcomeOpen: true }) },
         { icon: Keyboard, label: "help.shortcuts", action: "help", run: () => set({ shortcutsOpen: true }) },
+        { icon: RefreshCw, label: "help.update", run: () => void checkForUpdate(true) },
         { icon: Info, label: "help.about", run: () => set({ aboutOpen: true }) },
       ],
     },
