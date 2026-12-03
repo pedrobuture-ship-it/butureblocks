@@ -325,6 +325,76 @@
   "fib=6765 chamadas=21891\n",
   "fib=75025 chamadas=242785\n"
  ],
+ "py-p-ponto": [
+  "5.00\n",
+  "0.00\n",
+  "5.00\n",
+  "14.14\n"
+ ],
+ "py-p-conta": [
+  "saldo=75 recusados=1\n",
+  "saldo=0 recusados=1\n",
+  "saldo=0 recusados=0\n",
+  "saldo=7 recusados=2\n"
+ ],
+ "py-p-agenda": [
+  "222\nnao encontrado\n111\n",
+  "9\nnao encontrado\n",
+  "2\n"
+ ],
+ "py-p-fracao": [
+  "5/6\n1/6\n",
+  "1/1\n1/4\n",
+  "1/1\n1/4\n",
+  "41/24\n35/48\n"
+ ],
+ "py-p-ranking": [
+  "bia: 95\nana: 80\ncaio: 80\ndani: 70\n",
+  "x: 5\n",
+  "x: 10\ny: 10\nz: 10\n"
+ ],
+ "py-p-termometro": [
+  "celsius=100.0 fahrenheit=212.0\ncelsius=0.0 fahrenheit=32.0\ncelsius=-40.0 fahrenheit=-40.0\n",
+  "celsius=100.0 fahrenheit=212.0\n",
+  "celsius=36.6 fahrenheit=97.9\ncelsius=37.0 fahrenheit=98.6\n"
+ ],
+ "py-p-pilha-limite": [
+  "ok\nok\ncheia\n2\n1\ntamanho=0\n",
+  "-1\nok\n9\ntamanho=0\n",
+  "ok\nok\n6\nok\ntamanho=2\n"
+ ],
+ "py-p-lista-ligada": [
+  "1 2 3 4\n4 3 2 1\n",
+  "7\n7\n",
+  "5 4 3 2 1\n1 2 3 4 5\n",
+  "10 20\n20 10\n"
+ ],
+ "py-p-bst": [
+  "20 30 40 50 70\n3\nsim\nnao\nsim\n",
+  "9\n1\nsim\nnao\n",
+  "1 2 3 4 5 6\n6\nsim\nnao\n",
+  "1 2 3 4 5 6 7\n3\nsim\nnao\n"
+ ],
+ "py-p-formas": [
+  "6.00\n16.00\n3.14\ntotal=25.14\n",
+  "19.63\ntotal=19.63\n",
+  "2.25\n5.00\ntotal=7.25\n"
+ ],
+ "py-p-funcionarios": [
+  "ana: 2000\nbia: 2500\ncaio: 3000\ncaio\n",
+  "x: 10\nx\n",
+  "a: 1100\nb: 1100\na\n"
+ ],
+ "py-p-banco": [
+  "ana: 70\nbia: 30\n",
+  "erro\nerro\nx: 0\n",
+  "erro\nz: 10\n"
+ ],
+ "py-p-batalha": [
+  "rex 12 mia 8\nrex 4 mia 1\nrex 4 mia 0\nvencedor: rex\n",
+  "x 10 y 0\nvencedor: x\n",
+  "a 5 b 0\nvencedor: a\n"
+ ],
  "py-i-jarros": [
   "6\n",
   "4\n",

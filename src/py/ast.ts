@@ -64,7 +64,8 @@ export type Stmt = (
   | { t: "if"; test: Expr; body: Stmt[]; orelse: Stmt[]; elif?: boolean }
   | { t: "while"; test: Expr; body: Stmt[] }
   | { t: "for"; target: Expr; iter: Expr; body: Stmt[] }
-  | { t: "def"; name: string; params: Param[]; ret?: Expr; body: Stmt[]; endLine: number }
+  | { t: "def"; name: string; params: Param[]; ret?: Expr; body: Stmt[]; endLine: number; decos?: string[] }
+  | { t: "class"; name: string; base?: string; body: Stmt[]; endLine: number; decos?: string[] }
   | { t: "return"; value?: Expr }
   | { t: "break" }
   | { t: "continue" }

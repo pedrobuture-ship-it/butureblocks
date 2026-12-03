@@ -1,7 +1,7 @@
 // Tradutor Python → C: lê um subconjunto de Python, descobre o tipo de cada variável e escreve C legível.
 // Cada linha de C sai ligada à linha de Python que a produziu (`#line`), então o depurador, os erros
 // de execução e a visão de assembly falam sempre do SEU arquivo .py.
-import type { CmpOp, Expr, Msg, Param, Pos, Stmt } from "./ast";
+import type { CmpOp, Expr, FPart, Msg, Param, Pos, Stmt } from "./ast";
 import { PyError } from "./ast";
 import { parseProgram } from "./parser";
 import RUNTIME from "./buture_py.h?raw";
@@ -12,9 +12,9 @@ export type Lang = "pt" | "en";
 
 type Prim = "int" | "float" | "bool" | "str";
 /** O nome do tipo dos elementos de uma lista no C (`list_<nome>`): os quatro básicos e as listas de listas (`li` = lista de list[int]…). */
-type Elem = Prim | "li" | "lf" | "lb" | "ls" | `t${string}`;
+type Elem = Prim | "li" | "lf" | "lb" | "ls" | `t${string}` | `c${string}`;
 /** Uma tupla é `tup:` + um código por campo: i int, f float, b bool, s str, I/F/B/S lista de int/float/bool/str. Ex.: `tup:is` = (int, str). */
-export type Ty = Prim | `tup:${string}` | `dict:${string}` | `set:${string}` | "none" | "list:int" | "list:float" | "list:bool" | "list:str" | "list:li" | "list:lf" | "list:lb" | "list:ls" | "list:?";
+export type Ty = Prim | `obj:${string}` | `tup:${string}` | `dict:${string}` | `set:${string}` | "none" | "list:int" | "list:float" | "list:bool" | "list:str" | "list:li" | "list:lf" | "list:lb" | "list:ls" | "list:?";
 
 const isList = (t: Ty | undefined): boolean => t != null && t.startsWith("list:");
 const elemOf = (t: Ty | undefined): Elem | undefined => (t && t.startsWith("list:") && t !== "list:?" ? (t.slice(5) as Elem) : undefined);
@@ -34,7 +34,7 @@ const dictVal = (t: Ty): Elem => t.slice(5).split("|")[1] as Elem;
 /** O nome C do tipo (um conjunto é um dicionário cujo valor é bool). */
 const mapC = (t: Ty): string => (isSet(t) ? `dict_${mapKey(t)}_bool` : `dict_${mapKey(t)}_${dictVal(t)}`);
 /** Pode ser chave de dicionário ou item de conjunto? (números, textos e tuplas sem listas) */
-const hashableElem = (e: Elem): boolean => e === "int" || e === "float" || e === "bool" || e === "str" || (e.startsWith("t") && !/[IFBS]/.test(e.slice(1)));
+const hashableElem = (e: Elem): boolean => e === "int" || e === "float" || e === "bool" || e === "str" || e.startsWith("c") || (e.startsWith("t") && !/[IFBS]/.test(e.slice(1)));
 /** Os tipos dos campos de uma tupla. */
 const tupFields = (t: Ty): Ty[] => [...t.slice(4)].map((c) => TUP_CODE[c] as Ty);
 /** O tipo tupla com estes campos (undefined se algum campo não cabe numa tupla). */
@@ -44,9 +44,10 @@ const tupOf = (tys: (Ty | undefined)[]): Ty | undefined => {
 };
 const FIXED_ELEM: Record<string, Ty> = { int: "int", float: "float", bool: "bool", str: "str", li: "list:int", lf: "list:float", lb: "list:bool", ls: "list:str" };
 /** O tipo de um elemento da lista, a partir do nome dele (`li` → `list[int]`, `tis` → `(int, str)`). */
-const tyOfElem = (e: Elem): Ty => FIXED_ELEM[e] ?? (`tup:${e.slice(1)}` as Ty);
+const tyOfElem = (e: Elem): Ty => FIXED_ELEM[e] ?? (e.startsWith("c") ? objOf(e.slice(1)) : (`tup:${e.slice(1)}` as Ty));
 /** O contrário: `int` → `int`, `list[int]` → `li`, `(int, str)` → `tis`. Undefined para o que não pode ser elemento (None, lista de lista de lista…). */
 const elemNameOf = (t: Ty | undefined): Elem | undefined => {
+  if (t && isObj(t) && t !== "obj:?") return `c${objName(t)}` as Elem;
   switch (t) {
     case "int":
     case "float":
@@ -65,12 +66,34 @@ const elemNameOf = (t: Ty | undefined): Elem | undefined => {
       return t && isTup(t) ? (`t${t.slice(4)}` as Elem) : undefined;
   }
 };
+/* objetos: `obj:Pessoa` é um ponteiro para a struct Pessoa (pode ser NULL = None); `obj:?` é o None ainda sem classe */
+const isObj = (t: Ty | undefined): boolean => t != null && t.startsWith("obj:");
+const objName = (t: Ty): string => t.slice(4);
+const objOf = (name: string): Ty => `obj:${name}` as Ty;
+/** classe → base (preenchida pelo tradutor): serve para unify/assignable saberem quem herda de quem */
+let CLASS_BASE = new Map<string, string | undefined>();
+const isSubclass = (a: string, b: string): boolean => {
+  for (let c: string | undefined = a, n = 0; c !== undefined && n < 64; c = CLASS_BASE.get(c), n++) if (c === b) return true;
+  return false;
+};
+/** a classe mais próxima que as duas têm em comum (undefined se não há) */
+const commonBase = (a: string, b: string): string | undefined => {
+  for (let c: string | undefined = a, n = 0; c !== undefined && n < 64; c = CLASS_BASE.get(c), n++) if (isSubclass(b, c)) return c;
+  return undefined;
+};
 const isNum = (t: Ty | undefined): boolean => t === "int" || t === "float" || t === "bool";
 const isIntLike = (t: Ty | undefined): boolean => t === "int" || t === "bool";
 
 /** Junta dois tipos: int e float viram float, bool e int viram int, lista sem tipo aceita o tipo da outra. */
 function unify(a: Ty, b: Ty): Ty | null {
   if (a === b) return a;
+  if (isObj(a) || isObj(b)) {
+    if (!isObj(a) || !isObj(b)) return null;
+    if (a === "obj:?") return b;
+    if (b === "obj:?") return a;
+    const c = commonBase(objName(a), objName(b));
+    return c !== undefined ? objOf(c) : null;
+  }
   if (isTup(a) || isTup(b)) return null;
   if ((a === "dict:?" && isDict(b)) || (b === "dict:?" && isDict(a))) return a === "dict:?" ? b : a;
   if ((a === "set:?" && isSet(b)) || (b === "set:?" && isSet(a))) return a === "set:?" ? b : a;
@@ -85,6 +108,7 @@ function unify(a: Ty, b: Ty): Ty | null {
 /** Dá para guardar um valor do tipo `from` numa variável do tipo `to`? */
 function assignable(to: Ty, from: Ty): boolean {
   if (to === from) return true;
+  if (isObj(to)) return isObj(from) && (from === "obj:?" || (to !== "obj:?" && isSubclass(objName(from), objName(to))));
   if (to === "float") return isNum(from);
   if (to === "int") return from === "bool";
   if (isList(to) && from === "list:?") return true;
@@ -92,8 +116,8 @@ function assignable(to: Ty, from: Ty): boolean {
   return false;
 }
 
-const TY_NAME: Record<string, string> = { int: "int", float: "float", bool: "bool", str: "str", none: "None", "list:int": "list[int]", "list:float": "list[float]", "list:bool": "list[bool]", "list:str": "list[str]", "list:li": "list[list[int]]", "list:lf": "list[list[float]]", "list:lb": "list[list[bool]]", "list:ls": "list[list[str]]", "list:?": "list" };
-const tyName = (t: Ty | undefined): string => (t ? (isDict(t) ? (t === "dict:?" ? "dict" : `dict[${tyName(tyOfElem(mapKey(t)))}, ${tyName(tyOfElem(dictVal(t)))}]`) : isSet(t) ? (t === "set:?" ? "set" : `set[${tyName(tyOfElem(mapKey(t)))}]`) : isTup(t) ? `tuple[${tupFields(t).map(tyName).join(", ")}]` : TY_NAME[t] ?? (isList(t) && elemOf(t) ? `list[${tyName(tyOfElem(elemOf(t) as Elem))}]` : t)) : "?");
+const TY_NAME: Record<string, string> = { int: "int", float: "float", bool: "bool", str: "str", none: "None", "obj:?": "None", "list:int": "list[int]", "list:float": "list[float]", "list:bool": "list[bool]", "list:str": "list[str]", "list:li": "list[list[int]]", "list:lf": "list[list[float]]", "list:lb": "list[list[bool]]", "list:ls": "list[list[str]]", "list:?": "list" };
+const tyName = (t: Ty | undefined): string => (t ? (isObj(t) && t !== "obj:?" ? objName(t) : isDict(t) ? (t === "dict:?" ? "dict" : `dict[${tyName(tyOfElem(mapKey(t)))}, ${tyName(tyOfElem(dictVal(t)))}]`) : isSet(t) ? (t === "set:?" ? "set" : `set[${tyName(tyOfElem(mapKey(t)))}]`) : isTup(t) ? `tuple[${tupFields(t).map(tyName).join(", ")}]` : TY_NAME[t] ?? (isList(t) && elemOf(t) ? `list[${tyName(tyOfElem(elemOf(t) as Elem))}]` : t)) : "?");
 
 const C_TYPE: Record<string, string> = {
   int: "long long",
@@ -110,12 +134,13 @@ const C_TYPE: Record<string, string> = {
   "list:lb": "list_lb *",
   "list:ls": "list_ls *",
   "list:?": "void *",
+  "obj:?": "void *",
   "dict:?": "void *",
   "set:?": "void *",
 };
 const ZERO_T: Record<string, string> = { int: "0", float: "0.0", bool: "false", str: '""', none: "", "list:int": "NULL", "list:float": "NULL", "list:bool": "NULL", "list:str": "NULL", "list:li": "NULL", "list:lf": "NULL", "list:lb": "NULL", "list:ls": "NULL", "list:?": "NULL" };
-const ctype = (t: Ty): string => (isMap(t) && !t.endsWith(":?") ? `${mapC(t)} *` : isTup(t) ? `tup_${t.slice(4)}` : t.startsWith("list:") && t !== "list:?" ? `list_${t.slice(5)} *` : (C_TYPE[t] as string));
-const zero = (t: Ty): string => (isTup(t) ? `(${ctype(t)}){0}` : t.startsWith("list:") || isMap(t) ? "NULL" : (ZERO_T[t] as string));
+const ctype = (t: Ty): string => (isObj(t) && t !== "obj:?" ? `${objName(t)} *` : isMap(t) && !t.endsWith(":?") ? `${mapC(t)} *` : isTup(t) ? `tup_${t.slice(4)}` : t.startsWith("list:") && t !== "list:?" ? `list_${t.slice(5)} *` : (C_TYPE[t] as string));
+const zero = (t: Ty): string => (isTup(t) ? `(${ctype(t)}){0}` : t.startsWith("list:") || isMap(t) || isObj(t) ? "NULL" : (ZERO_T[t] as string));
 const declare = (ty: Ty, name: string): string => (ctype(ty).endsWith("*") ? `${ctype(ty)}${name}` : `${ctype(ty)} ${name}`);
 
 /* ───────────── resultado ───────────── */
@@ -208,20 +233,33 @@ function elemInfo(el: string): { c: string; eq: string; put: string; hash: strin
     case "ls":
       return { c: `bt_row_${el}`, eq: `BT_EQ_${el.toUpperCase()}`, put: `BT_PUT_${el.toUpperCase()}`, hash: "0", repr: "" };
     default:
+      if (el.startsWith("c")) return { c: `${el.slice(1)}_ref`, eq: `BT_EQ_${el}`, put: `BT_PUT_${el}`, hash: `BT_HASH_${el}`, repr: `BT_REPR_${el}` };
       return { c: `tup_${el.slice(1)}`, eq: `BT_EQ_${el}`, put: `BT_PUT_${el}`, hash: `BT_HASH_${el}`, repr: `tup_${el.slice(1)}_repr` };
   }
 }
 
-const DICT_RE = /\bdict_(int|float|bool|str|t[ifbsIFBS]{2,4})_(int|float|bool|str|li|lf|lb|ls|t[ifbsIFBS]{2,4})(?![A-Za-z0-9])/g;
+const dictRe = (classes: string[]): RegExp => {
+  const cls = classes.length ? "|c(?:" + [...classes].sort((a, b) => b.length - a.length).join("|") + ")" : "";
+  return new RegExp(`\\bdict_(int|float|bool|str|t[ifbsIFBS]{2,4}${cls})_(int|float|bool|str|li|lf|lb|ls|t[ifbsIFBS]{2,4}${cls})(?![A-Za-z0-9])`, "g");
+};
 const TUP_RE = /\b(?:tup_|list_t)([ifbsIFBS]{2,4})(?![A-Za-z0-9])/g;
 
-/** O C de tudo que o programa precisa antes do código dele: as tuplas, os dicionários e os conjuntos usados. */
-function buildPrelude(lines: PyLine[]): string[] {
+/**
+ * O C de tudo que o programa precisa antes do código dele: as tuplas, os dicionários e os conjuntos usados.
+ * `post` são as listas e dicionários de objetos: dependem das funções da classe, então vão depois dos protótipos.
+ */
+function buildPrelude(lines: PyLine[], classes: string[]): { pre: string[]; post: string[] } {
   const text = lines.map((l) => l.text).join("\n");
   const tuples = new Set<string>();
   for (const m of text.matchAll(TUP_RE)) tuples.add(m[1] as string);
   const dicts = new Map<string, [string, string]>();
-  for (const m of text.matchAll(DICT_RE)) dicts.set(`${m[1]}_${m[2]}`, [m[1] as string, m[2] as string]);
+  for (const m of text.matchAll(dictRe(classes))) dicts.set(`${m[1]}_${m[2]}`, [m[1] as string, m[2] as string]);
+  const objLists = new Set<string>();
+  if (classes.length) {
+    const re = new RegExp(`\\blist_c(${[...classes].sort((a, b) => b.length - a.length).join("|")})(?![A-Za-z0-9])`, "g");
+    for (const m of text.matchAll(re)) objLists.add(m[1] as string);
+  }
+  for (const [, [k, v]] of dicts) for (const el of [k, v]) if (el.startsWith("c")) objLists.add(el.slice(1));
   const pairCodes = (k: string, v: string): string | undefined => {
     const kc = TY_CODE[FIXED_ELEM[k] ?? ""];
     const vc = TY_CODE[FIXED_ELEM[v] ?? ""];
@@ -238,25 +276,39 @@ function buildPrelude(lines: PyLine[]): string[] {
       }
     }
   }
-  const out = tuplePrelude(tuples);
+  const out: string[] = [];
+  const post: string[] = [];
+  for (const c of classes) out.push(`typedef struct ${c} ${c};`);
+  for (const c of [...objLists].sort()) out.push(`typedef ${c} *${c}_ref;  /* o ponteiro, com nome, para as listas e tabelas */`);
+  out.push(...tuplePrelude(tuples));
+  for (const c of [...objLists].sort()) {
+    out.push(`BT_LIST_DECL(c${c}, ${c}_ref)`);
+    for (const [y, yt] of [["int", "long long"], ["float", "double"], ["bool", "bool"], ["str", "const char *"]]) out.push(`BT_XLIST_DECL(c${c}, ${c}_ref, ${y}, ${yt})`);
+  }
+  for (const c of [...objLists].sort()) {
+    post.push(`BT_LIST_IMPL(c${c}, ${c}_ref, BT_LT_c${c}, BT_EQ_c${c}, BT_PUT_c${c}, 0)`);
+    for (const [y, yt, lt] of [["int", "long long", "BT_LT_NUM"], ["float", "double", "BT_LT_NUM"], ["bool", "bool", "BT_LT_NUM"], ["str", "const char *", "BT_LT_STR"]]) post.push(`BT_XLIST_IMPL(c${c}, ${c}_ref, ${y}, ${yt}, ${lt})`);
+  }
   for (const [name, [k, v]] of dicts) {
     const K = elemInfo(k);
     const V = elemInfo(v);
     const N = name;
     const pc = usesPairs.has(name) ? pairCodes(k, v) : undefined;
+    const objDict = k.startsWith("c") || v.startsWith("c");
     out.push(`BT_DICT_DECL(${N}, ${K.c}, ${V.c}, ${k}, ${v})`);
     if (pc) {
       out.push(`BT_FN list_t${pc} *dict_${N}_items(dict_${N} *d);`, `BT_FN dict_${N} *dict_${N}_frompairs(list_t${pc} *l);`);
     }
-    out.push("#ifndef BT_DECLS_ONLY");
-    out.push(`BT_DICT_IMPL(${N}, ${K.c}, ${V.c}, ${k}, ${v}, ${K.hash}, ${K.eq}, ${K.repr}, ${K.put}, ${V.put}, ${V.eq})`);
+    const body: string[] = [];
+    body.push(`BT_DICT_IMPL(${N}, ${K.c}, ${V.c}, ${k}, ${v}, ${K.hash}, ${K.eq}, ${K.repr}, ${K.put}, ${V.put}, ${V.eq})`);
     if (pc) {
-      out.push(`BT_FN list_t${pc} *dict_${N}_items(dict_${N} *d) {`, `    list_t${pc} *r = list_t${pc}_new();`, "    for (long long e = 0; e < d->n; e++)", `        if (!d->dead[e]) list_t${pc}_append(r, (tup_${pc}){d->ks[e], d->vs[e]});`, "    return r;", "}");
-      out.push(`BT_FN dict_${N} *dict_${N}_frompairs(list_t${pc} *l) {`, `    dict_${N} *d = dict_${N}_new();`, "    for (long long i = 0; i < l->n; i++)", `        dict_${N}_set(d, l->v[i].f0, l->v[i].f1);`, "    return d;", "}");
+      body.push(`BT_FN list_t${pc} *dict_${N}_items(dict_${N} *d) {`, `    list_t${pc} *r = list_t${pc}_new();`, "    for (long long e = 0; e < d->n; e++)", `        if (!d->dead[e]) list_t${pc}_append(r, (tup_${pc}){d->ks[e], d->vs[e]});`, "    return r;", "}");
+      body.push(`BT_FN dict_${N} *dict_${N}_frompairs(list_t${pc} *l) {`, `    dict_${N} *d = dict_${N}_new();`, "    for (long long i = 0; i < l->n; i++)", `        dict_${N}_set(d, l->v[i].f0, l->v[i].f1);`, "    return d;", "}");
     }
-    out.push("#endif");
+    if (objDict) post.push(...body);
+    else out.push("#ifndef BT_DECLS_ONLY", ...body, "#endif");
   }
-  return out;
+  return { pre: out, post };
 }
 
 /* ───────────── nomes ───────────── */
@@ -274,6 +326,12 @@ const C_RESERVED = new Set(
   ).split(" "),
 );
 
+const C_KEYWORDS = new Set(("auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while bool true false NULL stdin stdout stderr errno EOF").split(" "));
+const OBJ_MARK = "/*@objetos*/";
+/** métodos que o Python chama sozinho (print, ==, <, +, len, if obj:) */
+const IMPLICIT = new Set(["__str__", "__repr__", "__eq__", "__ne__", "__lt__", "__le__", "__gt__", "__ge__", "__add__", "__sub__", "__mul__", "__truediv__", "__floordiv__", "__mod__", "__pow__", "__radd__", "__rsub__", "__rmul__", "__neg__", "__pos__", "__len__", "__bool__", "__getitem__", "__setitem__", "__contains__", "__hash__"]);
+const CMP_DUNDERS = new Set(["__eq__", "__ne__", "__lt__", "__le__", "__gt__", "__ge__"]);
+const BIN_DUNDER: Record<string, string> = { "+": "add", "-": "sub", "*": "mul", "/": "truediv", "//": "floordiv", "%": "mod", "**": "pow" };
 const cname = (id: string): string => (C_RESERVED.has(id) || id.startsWith("bt_") || id.startsWith("list_") || /^[0-9]/.test(id) ? `${id}_` : id);
 
 /** Texto entre aspas em C (UTF-8 passa direto; o resto vira escape). */
@@ -334,8 +392,40 @@ interface FnParam {
   pos: Pos;
 }
 
+interface FieldInfo {
+  ty?: Ty;
+  ann?: Ty;
+  at: Pos;
+}
+
+interface ClassInfo {
+  name: string;
+  node: Stmt & { t: "class" };
+  base?: ClassInfo;
+  fields: Map<string, FieldInfo>;
+  /** campos criados no __init__ desta classe, na ordem */
+  own: string[];
+  methods: Map<string, Fn>;
+  /** @property: o método que lê e o que escreve (@nome.setter) */
+  props: Map<string, { get?: Fn; set?: Fn }>;
+  /** atributos da classe (contador = 0): viram variáveis globais do C chamadas Classe_nome */
+  attrs: Map<string, { ty?: Ty; value?: Expr; ann?: Ty; at: Pos; c: string; lit: string }>;
+  dataclass?: { eq: boolean; order: boolean; frozen: boolean };
+}
+
 interface Fn {
   name: string;
+  /** nome para as mensagens: `soma` ou `Pessoa.aniversario` */
+  label: string;
+  /** nome no Python (o do def) */
+  pyName: string;
+  cls?: ClassInfo;
+  /** o retorno veio de outra versão do método (esta só tem raise/pass) */
+  stubRet?: boolean;
+  /** método de instância (padrão), @staticmethod, @classmethod ou o getter/setter de uma @property */
+  kind?: "method" | "static" | "class" | "get" | "set";
+  /** nome do primeiro parâmetro de um @classmethod (a classe em si; não vira parâmetro no C) */
+  clsParam?: string;
   node: Stmt & { t: "def" };
   params: FnParam[];
   ret?: Ty;
@@ -491,6 +581,7 @@ function walkStmtExprs(s: Stmt, f: (x: Expr) => void): void {
       s.body.forEach((x) => walkStmtExprs(x, f));
       break;
     case "def":
+    case "class":
       s.body.forEach((x) => walkStmtExprs(x, f));
       break;
     case "return":
@@ -619,6 +710,13 @@ function lastLineOf(body: Stmt[], fallback: number): number {
 
 class Translator {
   private funcs = new Map<string, Fn>();
+  private classes = new Map<string, ClassInfo>();
+  /** o programa usa None (então ler um campo de um objeto confere se ele não é None) */
+  private usesNone = false;
+  /** variáveis tratadas como uma subclasse dentro de um if isinstance(...) */
+  private narrowed: Map<string, Ty>[] = [];
+  /** os nomes de todos os métodos das classes (chamar um deles pode ter efeito) */
+  private userMethods = new Set<string>();
   private mod: Scope = this.newScope(null, null);
   private globalsUsed = new Set<string>();
   private modules = new Set<string>();
@@ -644,6 +742,7 @@ class Translator {
     src: string,
   ) {
     this.lastLine = Math.max(1, src.replace(/\n+$/, "").split("\n").length);
+    CLASS_BASE = new Map();
   }
 
   /* ----- mensagens ----- */
@@ -741,10 +840,23 @@ class Translator {
 
   private collect(): void {
     const top: Stmt[] = [];
+    for (const s of this.prog) if (s.t === "class") this.registerClass(s);
+    for (const ci of this.classes.values()) this.linkClass(ci);
     for (const s of this.prog) {
       if (s.t === "def") this.registerFn(s);
+      else if (s.t === "class") this.registerMethods(this.classes.get(s.name) as ClassInfo);
       else top.push(s);
     }
+    this.usesNone = this.scanNone();
+    for (const ci of this.classes.values()) {
+      for (const [k, m] of ci.methods) {
+        this.userMethods.add(k);
+        if (IMPLICIT.has(k)) m.called = true; // quem chama é o próprio Python: print, ==, <, +, len…
+        const other = m.params[1];
+        if (CMP_DUNDERS.has(k) && other && !other.ann && other.ty === undefined) other.ty = objOf(ci.name);
+      }
+    }
+    for (const ci of this.classes.values()) this.scanFields(ci);
     // `if __name__ == "__main__":` roda como o resto do programa
     this.moduleBody = top.flatMap((s) => (this.isMainGuard(s) ? (s as Stmt & { t: "if" }).body : [s]));
     this.checkNoNestedDefs(this.moduleBody, true);
@@ -800,6 +912,9 @@ class Translator {
       if (s.t === "def") {
         this.fail(s, module ? "Defina as funções no começo do arquivo, fora de if/while/for." : "Funções dentro de funções ainda não são suportadas.", module ? "Define functions at the top level of the file, outside if/while/for." : "Functions inside functions are not supported yet.");
       }
+      if (s.t === "class") {
+        this.fail(s, module ? "Defina as classes no começo do arquivo, fora de if/while/for." : "Classes dentro de funções ainda não são suportadas.", module ? "Define classes at the top level of the file, outside if/while/for." : "Classes inside functions are not supported yet.");
+      }
       if (s.t === "if") {
         this.checkNoNestedDefs(s.body, module);
         this.checkNoNestedDefs(s.orelse, module);
@@ -816,6 +931,7 @@ class Translator {
         this.modules.add(m.name);
       }
     } else if (s.t === "from") {
+      if (s.mod === "typing" || s.mod === "__future__" || s.mod === "dataclasses") return; // só serve para anotações: o tradutor já as entende
       if (!MODULES.has(s.mod)) this.badModule(s, s.mod);
       this.modules.add(s.mod);
       for (const n of s.names) this.fromNames.set(n.as ?? n.name, { mod: s.mod, name: n.name });
@@ -832,10 +948,25 @@ class Translator {
   /** Um tipo de campo ou de elemento escrito na anotação: int, list[int], tuple[int, str]… */
   private annType(a: Expr, depth: number): Ty | undefined {
     if (a.t === "name" && ["int", "float", "str", "bool"].includes(a.id)) return a.id as Ty;
+    if (a.t === "name" && this.classes.has(a.id)) return objOf(a.id);
+    if (a.t === "str" && this.classes.has(a.v)) return objOf(a.v); // "Pessoa" entre aspas (referência à própria classe)
+    // Pessoa | None  e  Optional[Pessoa]: todo objeto pode ser None
+    if (a.t === "bin" && a.op === "|") {
+      const l = a.l.t === "none" ? undefined : this.annType(a.l, depth);
+      const r = a.r.t === "none" ? undefined : this.annType(a.r, depth);
+      const o = l ?? r;
+      if ((a.l.t === "none" || a.r.t === "none") && o && isObj(o)) return o;
+      return undefined;
+    }
+    if (a.t === "index" && a.obj.t === "name" && a.obj.id === "Optional") {
+      const o = this.annType(a.idx, depth);
+      return o && isObj(o) ? o : undefined;
+    }
     if (a.t === "index" && a.obj.t === "name") {
       const head = a.obj.id;
       if (["list", "List"].includes(head)) {
         if (a.idx.t === "name" && ["int", "float", "str", "bool"].includes(a.idx.id)) return listOf(a.idx.id as Elem);
+        if (a.idx.t === "name" && this.classes.has(a.idx.id)) return listOf(`c${a.idx.id}` as Elem);
         if (depth > 0) return undefined;
         const inner = this.annType(a.idx, depth + 1);
         const el = elemNameOf(inner);
@@ -866,12 +997,14 @@ class Translator {
     const bad = (): never =>
       this.fail(
         a,
-        `Não entendi este tipo. Use int, float, str, bool, list[int], list[float], list[str], list[bool], list[list[int]], tuple[int, str], dict[str, int] ou set[int]${what === "ret" ? ", ou None" : ""}.`,
-        `I did not understand this type. Use int, float, str, bool, list[int], list[float], list[str], list[bool], list[list[int]], tuple[int, str], dict[str, int] or set[int]${what === "ret" ? ", or None" : ""}.`,
+        `Não entendi este tipo. Use int, float, str, bool, list[int], list[float], list[str], list[bool], list[list[int]], tuple[int, str], dict[str, int], set[int] ou o nome de uma classe sua (Pessoa, Pessoa | None)${what === "ret" ? ", ou None" : ""}.`,
+        `I did not understand this type. Use int, float, str, bool, list[int], list[float], list[str], list[bool], list[list[int]], tuple[int, str], dict[str, int], set[int] or the name of one of your classes (Person, Person | None)${what === "ret" ? ", or None" : ""}.`,
       );
     if (a.t === "none") return what === "ret" ? "none" : bad();
+    if (a.t === "str" && this.classes.has(a.v)) return objOf(a.v);
     if (a.t === "name") {
       if (["int", "float", "str", "bool"].includes(a.id)) return a.id as Ty;
+      if (this.classes.has(a.id)) return objOf(a.id);
       if (a.id === "list" || a.id === "List") return "list:?";
       if (a.id === "dict" || a.id === "Dict") return "dict:?";
       if (a.id === "set" || a.id === "Set") return "set:?";
@@ -880,19 +1013,266 @@ class Translator {
     return this.annType(a, 0) ?? bad();
   }
 
-  private registerFn(s: Stmt & { t: "def" }): void {
-    if (this.funcs.has(s.name)) this.fail(s, `A função "${s.name}" já foi definida antes.`, `The function "${s.name}" was already defined.`);
-    const fn: Fn = { name: s.name, node: s, params: [], called: false, scope: this.newScope(null, null) };
+  private registerFn(s: Stmt & { t: "def" }, cls?: ClassInfo, kind: "method" | "static" | "class" | "get" | "set" = "method"): void {
+    const cName = cls ? `${cls.name}_${kind === "set" ? "set_" : ""}${s.name.replace(/^__(\w+)__$/, "$1")}` : s.name;
+    if (this.funcs.has(cName) || this.classes.has(cName)) {
+      if (cls) this.fail(s, `O método "${s.name}" já foi definido em ${cls.name}.`, `The method "${s.name}" was already defined in ${cls.name}.`);
+      this.fail(s, `A função "${s.name}" já foi definida antes.`, `The function "${s.name}" was already defined.`);
+    }
+    if (!cls && this.classes.has(s.name)) this.fail(s, `"${s.name}" já é o nome de uma classe.`, `"${s.name}" is already the name of a class.`);
+    const fn: Fn = { name: cName, label: cls ? `${cls.name}.${s.name}` : s.name, pyName: s.name, cls, node: s, params: [], called: false, scope: this.newScope(null, null), kind: cls ? kind : undefined };
     fn.scope.fn = fn;
     const seen = new Set<string>();
-    for (const p of s.params as Param[]) {
+    (s.params as Param[]).forEach((p, i) => {
       if (seen.has(p.name)) this.fail(p.pos, `O parâmetro "${p.name}" aparece duas vezes.`, `The parameter "${p.name}" appears twice.`);
       seen.add(p.name);
+      if (cls && kind === "class" && i === 0) {
+        fn.clsParam = p.name;
+        return;
+      }
+      if (cls && kind !== "static" && i === 0) {
+        fn.params.push({ name: p.name, ann: objOf(cls.name), ty: objOf(cls.name), pos: p.pos });
+        return;
+      }
       const ann = p.ann ? this.typeFromAnn(p.ann, "param") : undefined;
       fn.params.push({ name: p.name, ann, ty: ann, def: p.def, pos: p.pos });
-    }
+    });
     if (s.ret) fn.retAnn = this.typeFromAnn(s.ret, "ret");
-    this.funcs.set(s.name, fn);
+    this.funcs.set(cName, fn);
+    if (cls && (kind === "method" || kind === "static" || kind === "class")) cls.methods.set(s.name, fn);
+    if (cls && kind === "get") cls.props.set(s.name, { ...(cls.props.get(s.name) ?? {}), get: fn });
+    if (cls && kind === "set") cls.props.set(s.name, { ...(cls.props.get(s.name) ?? {}), set: fn });
+  }
+
+  /* ----- classes ----- */
+
+  private registerClass(s: Stmt & { t: "class" }): void {
+    if (this.classes.has(s.name)) this.fail(s, `A classe "${s.name}" já foi definida antes.`, `The class "${s.name}" was already defined.`);
+    if (C_RESERVED.has(s.name) || /^(bt_|list_|dict_|tup_)/.test(s.name) || ["int", "float", "str", "bool", "list", "dict", "set", "tuple", "object"].includes(s.name)) {
+      this.fail(s, `"${s.name}" não pode ser nome de classe neste modo (já existe no C ou no Python). Escolha outro nome.`, `"${s.name}" cannot be a class name in this mode (it already exists in C or Python). Choose another name.`);
+    }
+    this.classes.set(s.name, { name: s.name, node: s, fields: new Map(), own: [], methods: new Map(), props: new Map(), attrs: new Map() });
+  }
+
+  private linkClass(ci: ClassInfo): void {
+    const b = ci.node.base;
+    if (b !== undefined) {
+      const base = this.classes.get(b);
+      if (!base) this.fail(ci.node, `A classe "${b}" não existe: a base de "${ci.name}" precisa ser uma classe do seu programa (definida antes).`, `The class "${b}" does not exist: the base of "${ci.name}" must be a class in your program (defined earlier).`);
+      ci.base = base;
+      CLASS_BASE.set(ci.name, b);
+      let n = 0;
+      for (let c: ClassInfo | undefined = base; c; c = c.base) if (c === ci || n++ > 64) this.fail(ci.node, "Uma classe não pode herdar dela mesma.", "A class cannot inherit from itself.");
+    } else CLASS_BASE.set(ci.name, undefined);
+    const decos = ci.node.decos ?? [];
+    if (decos.some((d) => !d.startsWith("dataclass"))) this.fail(ci.node, "Na classe só o decorador @dataclass é suportado.", "On a class only the @dataclass decorator is supported.");
+    if (decos.length) {
+      const has = (o: string): boolean => decos.includes(`dataclass:${o}=True`);
+      ci.dataclass = { eq: !decos.includes("dataclass:eq=False"), order: has("order"), frozen: has("frozen") };
+    }
+  }
+
+  private registerMethods(ci: ClassInfo): void {
+    const dc = ci.dataclass;
+    if (dc) this.synthDataclass(ci);
+    for (const st of ci.node.body) {
+      if (st.t === "def") {
+        const decos = st.decos ?? [];
+        const first = st.params[0] as Param | undefined;
+        const setter = decos.find((d) => d.endsWith(".setter"));
+        const kind: "method" | "static" | "class" | "get" | "set" = decos.includes("staticmethod") ? "static" : decos.includes("classmethod") ? "class" : decos.includes("property") ? "get" : setter ? "set" : "method";
+        if (decos.length > 1 || (decos.length === 1 && kind === "method")) this.fail(st, "Use um decorador só por método (@property, @nome.setter, @staticmethod ou @classmethod).", "Use only one decorator per method (@property, @name.setter, @staticmethod or @classmethod).");
+        if (kind === "set" && setter?.split(".")[0] !== st.name) this.fail(st, `O setter de uma propriedade usa o mesmo nome: @${st.name}.setter.`, `A property setter uses the same name: @${st.name}.setter.`);
+        if (kind !== "static") {
+          const what = kind === "class" ? "cls" : "self";
+          if (!first) this.fail(st, `O método "${st.name}" precisa do parâmetro ${what} (def ${st.name}(${what})).`, `The method "${st.name}" needs the ${what} parameter (def ${st.name}(${what})).`);
+          if (first.def || first.ann) this.fail(first.pos, `O primeiro parâmetro de um método é o "${what}", sem tipo nem valor padrão.`, `The first parameter of a method is "${what}", with no type or default value.`);
+        }
+        if (kind === "get" && st.params.length !== 1) this.fail(st, "O método de uma @property só recebe o self.", "A @property method only takes self.");
+        if (kind === "set" && st.params.length !== 2) this.fail(st, "O setter recebe o self e o novo valor: def nome(self, valor).", "A setter takes self and the new value: def name(self, value).");
+        if (st.name === "new" || st.name === "init") this.fail(st, `O nome de método "${st.name}" é reservado neste modo (o C usa ${ci.name}_${st.name}). Escolha outro.`, `The method name "${st.name}" is reserved in this mode (C uses ${ci.name}_${st.name}). Choose another.`);
+        this.registerFn(st, ci, kind);
+      } else if (st.t === "pass") continue;
+      else if (st.t === "expr" && st.e.t === "str") continue;
+      else if (dc && st.t === "ann" && st.target.t === "name") continue; // campo do dataclass: já virou __init__
+      else if ((st.t === "assign" && st.targets.length === 1 && st.targets[0]?.t === "name") || (st.t === "ann" && st.target.t === "name" && st.value)) {
+        // atributo da classe: contador = 0
+        const target = (st.t === "assign" ? st.targets[0] : st.target) as Expr & { t: "name" };
+        const value = st.value as Expr;
+        if (ci.attrs.has(target.id) || ci.methods.has(target.id)) this.fail(st, `O nome "${target.id}" já existe na classe ${ci.name}.`, `The name "${target.id}" already exists in the class ${ci.name}.`);
+        const ann = st.t === "ann" ? this.typeFromAnn(st.ann, "var") : undefined;
+        const litOk = value.t === "num" || value.t === "str" || value.t === "bool" || (value.t === "unary" && value.e.t === "num");
+        if (!litOk) this.fail(value, "O valor de um atributo de classe precisa ser um número, texto ou True/False escrito no código. Listas e objetos devem nascer no __init__.", "The value of a class attribute must be a number, string or True/False written in the code. Lists and objects must be created in __init__.");
+        const r = this.cx(value, this.mod);
+        ci.attrs.set(target.id, { ty: ann ?? r.ty, value, ann, at: target, c: `${ci.name}_${target.id}`, lit: r.c });
+      } else this.fail(st, "Dentro de uma classe só há métodos (def) e atributos simples (nome = valor). Os campos de cada objeto nascem no __init__, com self.nome = valor.", "Inside a class there are only methods (def) and simple attributes (name = value). Each object's fields are created in __init__, with self.name = value.");
+    }
+  }
+
+  /** @dataclass: escreve o __init__, o __repr__ e o __eq__ (e os de ordem) como se o aluno os tivesse escrito. */
+  private synthDataclass(ci: ClassInfo): void {
+    const dc = ci.dataclass as NonNullable<ClassInfo["dataclass"]>;
+    const at: Pos = ci.node;
+    const P0 = (): Pos => ({ line: at.line, col: at.col });
+    const nm = (id: string): Expr => ({ t: "name", id, ...P0() });
+    const attr = (o: string, name: string): Expr => ({ t: "attr", obj: nm(o), name, ...P0() });
+    const hasDef = (n: string): boolean => ci.node.body.some((st) => st.t === "def" && st.name === n);
+    type DcField = { name: string; ann: Expr; def?: Expr; factory?: string };
+    const fields: DcField[] = [];
+    for (const st of ci.node.body) {
+      if (st.t !== "ann" || st.target.t !== "name") continue;
+      const f: DcField = { name: st.target.id, ann: st.ann, def: st.value };
+      if (st.value && st.value.t === "call" && st.value.fn.t === "name" && st.value.fn.id === "field") {
+        const k = st.value.kw.find((x) => x.name === "default_factory");
+        if (!k || k.v.t !== "name" || !["list", "dict", "set"].includes(k.v.id) || st.value.args.length) this.fail(st, "No @dataclass, field() só aceita default_factory=list (ou dict, set).", "In @dataclass, field() only accepts default_factory=list (or dict, set).");
+        f.def = undefined;
+        f.factory = k.v.id;
+      }
+      fields.push(f);
+    }
+    const body = ci.node.body;
+    const defStmt = (name: string, params: Param[], stmts: Stmt[], ret?: Expr): Stmt => ({ t: "def", name, params, body: stmts, ret, endLine: at.line, decos: [], ...P0() });
+    const selfP: Param = { name: "self", pos: P0() };
+    if (!hasDef("__init__")) {
+      const params: Param[] = [selfP, ...fields.filter((f) => !f.factory).map((f) => ({ name: f.name, ann: f.ann, def: f.def, pos: P0() }))];
+      const assigns: Stmt[] = fields.map((f) => {
+        const value: Expr = f.factory ? (f.factory === "list" ? { t: "list", elts: [], ...P0() } : { t: "call", fn: nm(f.factory), args: [], kw: [], ...P0() }) : nm(f.name);
+        const tgt = attr("self", f.name);
+        return f.factory ? ({ t: "ann", target: tgt, ann: f.ann, value, ...P0() } as Stmt) : ({ t: "assign", targets: [tgt], value, ...P0() } as Stmt);
+      });
+      body.push(defStmt("__init__", params, assigns.length ? assigns : [{ t: "pass", ...P0() }]));
+    }
+    if (!hasDef("__repr__")) {
+      const parts: FPart[] = [{ lit: `${ci.name}(` }];
+      fields.forEach((f, i) => {
+        parts.push({ lit: `${i ? ", " : ""}${f.name}=` });
+        parts.push({ e: attr("self", f.name), spec: "", conv: "r" });
+      });
+      parts.push({ lit: ")" });
+      body.push(defStmt("__repr__", [selfP], [{ t: "return", value: { t: "fstr", parts, ...P0() }, ...P0() }]));
+    }
+    const other: Param = { name: "other", pos: P0() };
+    const cmpOf = (op: CmpOp, a: Expr, b: Expr): Expr => ({ t: "cmp", first: a, ops: [op], rest: [b], ...P0() });
+    if (dc.eq && !hasDef("__eq__") && fields.length) {
+      const cmps = fields.map((f) => cmpOf("==", attr("self", f.name), attr("other", f.name)));
+      const value: Expr = cmps.length === 1 ? (cmps[0] as Expr) : { t: "boolop", op: "and", vals: cmps, ...P0() };
+      body.push(defStmt("__eq__", [selfP, other], [{ t: "return", value, ...P0() }]));
+      if (dc.frozen && !hasDef("__hash__")) {
+        const tup: Expr = fields.length === 1 ? attr("self", (fields[0] as DcField).name) : { t: "tuple", elts: fields.map((f) => attr("self", f.name)), ...P0() };
+        body.push(defStmt("__hash__", [selfP], [{ t: "return", value: { t: "call", fn: nm("hash"), args: [tup], kw: [], ...P0() }, ...P0() }]));
+      }
+    }
+    if (dc.order && fields.length) {
+      const tupOfName = (o: string): Expr => (fields.length === 1 ? attr(o, (fields[0] as DcField).name) : { t: "tuple", elts: fields.map((f) => attr(o, f.name)), ...P0() });
+      for (const [dn, op] of [["__lt__", "<"], ["__le__", "<="], ["__gt__", ">"], ["__ge__", ">="]] as [string, CmpOp][]) {
+        if (!hasDef(dn)) body.push(defStmt(dn, [selfP, other], [{ t: "return", value: cmpOf(op, tupOfName("self"), tupOfName("other")), ...P0() }]));
+      }
+    }
+  }
+
+  /** Os campos de uma classe: tudo que o __init__ dela atribui a `self.campo`. */
+  private scanFields(ci: ClassInfo): void {
+    const init = ci.methods.get("__init__");
+    if (!init) return;
+    const selfName = init.params[0]?.name as string;
+    const visit = (stmts: Stmt[]): void => {
+      for (const s of stmts) {
+        const tg: Expr[] = s.t === "assign" ? s.targets : s.t === "ann" || s.t === "aug" ? [s.target] : [];
+        for (const t of tg) {
+          if (t.t === "attr" && t.obj.t === "name" && t.obj.id === selfName && s.t === "aug" && this.findAttr(ci, t.name)) {
+            this.fail(t, `"${t.name}" é um atributo da classe: self.${t.name} += … criaria um campo novo só deste objeto (uma armadilha do Python). Para o contador da classe use ${ci.name}.${t.name} += ….`, `"${t.name}" is a class attribute: self.${t.name} += … would create a new field just for this object (a Python pitfall). For the class counter use ${ci.name}.${t.name} += ….`);
+          }
+          if (t.t === "attr" && t.obj.t === "name" && t.obj.id === selfName && !ci.fields.has(t.name)) {
+            const fi: FieldInfo = { at: t };
+            if (s.t === "ann") fi.ann = fi.ty = this.typeFromAnn(s.ann, "var");
+            ci.fields.set(t.name, fi);
+            ci.own.push(t.name);
+          }
+        }
+        if (s.t === "if") {
+          visit(s.body);
+          visit(s.orelse);
+        } else if (s.t === "while" || s.t === "for") visit(s.body);
+      }
+    };
+    visit(init.node.body);
+  }
+
+  /** O programa usa None em algum lugar? (liga a conferência "None não tem atributos") */
+  private scanNone(): boolean {
+    let hit = false;
+    const seeAnn = (a: Expr | undefined): void => {
+      if (!a) return;
+      walkExpr(a, (x) => {
+        if (x.t === "none" || (x.t === "name" && x.id === "Optional")) hit = true;
+      });
+    };
+    const scanBody = (stmts: Stmt[]): void => {
+      for (const s of stmts) {
+        walkStmtExprs(s, (x) => {
+          if (x.t === "none") hit = true;
+        });
+        if (s.t === "ann") seeAnn(s.ann);
+        if (s.t === "def") {
+          s.params.forEach((p) => seeAnn(p.ann));
+          seeAnn(s.ret);
+        }
+        if (s.t === "class") scanBody(s.body);
+        if (s.t === "if") {
+          scanBody(s.body);
+          scanBody(s.orelse);
+        } else if (s.t === "while" || s.t === "for" || s.t === "def") scanBody(s.body);
+      }
+    };
+    scanBody(this.prog);
+    return hit;
+  }
+
+  private findField(ci: ClassInfo | undefined, name: string): { ci: ClassInfo; f: FieldInfo } | null {
+    for (let c = ci; c; c = c.base) {
+      const f = c.fields.get(name);
+      if (f) return { ci: c, f };
+    }
+    return null;
+  }
+
+  /** `Pessoa` (a classe em si) ou o `cls` de um @classmethod. */
+  private classRef(e: Expr, sc: Scope): ClassInfo | null {
+    if (e.t !== "name") return null;
+    if (sc.fn?.clsParam === e.id && sc.fn.cls) return sc.fn.cls;
+    if (this.classes.has(e.id) && !this.lookup(sc, e.id)) return this.classes.get(e.id) as ClassInfo;
+    return null;
+  }
+
+  private findProp(ci: ClassInfo | undefined, name: string): { get?: Fn; set?: Fn } | null {
+    for (let c = ci; c; c = c.base) {
+      const p = c.props.get(name);
+      if (p) return p;
+    }
+    return null;
+  }
+
+  private findAttr(ci: ClassInfo | undefined, name: string): { ty?: Ty; c: string; at: Pos } | null {
+    for (let c = ci; c; c = c.base) {
+      const a = c.attrs.get(name);
+      if (a) return a;
+    }
+    return null;
+  }
+
+  private findMethod(ci: ClassInfo | undefined, name: string): Fn | null {
+    for (let c = ci; c; c = c.base) {
+      const m = c.methods.get(name);
+      if (m) return m;
+    }
+    return null;
+  }
+
+  /** Os campos de ponta a ponta (os da base primeiro): é a ordem na struct. */
+  private allFields(ci: ClassInfo): { ci: ClassInfo; name: string }[] {
+    const chain: ClassInfo[] = [];
+    for (let c: ClassInfo | undefined = ci; c; c = c.base) chain.unshift(c);
+    return chain.flatMap((c) => c.own.map((name) => ({ ci: c, name })));
   }
 
   /** Decide onde cada variável é declarada: na primeira atribuição, no cabeçalho do for ou no topo da função. */
@@ -961,9 +1341,10 @@ class Translator {
     this.finalizeTypes();
     this.emitMode = true;
     this.genAll();
-    const prelude = buildPrelude(this.lines);
+    const { pre: prelude, post } = buildPrelude(this.lines, [...this.classes.keys()]);
+    this.fillObjBlock(post);
     if (prelude.length) {
-      const tuples = prelude.filter((l) => l.startsWith("typedef struct")).map((l) => /\} (tup_\w+);/.exec(l)?.[1] ?? "");
+      const tuples = prelude.filter((l) => l.startsWith("typedef struct {")).map((l) => /\} (tup_\w+);/.exec(l)?.[1] ?? "");
       const dicts = prelude.filter((l) => l.startsWith("BT_DICT_DECL(")).map((l) => `dict_${/^BT_DICT_DECL\((\w+),/.exec(l)?.[1] ?? ""}`);
       if (tuples.length) this.lines.unshift({ py: null, text: `/* tuplas viram structs: ${tuples.join(", ")} (campos f0, f1…) */` });
       if (dicts.length) this.lines.unshift({ py: null, text: `/* dicionários e conjuntos viram tabelas de espalhamento: ${dicts.join(", ")} */` });
@@ -979,7 +1360,7 @@ class Translator {
         if (p.ty === undefined && !fn.called) {
           p.ty = "int";
           assumed = true;
-          this.warn(p.pos, `O tipo de "${p.name}" foi assumido como int porque a função "${fn.name}" nunca é chamada. Anote o tipo: ${p.name}: int.`, `The type of "${p.name}" was assumed to be int because "${fn.name}" is never called. Annotate it: ${p.name}: int.`);
+          this.warn(p.pos, `O tipo de "${p.name}" foi assumido como int porque a função "${fn.label}" nunca é chamada. Anote o tipo: ${p.name}: int.`, `The type of "${p.name}" was assumed to be int because "${fn.label}" is never called. Annotate it: ${p.name}: int.`);
         }
       }
     }
@@ -999,6 +1380,18 @@ class Translator {
     this.callHoist.clear();
     for (const fn of this.funcs.values()) fn.scope.declared = new Set();
     this.mod.declared = new Set();
+    this.syncOverrides();
+    // structs das classes
+    const hier = [...this.classes.values()].filter((c) => this.isHier(c));
+    if (hier.length) this.emit(`enum { ${hier.map((c, i) => `CLS_${c.name}${i === 0 ? " = 0" : ""}`).join(", ")} };  /* qual é a classe de verdade de cada objeto */`, hier[0]?.node.line);
+    for (const ci of this.classes.values()) this.genStruct(ci);
+    // atributos de classe
+    for (const ci of this.classes.values()) {
+      for (const a of ci.attrs.values()) {
+        const ty = a.ty as Ty;
+        this.emit(`${declare(ty, a.c)} = ${a.lit};`, a.at.line);
+      }
+    }
     // globais
     for (const name of this.globalsUsed) {
       const ty = this.mod.vars.get(name);
@@ -1010,12 +1403,269 @@ class Translator {
       this.emit(`${declare(ty, cname(name))};`, null);
     }
     // protótipos
+    for (const ci of this.classes.values()) {
+      const sig = this.ctorSignature(ci);
+      if (sig) this.emit(`${sig};`, ci.node.line);
+    }
     for (const fn of this.funcs.values()) {
       const sig = this.signature(fn);
       if (sig) this.emit(`${sig};`, fn.node.line);
     }
+    if (this.classes.size) this.emit(OBJ_MARK, null);
+    for (const ci of this.classes.values()) this.genCtor(ci);
     for (const fn of this.funcs.values()) this.genFunc(fn);
     this.genMain();
+  }
+
+  /* ----- objetos: struct, construtor, texto ----- */
+
+  /** O nome do campo no C (as palavras do C ganham um _ no fim). */
+  private fieldC(name: string): string {
+    return C_KEYWORDS.has(name) ? `${name}_` : name;
+  }
+
+  private genStruct(ci: ClassInfo): void {
+    const fs = this.allFields(ci);
+    this.emit(`struct ${ci.name} {`, ci.node.line);
+    this.ind++;
+    if (this.isHier(ci)) this.emit("int _cls;  /* a classe de verdade deste objeto */", ci.node.line);
+    else if (fs.length === 0) this.emit("char unused;  /* uma classe sem campos */", ci.node.line);
+    for (const { ci: owner, name } of fs) {
+      const info = owner.fields.get(name) as FieldInfo;
+      if (info.ty === undefined) {
+        if (!this.emitMode) continue;
+        this.fail(info.at, `Não consegui descobrir o tipo do campo "${name}" de ${owner.name}. Anote no __init__: self.${name}: int = …`, `I could not work out the type of the field "${name}" of ${owner.name}. Annotate it in __init__: self.${name}: int = …`);
+      }
+      this.checkConcrete(info.ty, `self.${name}`, info.at);
+      this.emit(`${declare(info.ty, this.fieldC(name))};`, info.at.line);
+    }
+    this.ind--;
+    this.emit("};", ci.node.line);
+  }
+
+  private ctorSignature(ci: ClassInfo): string | null {
+    const init = this.findMethod(ci, "__init__");
+    const ps: string[] = [];
+    for (const p of init ? init.params.slice(1) : []) {
+      if (p.ty === undefined) return null;
+      ps.push(declare(p.ty, cname(p.name)));
+    }
+    return `${ci.name} *${ci.name}_new(${ps.length ? ps.join(", ") : "void"})`;
+  }
+
+  private genCtor(ci: ClassInfo): void {
+    const sig = this.ctorSignature(ci);
+    if (!sig) return;
+    const init = this.findMethod(ci, "__init__");
+    this.curPy = ci.node.line;
+    this.emit(`${sig} {`, ci.node.line);
+    this.ind++;
+    this.emit(`${ci.name} *self = (${ci.name} *)bt_new(sizeof(${ci.name}));`, ci.node.line);
+    if (this.isHier(ci)) this.emit(`self->_cls = CLS_${ci.name};`, ci.node.line);
+    if (init) {
+      const cast = init.cls === ci ? "self" : `(${init.cls?.name} *)self`;
+      this.emit(`${cname(init.name)}(${[cast, ...init.params.slice(1).map((p) => cname(p.name))].join(", ")});`, ci.node.line);
+    }
+    this.emit("return self;", ci.node.line);
+    this.ind--;
+    this.emit("}", ci.node.line);
+  }
+
+  private rootOf(ci: ClassInfo): ClassInfo {
+    let c = ci;
+    while (c.base) c = c.base;
+    return c;
+  }
+
+  /** O texto dos auxiliares que dependem de despachantes (para saber quais gerar). */
+  private objHelperText(): string {
+    const parts: string[] = [];
+    for (const ci of this.classes.values()) {
+      for (const n of ["__repr__", "__str__", "__eq__", "__lt__", "__bool__", "__len__"]) {
+        const m = this.findMethod(ci, n);
+        if (m && this.isVirtual(ci, m)) parts.push(`${cname(m.name)}_virtual`);
+      }
+    }
+    return parts.join("\n");
+  }
+
+  /** Substitui a marca pelo C que faz objetos funcionarem em print, listas e dicionários. */
+  private fillObjBlock(post: string[]): void {
+    const at = this.lines.findIndex((l) => l.text === OBJ_MARK);
+    if (at < 0) return;
+    const text = this.lines.map((l) => l.text).join("\n");
+    for (const ci of this.classes.values()) {
+      if (this.findMethod(ci, "__lt__")) continue;
+      const re = new RegExp(`\\blist_c${ci.name}_(?:sort|sorted|min|max|heappush|heappop|heapify|best_\\w+)\\(`);
+      const hit = this.lines.find((l) => re.test(l.text));
+      if (hit) this.fail({ line: hit.py ?? 1, col: 1 }, `Para ordenar ou achar o menor/maior dos objetos ${ci.name}, a classe precisa do método __lt__(self, outro) (ou use key= com uma função).`, `To sort or find the smallest/largest of the ${ci.name} objects, the class needs a __lt__(self, other) method (or use key= with a function).`);
+    }
+    const out: string[] = [];
+    const used = (re: string): boolean => new RegExp(`\\b${re}(?![A-Za-z0-9])`).test(text) || post.some((l) => new RegExp(`\\b${re}(?![A-Za-z0-9])`).test(l));
+    // despachantes: precisam existir antes de quem os usa (os auxiliares abaixo e os métodos)
+    out.push(...this.virtualDispatchers(text + "\n" + this.objHelperText()));
+    for (const ci of this.classes.values()) {
+      const N = ci.name;
+      if (used(`${N}_isinstance`)) {
+        const ids = [ci, ...this.descendants(ci)].map((c) => `p->_cls == CLS_${c.name}`);
+        out.push(`static bool ${N}_isinstance(${this.rootOf(ci).name} *p) {`, `    return p != NULL && (${ids.join(" || ")});`, "}");
+      }
+      if (used(`${N}_class_name`)) {
+        out.push(`static const char *${N}_class_name(${N} *p) {`, "    switch (p->_cls) {");
+        for (const c of [ci, ...this.descendants(ci)]) out.push(`    case CLS_${c.name}: return ${cstr(c.name)};`);
+        out.push('    }', '    return "";', "}");
+      }
+    }
+    for (const ci of this.classes.values()) {
+      const N = ci.name;
+      const repr = this.findMethod(ci, "__repr__");
+      const str = this.findMethod(ci, "__str__");
+      const anyMacro = used(`BT_(?:EQ|LT|PUT|REPR|HASH)_c${N}`);
+      const wantRepr = anyMacro || used(`${N}_repr_of`) || used(`${N}_str_of`);
+      const wantStr = used(`${N}_str_of`);
+      if (wantRepr || wantStr) {
+        out.push(`static const char *${N}_repr_of(${N} *p) {`);
+        out.push("    if (p == NULL) return \"None\";");
+        out.push(repr ? `    return ${this.objCall(ci, repr, "p")};` : `    return bt_default_repr(${cstr(N)}, p);`);
+        out.push("}");
+      }
+      if (used(`${N}_truth`)) {
+        const bm = this.findMethod(ci, "__bool__");
+        const lm = bm ? null : this.findMethod(ci, "__len__");
+        out.push(`static bool ${N}_truth(${N} *p) {`);
+        out.push(`    return p != NULL && ${bm ? this.objCall(ci, bm, "p") : `${this.objCall(ci, lm as Fn, "p")} != 0`};`);
+        out.push("}");
+      }
+      if (wantStr) {
+        out.push(`static const char *${N}_str_of(${N} *p) {`);
+        out.push("    if (p == NULL) return \"None\";");
+        out.push(str ? `    return ${this.objCall(ci, str, "p")};` : `    return ${N}_repr_of(p);`);
+        out.push("}");
+      }
+      if (!anyMacro) continue;
+      const eq = this.findMethod(ci, "__eq__");
+      const lt = this.findMethod(ci, "__lt__");
+      out.push(`#define BT_EQ_c${N}(a, b) ${eq ? `((a) == (b) || ((a) && (b) && ${this.objCall(ci, eq, "(a)", ["(b)"])}))` : "((a) == (b))"}`);
+      out.push(`#define BT_LT_c${N}(a, b) ${lt ? this.objCall(ci, lt, "(a)", ["(b)"]) : "((a) < (b))"}`);
+      out.push(`#define BT_PUT_c${N}(x) fputs(${N}_repr_of(x), stdout)`);
+      out.push(`#define BT_REPR_c${N}(x) ${N}_repr_of(x)`);
+      const hm = this.findMethod(ci, "__hash__");
+      out.push(`#define BT_HASH_c${N}(x) ${hm ? `(unsigned long long)${this.objCall(ci, hm, "(x)")}` : "bt_hash_ptr(x)"}`);
+    }
+    out.push("#ifndef BT_DECLS_ONLY", ...post, "#endif");
+    this.lines.splice(at, 1, ...out.map((t) => ({ py: null, text: t })));
+  }
+
+  /** Todas as classes que herdam (direta ou indiretamente) de `ci`. */
+  private descendants(ci: ClassInfo): ClassInfo[] {
+    return [...this.classes.values()].filter((c) => c !== ci && isSubclass(c.name, ci.name));
+  }
+
+  /** A classe participa de uma hierarquia? (então o objeto carrega _cls, a classe de verdade) */
+  private isHier(ci: ClassInfo): boolean {
+    return ci.base !== undefined || this.descendants(ci).length > 0;
+  }
+
+  /** Algum descendente de `ci` troca (override) o método `m`? Então a chamada precisa escolher em tempo de execução. */
+  private isVirtual(ci: ClassInfo, m: Fn): boolean {
+    return this.descendants(ci).some((d) => this.findMethod(d, m.pyName) !== m);
+  }
+
+  /** O C de uma chamada de método: direta, ou (quando algum descendente a substitui) pelo despachante `X_metodo_virtual`. */
+  private objCall(ci: ClassInfo, m: Fn, selfC: string, args: string[] = []): string {
+    const virt = m.pyName !== "__init__" && this.isVirtual(ci, m);
+    const self = m.cls && m.cls !== ci ? `(${m.cls.name} *)${selfC}` : selfC;
+    return `${cname(m.name)}${virt ? "_virtual" : ""}(${[self, ...args].join(", ")})`;
+  }
+
+  /** `X_metodo_virtual(self, …)`: olha a classe de verdade do objeto e chama a versão dela. */
+  private virtualDispatchers(text: string): string[] {
+    const out: string[] = [];
+    for (const m of this.funcs.values()) {
+      if (!m.cls || m.pyName === "__init__") continue;
+      if (!new RegExp(`\\b${cname(m.name)}_virtual(?![A-Za-z0-9_])`).test(text)) continue;
+      const ps = m.params.map((p) => declare(p.ty as Ty, cname(p.name)));
+      const ret = m.ret ?? "none";
+      const args = m.params.slice(1).map((p) => cname(p.name));
+      out.push(`static ${declare(ret, `${cname(m.name)}_virtual`)}(${ps.join(", ")}) {`);
+      out.push("    switch (self->_cls) {");
+      for (const d of this.descendants(m.cls)) {
+        const impl = this.findMethod(d, m.pyName) as Fn;
+        if (impl === m) continue;
+        const call = `${cname(impl.name)}(${[`(${impl.cls?.name} *)self`, ...args].join(", ")})`;
+        out.push(ret === "none" ? `    case CLS_${d.name}: ${call}; return;` : `    case CLS_${d.name}: return ${call};`);
+      }
+      out.push(ret === "none" ? `    default: ${cname(m.name)}(${["self", ...args].join(", ")}); return;` : `    default: return ${cname(m.name)}(${["self", ...args].join(", ")});`);
+      out.push("    }", "}");
+    }
+    return out;
+  }
+
+  /** Os métodos de mesmo nome na hierarquia precisam concordar nos tipos: o que um aprende, os outros herdam. */
+  private syncOverrides(): void {
+    const groups = new Map<string, Fn[]>();
+    for (const m of this.funcs.values()) {
+      if (!m.cls || m.pyName === "__init__" || m.kind === "get" || m.kind === "set" || m.kind === "static" || m.kind === "class") continue;
+      const root = (() => {
+        let c: ClassInfo = m.cls;
+        while (c.base && this.findMethod(c.base, m.pyName)) c = c.base;
+        return c.name;
+      })();
+      const key = `${root}.${m.pyName}`;
+      groups.set(key, [...(groups.get(key) ?? []), m]);
+    }
+    for (const g of groups.values()) {
+      if (g.length < 2) continue;
+      const n = Math.max(...g.map((m) => m.params.length));
+      for (let i = 1; i < n; i++) {
+        let u: Ty | undefined;
+        for (const m of g) {
+          const p = m.params[i];
+          const t = p?.ann ?? p?.ty;
+          if (!t || t === "list:?") continue;
+          if (u === undefined) u = t;
+          else {
+            const j = unify(u, t);
+            if (j === null) this.fail(p?.pos ?? m.node, `O parâmetro "${p?.name}" de ${m.label} é ${tyName(t)}, mas na outra versão do método é ${tyName(u)}. Todas as versões precisam receber o mesmo tipo.`, `The parameter "${p?.name}" of ${m.label} is ${tyName(t)}, but in the other version of the method it is ${tyName(u)}. All versions must take the same type.`);
+            u = j;
+          }
+        }
+        if (u === undefined) continue;
+        for (const m of g) {
+          const p = m.params[i];
+          if (p && !p.ann && p.ty !== u) {
+            p.ty = u;
+            this.changed = true;
+          }
+        }
+      }
+      // o que devolvem: um método "de mentira" (só pass/raise) aceita o tipo da versão de verdade
+      let rt: Ty | undefined;
+      for (const m of g) {
+        const t = m.retAnn ?? (m.ret !== "none" ? m.ret : undefined);
+        if (!t) continue;
+        if (rt === undefined) rt = t;
+        else {
+          const j = unify(rt, t);
+          if (j === null) this.fail(m.node, `${m.label} devolve ${tyName(t)}, mas outra versão do método devolve ${tyName(rt)}. Todas as versões precisam devolver o mesmo tipo.`, `${m.label} returns ${tyName(t)}, but another version of the method returns ${tyName(rt)}. All versions must return the same type.`);
+          rt = j;
+        }
+      }
+      if (rt === undefined) continue;
+      for (const m of g) {
+        if (m.retAnn) continue;
+        if (m.ret === "none") {
+          const stub = m.node.body.every((st) => st.t === "pass" || st.t === "raise" || (st.t === "expr" && st.e.t === "str"));
+          if (!stub) this.fail(m.node, `${m.label} não devolve valor, mas outra versão do método devolve ${tyName(rt)}.`, `${m.label} returns no value, but another version of the method returns ${tyName(rt)}.`);
+          m.ret = rt;
+          m.stubRet = true;
+          this.changed = true;
+        } else if (m.ret !== rt) {
+          m.ret = rt;
+          this.changed = true;
+        }
+      }
+    }
   }
 
   private firstUse(name: string): Pos {
@@ -1035,6 +1685,9 @@ class Translator {
       const ex = ty === "dict:?" ? `${name}: dict[str, int] = {}` : `${name}: set[int] = set()`;
       this.fail(at, `Não sei o tipo de "${name}". Anote: ${ex}.`, `I do not know the type of "${name}". Annotate it: ${ex}.`);
     }
+    if (this.emitMode && ty === "obj:?") {
+      this.fail(at, `Só vi None em "${name}": não sei de que classe é o objeto. Anote: ${name}: Pessoa | None = None.`, `I only saw None in "${name}": I do not know which class the object is. Annotate it: ${name}: Person | None = None.`);
+    }
     if (this.emitMode && ty === "list:?") {
       this.fail(at, `Não sei o tipo dos elementos de "${name}". Anote: ${name}: list[int] = [] (ou list[str], list[float]…).`, `I do not know the element type of "${name}". Annotate it: ${name}: list[int] = [] (or list[str], list[float]…).`);
     }
@@ -1044,7 +1697,7 @@ class Translator {
     const ps = fn.params.map((p) => {
       if (p.ty === undefined) {
         if (!this.emitMode) return null;
-        this.fail(p.pos, `Não consegui descobrir o tipo do parâmetro "${p.name}" de "${fn.name}". Anote: def ${fn.name}(${p.name}: int).`, `I could not work out the type of parameter "${p.name}" of "${fn.name}". Annotate it: def ${fn.name}(${p.name}: int).`);
+        this.fail(p.pos, `Não consegui descobrir o tipo do parâmetro "${p.name}" de "${fn.label}". Anote: def ${fn.pyName}(${p.name}: int).`, `I could not work out the type of parameter "${p.name}" of "${fn.label}". Annotate it: def ${fn.pyName}(${p.name}: int).`);
       }
       this.checkConcrete(p.ty, p.name, p.pos);
       return declare(p.ty, cname(p.name));
@@ -1052,7 +1705,7 @@ class Translator {
     if (ps.includes(null)) return null;
     if (fn.ret === undefined) {
       if (!this.emitMode) return `${declare("int", cname(fn.name))}(${ps.length ? ps.join(", ") : "void"})`;
-      this.fail(fn.node, `Não consegui descobrir o que a função "${fn.name}" devolve. Anote: def ${fn.name}(…) -> int.`, `I could not work out what "${fn.name}" returns. Annotate it: def ${fn.name}(…) -> int.`);
+      this.fail(fn.node, `Não consegui descobrir o que a função "${fn.label}" devolve. Anote: def ${fn.pyName}(…) -> int.`, `I could not work out what "${fn.label}" returns. Annotate it: def ${fn.pyName}(…) -> int.`);
     }
     return `${declare(fn.ret, cname(fn.name))}(${ps.length ? ps.join(", ") : "void"})`;
   }
@@ -1082,6 +1735,7 @@ class Translator {
     this.ind++;
     this.hoisted(sc, fn.node.line, new Set(fn.params.map((p) => p.name)));
     this.genStmts(fn.node.body, sc);
+    if (fn.stubRet && fn.ret && fn.ret !== "none") this.emit(`return ${zero(fn.ret)};`, lastLineOf(fn.node.body, fn.node.line));
     this.ind--;
     this.emit("}", lastLineOf(fn.node.body, fn.node.line));
   }
@@ -1168,15 +1822,18 @@ class Translator {
     const scan = (st: Stmt): void => {
       if (impure) return;
       if (st.t === "global") impure = true;
-      if ((st.t === "assign" && st.targets.some((t) => t.t === "index")) || ((st.t === "aug" || st.t === "ann") && st.target.t === "index")) impure = true;
+      if ((st.t === "assign" && st.targets.some((t) => t.t === "index" || (t.t === "attr" && fn?.pyName !== "__init__"))) || ((st.t === "aug" || st.t === "ann") && (st.target.t === "index" || (st.target.t === "attr" && fn?.pyName !== "__init__")))) impure = true;
       if (st.t === "if") [...st.body, ...st.orelse].forEach(scan);
       if (st.t === "while" || st.t === "for") st.body.forEach(scan);
       walkStmtExprs(st, (x) => {
         if (x.t !== "call") return;
         if (x.fn.t === "name") {
           if (["print", "input"].includes(x.fn.id) || (this.funcs.has(x.fn.id) && this.funcImpure(x.fn.id))) impure = true;
+          const kc = this.classes.get(x.fn.id);
+          const ki = kc ? this.findMethod(kc, "__init__") : null;
+          if (ki && this.funcImpure(ki.name)) impure = true;
         } else if (x.fn.t === "attr") {
-          if (MUT.has(x.fn.name) || (x.fn.obj.t === "name" && this.modules.has(x.fn.obj.id) && x.fn.obj.id !== "math")) impure = true;
+          if (MUT.has(x.fn.name) || this.methodImpure(x.fn.name) || (x.fn.obj.t === "name" && this.modules.has(x.fn.obj.id) && x.fn.obj.id !== "math")) impure = true;
         }
       });
     };
@@ -1185,13 +1842,24 @@ class Translator {
     return impure;
   }
 
+  /** Algum método com este nome tem efeitos (mostra algo, muda campos…)? */
+  private methodImpure(name: string): boolean {
+    if (!this.userMethods.has(name)) return false;
+    for (const f of this.funcs.values()) if (f.cls && f.pyName === name && this.funcImpure(f.name)) return true;
+    return false;
+  }
+
   /** Esta chamada pode mudar algo ou ler algo que muda (input, sorteio, .pop(), função sua)? */
   private isImpureCall(x: Expr & { t: "call" }): boolean {
     const fn = x.fn;
+    if (fn.t === "name" && this.classes.has(fn.id)) {
+      const init = this.findMethod(this.classes.get(fn.id), "__init__");
+      return !!init && this.funcImpure(init.name);
+    }
     if (fn.t === "name") return (this.funcs.has(fn.id) && this.funcImpure(fn.id)) || fn.id === "input" || (this.fromNames.has(fn.id) && this.fromNames.get(fn.id)?.mod !== "math");
     if (fn.t === "attr") {
       if (fn.obj.t === "name" && this.modules.has(fn.obj.id)) return fn.obj.id !== "math";
-      return fn.name === "pop" || fn.name === "popitem" || fn.name === "setdefault";
+      return fn.name === "pop" || fn.name === "popitem" || fn.name === "setdefault" || this.methodImpure(fn.name);
     }
     return false;
   }
@@ -1327,6 +1995,7 @@ class Translator {
       case "from":
         return;
       case "def":
+      case "class":
         return;
       case "expr":
         return this.genExprStmt(s.e, sc);
@@ -1407,7 +2076,7 @@ class Translator {
     }
     this.emit(`${isElif ? "else if" : "if"} (${test}) {`, s.line);
     this.ind++;
-    this.genStmts(s.body, sc);
+    this.withNarrow(this.narrowOf(s.test, sc), () => this.genStmts(s.body, sc));
     this.ind--;
     const closePy = lastLine(s.body) ?? s.line;
     this.emit("}", closePy);
@@ -1441,13 +2110,13 @@ class Translator {
     }
     if (r.ty === "none") this.fail(s.value, "Esta função não devolve valor.", "This function does not return a value.");
     if (fn.retAnn) {
-      if (!assignable(fn.retAnn, r.ty)) this.fail(s.value, `A função "${fn.name}" devolve ${tyName(fn.retAnn)}, mas aqui sai ${tyName(r.ty)}.`, `The function "${fn.name}" returns ${tyName(fn.retAnn)}, but this returns ${tyName(r.ty)}.`);
+      if (!assignable(fn.retAnn, r.ty)) this.fail(s.value, `A função "${fn.label}" devolve ${tyName(fn.retAnn)}, mas aqui sai ${tyName(r.ty)}.`, `The function "${fn.label}" returns ${tyName(fn.retAnn)}, but this returns ${tyName(r.ty)}.`);
     } else if (fn.ret === undefined) {
       fn.ret = r.ty;
       this.changed = true;
     } else {
       const u = unify(fn.ret, r.ty);
-      if (u === null) this.fail(s.value, `A função "${fn.name}" já devolvia ${tyName(fn.ret)} e agora devolve ${tyName(r.ty)}. Em C uma função devolve um tipo só.`, `The function "${fn.name}" already returned ${tyName(fn.ret)} and now returns ${tyName(r.ty)}. In C a function returns one type only.`);
+      if (u === null) this.fail(s.value, `A função "${fn.label}" já devolvia ${tyName(fn.ret)} e agora devolve ${tyName(r.ty)}. Em C uma função devolve um tipo só.`, `The function "${fn.label}" already returned ${tyName(fn.ret)} and now returns ${tyName(r.ty)}. In C a function returns one type only.`);
       if (u !== fn.ret) {
         fn.ret = u;
         this.changed = true;
@@ -1479,10 +2148,16 @@ class Translator {
       }
       return `list_${elemOf(target)}_new()`;
     }
+    if (isObj(r.ty) && isObj(target) && r.ty !== target && r.ty !== "obj:?" && target !== "obj:?") return `(${ctype(target as Ty)})${wrap(r, P.un)}`;
     return r.c;
   }
 
   private genAnn(s: Stmt & { t: "ann" }, sc: Scope): void {
+    if (s.target.t === "attr") {
+      if (!s.value) this.fail(s, "Um campo anotado precisa de um valor: self.x: int = 0.", "An annotated field needs a value: self.x: int = 0.");
+      this.assignAttr(s.target, s.value, sc, s);
+      return;
+    }
     const name = (s.target as Expr & { t: "name" }).id;
     const ty = this.typeFromAnn(s.ann, "var");
     const store = this.storeFor(sc, name);
@@ -1514,6 +2189,7 @@ class Translator {
       return;
     }
     if (first.t === "name") return this.assignTo(first.id, s.value, sc, s);
+    if (first.t === "attr") return this.assignAttr(first, s.value, sc, s);
     if (first.t === "index") return this.assignIndex(first, s.value, sc, s);
     if (first.t === "tuple") return this.assignTuple(first, s.value, sc, s);
   }
@@ -1547,9 +2223,98 @@ class Translator {
     } else this.emit(`${cname(name)} = ${code};`);
   }
 
+  /** `obj.campo = valor`: o campo já existe (criado no __init__); o tipo do valor precisa combinar. */
+  private assignAttr(t: Expr & { t: "attr" }, value: Expr, sc: Scope, at: Pos): void {
+    if (t.obj.t === "name" && this.modules.has(t.obj.id) && !this.lookup(sc, t.obj.id)) this.fail(t, "Não dá para mudar o valor de um módulo.", "You cannot change the value of a module.");
+    const kref = this.classRef(t.obj, sc);
+    if (kref) {
+      const a = this.findAttr(kref, t.name);
+      if (!a) this.fail(t, `A classe ${kref.name} não tem o atributo "${t.name}".`, `The class ${kref.name} has no attribute "${t.name}".`);
+      const v = this.cx(value, sc);
+      if (v.ty === undefined) {
+        if (!this.emitMode) return;
+        this.unknown(value);
+      }
+      if (!assignable((a as { ty: Ty }).ty, v.ty)) this.fail(value, `O atributo "${t.name}" é ${tyName((a as { ty: Ty }).ty)}, mas recebe ${tyName(v.ty)}.`, `The attribute "${t.name}" is ${tyName((a as { ty: Ty }).ty)}, but is assigned ${tyName(v.ty)}.`);
+      this.emit(`${(a as { c: string }).c} = ${v.c};`);
+      return;
+    }
+    const o = this.cx(t.obj, sc);
+    if (o.ty === undefined) {
+      if (!this.emitMode) return;
+      this.unknown(t.obj);
+    }
+    if (isObj(o.ty) && o.ty !== "obj:?") {
+      const ci0 = this.classes.get(objName(o.ty as Ty)) as ClassInfo;
+      const pr = !this.findField(ci0, t.name) ? this.findProp(ci0, t.name) : null;
+      if (pr) {
+        if (!pr.set) this.fail(t, `A propriedade "${t.name}" não tem setter: ela é só de leitura (falta @${t.name}.setter).`, `The property "${t.name}" has no setter: it is read-only (@${t.name}.setter is missing).`);
+        const set = pr.set as Fn;
+        const selfC = this.deref(o, t.obj, t.name, sc);
+        const call: Expr = { t: "call", fn: t, args: [value], kw: [], line: t.line, col: t.col };
+        const r = this.callUser(set, call, sc, true, { recv: set.cls !== ci0 ? `(${set.cls?.name} *)${selfC}` : selfC });
+        if (r) this.emit(`${r.c};`);
+        return;
+      }
+      const frozen = (() => {
+        for (let c: ClassInfo | undefined = ci0; c; c = c.base) if (c.dataclass?.frozen) return c;
+        return null;
+      })();
+      if (frozen && !(sc.fn?.pyName === "__init__" && sc.fn.cls === frozen)) this.fail(t, `${frozen.name} é um dataclass "frozen": os campos não podem mudar depois de criados.`, `${frozen.name} is a "frozen" dataclass: fields cannot change after creation.`);
+    }
+    if (!isObj(o.ty)) this.fail(t, `Só dá para atribuir a um campo de um objeto de uma classe sua, não a ${tyName(o.ty)}.`, `Only a field of an object of your own class can be assigned to, not ${tyName(o.ty)}.`);
+    if (value.t === "listcomp") {
+      const { f } = this.fieldOf(o, t);
+      const mk = this.listcompBlock(value, sc, f.ann ?? f.ty);
+      if (!mk) return;
+      this.emit("{");
+      this.ind++;
+      for (const l of mk.lines) this.lines.push({ py: l.py, text: "    ".repeat(this.ind) + l.text });
+      this.storeField(t, o, { c: "bt_c", ty: mk.ty, p: P.atom }, value, sc, at);
+      this.ind--;
+      this.emit("}");
+      return;
+    }
+    const v = this.cx(value, sc);
+    this.storeField(t, o, v, value, sc, at);
+  }
+
+  private storeField(t: Expr & { t: "attr" }, o: R, v: R, valueNode: Expr, sc: Scope, at: Pos): void {
+    const { ci, f } = this.fieldOf(o, t);
+    if (v.ty === "none") this.fail(valueNode, "Isto não devolve nenhum valor para guardar no campo.", "This does not return a value to store in the field.");
+    if (v.ty === undefined) {
+      if (!this.emitMode) return;
+      this.unknown(valueNode);
+    }
+    const known = f.ann ?? f.ty;
+    const ty: Ty = v.empty && isMap(v.ty) ? (known && isMap(known) && !known.endsWith(":?") ? known : (v.ty as Ty)) : v.empty ? (known && isList(known) && known !== "list:?" ? known : "list:?") : (v.ty as Ty);
+    if (f.ann) {
+      if (!assignable(f.ann, ty) && !v.empty) this.fail(valueNode, `O campo "${t.name}" de ${ci.name} foi declarado como ${tyName(f.ann)}, mas recebe ${tyName(ty)}.`, `The field "${t.name}" of ${ci.name} was declared as ${tyName(f.ann)}, but is assigned ${tyName(ty)}.`);
+    } else if (f.ty === undefined) {
+      f.ty = ty;
+      this.changed = true;
+    } else {
+      const u = unify(f.ty, ty);
+      if (u === null) this.fail(valueNode, `O campo "${t.name}" de ${ci.name} já era ${tyName(f.ty)} e agora recebe ${tyName(ty)}. Em C cada campo tem um tipo só.`, `The field "${t.name}" of ${ci.name} was ${tyName(f.ty)} and now receives ${tyName(ty)}. In C each field has one type only.`);
+      if (u !== f.ty) {
+        f.ty = u;
+        this.changed = true;
+      }
+    }
+    void at;
+    void sc;
+    this.emit(`${this.deref(o, t.obj, t.name, sc)}->${this.fieldC(t.name)} = ${this.useAs(v, f.ty ?? f.ann, valueNode)};`);
+  }
+
   private assignIndex(t: Expr & { t: "index" }, value: Expr, sc: Scope, at: Pos): void {
     if (t.idx.t === "slice") this.fail(t, "Atribuir a uma fatia ainda não é suportado.", "Assigning to a slice is not supported yet.");
     const obj = this.cx(t.obj, sc);
+    if (isObj(obj.ty) && obj.ty !== "obj:?") {
+      if (!this.findMethod(this.classes.get(objName(obj.ty as Ty)), "__setitem__")) this.fail(t, `Um objeto ${tyName(obj.ty)} não aceita obj[i] = …: a classe precisa do método __setitem__.`, `A ${tyName(obj.ty)} object does not accept obj[i] = …: the class needs a __setitem__ method.`);
+      const call = this.dunderCall(t.obj, "__setitem__", [t.idx as Expr, value], t, sc, true);
+      if (call) this.emit(`${call.c};`);
+      return;
+    }
     if (obj.ty === "str") this.fail(t, "Textos não podem ser alterados letra por letra (são imutáveis). Monte um texto novo.", "Strings cannot be changed letter by letter (they are immutable). Build a new string.");
     const idx = this.cx(t.idx, sc);
     const v = this.cx(value, sc);
@@ -1574,6 +2339,17 @@ class Translator {
   /** `xs = []` seguido de `xs.append(1)`: descobre o tipo dos elementos pela primeira inserção. */
   private refineList(objExpr: Expr, sc: Scope, elemTy: Ty | undefined): Ty {
     const e = elemNameOf(elemTy);
+    if (objExpr.t === "attr" && e) {
+      const o = this.cx(objExpr.obj, sc);
+      if (isObj(o.ty) && o.ty !== "obj:?") {
+        const found = this.findField(this.classes.get(objName(o.ty as Ty)), objExpr.name);
+        if (found && found.f.ty === "list:?") {
+          found.f.ty = listOf(e);
+          this.changed = true;
+          return listOf(e);
+        }
+      }
+    }
     if (objExpr.t === "name" && e) {
       this.setVar(sc, objExpr.id, listOf(e), objExpr);
       return this.varTy(sc, objExpr.id) ?? listOf(e);
@@ -1720,6 +2496,18 @@ class Translator {
       }
       const idx = this.cx(t.idx, sc);
       this.emit(`list_${e}_set(${obj.c}, ${idx.c}, ${sub.c}, __LINE__);`);
+      return;
+    }
+    if (t.t === "attr") {
+      if (!this.isPure(t.obj)) this.fail(t, "Em obj.campo += …, o objeto precisa ser uma variável simples.", "In obj.field += …, the object must be a plain variable.");
+      const o = this.classRef(t.obj, sc) ? ({ c: "", ty: undefined, p: 0 } as R) : this.cx(t.obj, sc);
+      if (o.ty === undefined && !this.classRef(t.obj, sc)) {
+        if (!this.emitMode) return;
+        this.unknown(t.obj);
+      }
+      if (o.ty !== undefined && !isObj(o.ty)) this.fail(t, `Só dá para mudar um campo de um objeto de uma classe sua, não de ${tyName(o.ty)}.`, `Only a field of an object of your own class can be changed, not of ${tyName(o.ty)}.`);
+      void o;
+      this.assignAttr(t, { t: "bin", op: s.op, l: t, r: s.value, line: s.line, col: s.col }, sc, s);
       return;
     }
     this.fail(s, "Alvo inválido para esta atribuição.", "Invalid target for this assignment.");
@@ -2106,6 +2894,17 @@ class Translator {
       this.unknown(at);
     }
     if (r.empty) return { c: "false", ty: "bool", p: P.atom };
+    if (isObj(r.ty)) {
+      if (r.ty === "obj:?") return { c: "false", ty: "bool", p: P.atom };
+      const ci = this.classes.get(objName(r.ty as Ty));
+      const bm = this.findMethod(ci, "__bool__");
+      const lm = bm ? null : this.findMethod(ci, "__len__");
+      const m = bm ?? lm;
+      if (ci && m) {
+        return { c: `${ci.name}_truth(${r.c})`, ty: "bool", p: P.post };
+      }
+      return { c: `${wrap(r, P.eq + 1)} != NULL`, ty: "bool", p: P.eq };
+    }
     if (isMap(r.ty) && String(r.ty).endsWith(":?") && !this.emitMode) throw UNKNOWN;
     if (isMap(r.ty) && !String(r.ty).endsWith(":?")) return { c: `${wrap(r, P.post)}->live > 0`, ty: "bool", p: P.rel };
     switch (r.ty) {
@@ -2146,7 +2945,7 @@ class Translator {
       case "bool":
         return { c: e.v ? "true" : "false", ty: "bool", p: P.atom, lit: { k: "bool", v: e.v }, pure: true };
       case "none":
-        return this.fail(e, "None ainda não é suportado como valor.", "None is not supported as a value yet.");
+        return { c: "NULL", ty: "obj:?", p: P.atom, pure: true };
       case "name":
         return this.nameExpr(e, sc);
       case "fstr":
@@ -2206,6 +3005,7 @@ class Translator {
     const found = this.lookup(sc, e.id);
     if (!found) {
       if (this.funcs.has(e.id)) this.fail(e, `"${e.id}" é uma função: use ${e.id}(…) para chamá-la.`, `"${e.id}" is a function: use ${e.id}(…) to call it.`);
+      if (this.classes.has(e.id)) this.fail(e, `"${e.id}" é uma classe: use ${e.id}(…) para criar um objeto.`, `"${e.id}" is a class: use ${e.id}(…) to create an object.`);
       if (this.modules.has(e.id)) this.fail(e, `"${e.id}" é um módulo: use ${e.id}.nome para usar algo dele.`, `"${e.id}" is a module: use ${e.id}.name to use something from it.`);
       const fromN = this.fromNames.get(e.id);
       if (fromN) return this.moduleConst(fromN.mod, fromN.name, e);
@@ -2215,6 +3015,10 @@ class Translator {
     if (found.ty === undefined) {
       if (!this.emitMode) throw UNKNOWN;
       this.unknown(e, e.id);
+    }
+    for (let i = this.narrowed.length - 1; i >= 0; i--) {
+      const nt = this.narrowed[i]?.get(e.id);
+      if (nt) return { c: `((${ctype(nt)})${cname(e.id)})`, ty: nt, p: P.un, pure: true };
     }
     return { c: cname(e.id), ty: found.ty, p: P.atom, ll: found.ty === "int", pure: true };
   }
@@ -2231,7 +3035,78 @@ class Translator {
 
   private attrExpr(e: Expr & { t: "attr" }, sc: Scope): R {
     if (e.obj.t === "name" && this.modules.has(e.obj.id) && !this.lookup(sc, e.obj.id)) return this.moduleConst(e.obj.id, e.name, e);
+    const kref = this.classRef(e.obj, sc);
+    if (kref) {
+      const a = this.findAttr(kref, e.name);
+      if (!a) this.fail(e, `A classe ${kref.name} não tem o atributo "${e.name}".`, `The class ${kref.name} has no attribute "${e.name}".`);
+      return { c: (a as { c: string }).c, ty: (a as { ty?: Ty }).ty, p: P.atom, ll: (a as { ty?: Ty }).ty === "int", pure: true };
+    }
+    if (e.name === "__name__") {
+      const inner = e.obj.t === "call" && e.obj.fn.t === "name" && e.obj.fn.id === "type" && e.obj.args.length === 1 ? e.obj.args[0] : e.obj.t === "attr" && e.obj.name === "__class__" ? e.obj.obj : undefined;
+      if (inner) {
+        const x = this.cx(inner, sc);
+        if (x.ty === undefined) {
+          if (!this.emitMode) throw UNKNOWN;
+          this.unknown(inner);
+        }
+        const lit = (v: string): R => ({ c: cstr(v), ty: "str", p: P.atom, lit: { k: "str", v } });
+        if (isObj(x.ty) && x.ty !== "obj:?") {
+          const ci = this.classes.get(objName(x.ty as Ty)) as ClassInfo;
+          return this.isHier(ci) ? { c: `${ci.name}_class_name(${x.c})`, ty: "str", p: P.post } : lit(ci.name);
+        }
+        return lit(x.ty === "obj:?" ? "NoneType" : isList(x.ty) ? "list" : isDict(x.ty) ? "dict" : isSet(x.ty) ? "set" : isTup(x.ty) ? "tuple" : (x.ty as string));
+      }
+    }
+    if (!(e.obj.t === "name" && this.classes.has(e.obj.id) && !this.lookup(sc, e.obj.id))) {
+      const o = this.cx(e.obj, sc);
+      if (o.ty === undefined) {
+        if (!this.emitMode) throw UNKNOWN;
+        this.unknown(e.obj);
+      }
+      if (isObj(o.ty) && o.ty !== "obj:?" && !this.findField(this.classes.get(objName(o.ty as Ty)), e.name)) {
+        const ci = this.classes.get(objName(o.ty as Ty)) as ClassInfo;
+        const pr = this.findProp(ci, e.name);
+        if (pr) {
+          if (!pr.get) this.fail(e, `A propriedade "${e.name}" só tem setter: não dá para ler.`, `The property "${e.name}" only has a setter: it cannot be read.`);
+          const selfC = this.deref(o, e.obj, e.name, sc);
+          const get = pr.get as Fn;
+          const call: Expr = { t: "call", fn: e, args: [], kw: [], line: e.line, col: e.col };
+          return this.callUser(get, call, sc, false, { recv: get.cls !== ci ? `(${get.cls?.name} *)${selfC}` : selfC }) as R;
+        }
+        const ca = this.findAttr(ci, e.name);
+        if (ca) return { c: ca.c, ty: ca.ty, p: P.atom, ll: ca.ty === "int", pure: true };
+      }
+      if (isObj(o.ty)) {
+        const { ci, f } = this.fieldOf(o, e);
+        void ci;
+        if (f.ty === undefined) {
+          if (!this.emitMode) throw UNKNOWN;
+          this.unknown(e, e.name);
+        }
+        return { c: `${this.deref(o, e.obj, e.name, sc)}->${this.fieldC(e.name)}`, ty: f.ty, p: P.post, ll: f.ty === "int" };
+      }
+    }
     return this.fail(e, `Atributos (.${e.name}) ainda não são suportados. Métodos de lista e de texto, sim: use ${"." + e.name}(…) se for um método.`, `Attributes (.${e.name}) are not supported yet. List and string methods are: use .${e.name}(…) if it is a method.`);
+  }
+
+  /** O campo `obj.nome` de um objeto: erro claro se não existe. */
+  private fieldOf(o: R, e: Expr & { t: "attr" }): { ci: ClassInfo; f: FieldInfo } {
+    if (o.ty === "obj:?") this.fail(e, `None não tem o atributo "${e.name}".`, `None has no attribute "${e.name}".`);
+    const ci = this.classes.get(objName(o.ty as Ty)) as ClassInfo;
+    const found = this.findField(ci, e.name);
+    if (!found) {
+      const isMethod = this.findMethod(ci, e.name);
+      if (isMethod) this.fail(e, `"${e.name}" é um método de ${ci.name}: chame com parênteses, ${e.name}(…).`, `"${e.name}" is a method of ${ci.name}: call it with parentheses, ${e.name}(…).`);
+      this.fail(e, `Um objeto ${ci.name} não tem o campo "${e.name}". Os campos nascem no __init__ (self.${e.name} = …).`, `A ${ci.name} object has no field "${e.name}". Fields are created in __init__ (self.${e.name} = …).`);
+    }
+    return found as { ci: ClassInfo; f: FieldInfo };
+  }
+
+  /** O ponteiro do objeto, pronto para `->`: com conferência de None quando o programa usa None (menos o próprio self). */
+  private deref(o: R, objExpr: Expr, attr: string, sc: Scope): string {
+    const isSelf = objExpr.t === "name" && !!sc.fn?.cls && objExpr.id === sc.fn.params[0]?.name;
+    if (!this.usesNone || isSelf) return wrap(o, P.post);
+    return `BT_AT(${objName(o.ty as Ty)}, ${o.c}, ${cstr(attr)}, __LINE__)`;
   }
 
   /** Os tipos de vários valores juntos (todos iguais, ou números que se unem). */
@@ -2256,6 +3131,10 @@ class Translator {
   private keyElem(ty: Ty, at: Pos): Elem {
     const k = elemNameOf(ty);
     if (!k || !hashableElem(k)) this.fail(at, `${tyName(ty)} não pode ser chave de dicionário nem item de conjunto. Use números, textos ou tuplas.`, `${tyName(ty)} cannot be a dictionary key or a set item. Use numbers, strings or tuples.`);
+    if (isObj(ty) && ty !== "obj:?") {
+      const ci = this.classes.get(objName(ty)) as ClassInfo;
+      if (this.findMethod(ci, "__eq__") && !this.findMethod(ci, "__hash__")) this.fail(at, `Objetos ${ci.name} não podem ser chave de dicionário nem item de conjunto: a classe define __eq__ mas não __hash__ (unhashable).`, `${ci.name} objects cannot be dictionary keys or set items: the class defines __eq__ but not __hash__ (unhashable).`);
+    }
     return k as Elem;
   }
 
@@ -2524,7 +3403,7 @@ class Translator {
     const el = elemNameOf(ty);
     if (!el) return this.fail(e, "Não sei o tipo dos elementos desta lista. Anote: xs: list[int] = [...].", "I do not know the element type of this list. Annotate it: xs: list[int] = [...].");
     const ct = ctype(tyOfElem(el));
-    const items = rs.map((r) => (r.empty ? `list_${elemOf(ty) ?? "int"}_new()` : r.c));
+    const items = rs.map((r, i) => (r.empty ? `list_${elemOf(ty) ?? "int"}_new()` : isObj(r.ty) ? this.useAs(r, tyOfElem(el), e.elts[i] as Expr) : r.c));
     return { c: `list_${el}_from(${rs.length}, (${ct}[]){${items.join(", ")}})`, ty: listOf(el), p: P.post };
   }
 
@@ -2548,7 +3427,10 @@ class Translator {
       if (isList(r.ty)) this.fail(part.e, "Listas dentro de f-string ainda não são suportadas. Use print(lista).", "Lists inside f-strings are not supported yet. Use print(list).");
       if (r.ty === "none") this.fail(part.e, "Isto não tem valor para mostrar.", "This has no value to show.");
       let c: string;
-      if (spec) {
+      if (isObj(r.ty)) {
+        const N = r.ty === "obj:?" ? "" : objName(r.ty as Ty);
+        c = r.ty === "obj:?" ? '"None"' : part.conv === "r" ? `${N}_repr_of(${r.c})` : `${N}_str_of(${r.c})`;
+      } else if (spec) {
         const sp = cstr(spec);
         if (r.ty === "str") c = `bt_fmt_s(${r.c}, ${sp})`;
         else if (r.ty === "float") c = `bt_fmt_d(${r.c}, ${sp})`;
@@ -2569,6 +3451,22 @@ class Translator {
     return { c: `bt_join_n(${pieces.length}, ${pieces.join(", ")})`, ty: "str", p: P.post };
   }
 
+  /** Um método chamado pelo próprio operador: `a + b` vira `a.__add__(b)`. */
+  private dunderCall(obj: Expr, name: string, args: Expr[], at: Pos, sc: Scope, asStmt = false): R | null {
+    const fn: Expr = { t: "attr", obj, name, line: at.line, col: at.col };
+    return this.callExpr({ t: "call", fn, args, kw: [], line: at.line, col: at.col }, sc, asStmt);
+  }
+
+  private objBinary(e: Expr & { t: "bin" }, l: R, r: R, sc: Scope): R {
+    const nm = BIN_DUNDER[e.op];
+    const clsOf = (x: R): ClassInfo | undefined => (isObj(x.ty) && x.ty !== "obj:?" ? this.classes.get(objName(x.ty as Ty)) : undefined);
+    const lc = clsOf(l);
+    const rc = clsOf(r);
+    if (nm && lc && this.findMethod(lc, `__${nm}__`)) return this.dunderCall(e.l, `__${nm}__`, [e.r], e, sc) as R;
+    if (nm && rc && this.findMethod(rc, `__r${nm}__`)) return this.dunderCall(e.r, `__r${nm}__`, [e.l], e, sc) as R;
+    return this.fail(e, `Não dá para usar ${e.op} entre ${tyName(l.ty)} e ${tyName(r.ty)}. ${lc ? `A classe ${lc.name} precisaria do método __${nm ?? "?"}__.` : ""}`, `Cannot use ${e.op} between ${tyName(l.ty)} and ${tyName(r.ty)}. ${lc ? `The class ${lc.name} would need a __${nm ?? "?"}__ method.` : ""}`);
+  }
+
   private unaryExpr(e: Expr & { t: "unary" }, sc: Scope): R {
     if (e.op === "not") {
       const r = this.toBool(this.cx(e.e, sc, true), e.e);
@@ -2578,6 +3476,10 @@ class Translator {
     if (r.ty === undefined) {
       if (!this.emitMode) throw UNKNOWN;
       this.unknown(e);
+    }
+    if (isObj(r.ty) && r.ty !== "obj:?" && (e.op === "-" || e.op === "+")) {
+      const nm = e.op === "-" ? "__neg__" : "__pos__";
+      if (this.findMethod(this.classes.get(objName(r.ty as Ty)), nm)) return this.dunderCall(e.e, nm, [], e, sc) as R;
     }
     if (!isNum(r.ty)) this.fail(e, `O sinal ${e.op} só funciona com números, não com ${tyName(r.ty)}.`, `The sign ${e.op} only works with numbers, not ${tyName(r.ty)}.`);
     if (e.op === "~") {
@@ -2594,11 +3496,45 @@ class Translator {
     return { c: `-${wrap(r, P.un)}`, ty, p: P.un, ll: r.ll, pure: r.pure };
   }
 
+  /** `isinstance(x, Gato)` dentro de um if: lá dentro, x é tratado como Gato (o C converte o ponteiro). */
+  private narrowOf(test: Expr, sc: Scope): Map<string, Ty> | null {
+    const out = new Map<string, Ty>();
+    const visit = (x: Expr): void => {
+      if (x.t === "boolop" && x.op === "and") return x.vals.forEach(visit);
+      if (x.t === "call" && x.fn.t === "name" && x.fn.id === "isinstance" && x.args.length === 2 && x.args[0]?.t === "name" && x.args[1]?.t === "name") {
+        const v = x.args[0].id;
+        const ci = this.classes.get(x.args[1].id);
+        const cur = this.lookup(sc, v)?.ty;
+        if (ci && cur && isObj(cur) && cur !== "obj:?" && isSubclass(ci.name, objName(cur)) && ci.name !== objName(cur)) out.set(v, objOf(ci.name));
+      }
+    };
+    visit(test);
+    return out.size ? out : null;
+  }
+
+  private withNarrow<T>(m: Map<string, Ty> | null, f: () => T): T {
+    if (!m) return f();
+    this.narrowed.push(m);
+    try {
+      return f();
+    } finally {
+      this.narrowed.pop();
+    }
+  }
+
   private boolop(e: Expr & { t: "boolop" }, sc: Scope, asCond: boolean): R {
     const op = e.op === "and" ? "&&" : "||";
     const p = e.op === "and" ? P.land : P.lor;
+    let pushed = 0;
     const parts = e.vals.map((v) => {
       const r = this.cx(v, sc, true);
+      if (e.op === "and") {
+        const nm = this.narrowOf(v, sc);
+        if (nm) {
+          this.narrowed.push(nm);
+          pushed++;
+        }
+      }
       if (r.ty === undefined) {
         if (!this.emitMode) throw UNKNOWN;
         this.unknown(v);
@@ -2606,6 +3542,7 @@ class Translator {
       if (!asCond && r.ty !== "bool") this.fail(v, `Neste modo "${e.op}" só combina condições (verdadeiro/falso). Aqui o valor é ${tyName(r.ty)}: escreva a comparação, por exemplo "x != 0".`, `In this mode "${e.op}" only combines conditions (true/false). Here the value is ${tyName(r.ty)}: write the comparison, for example "x != 0".`);
       return wrap(this.toBool(r, v), p + 1);
     });
+    while (pushed-- > 0) this.narrowed.pop();
     return { c: parts.join(` ${op} `), ty: "bool", p };
   }
 
@@ -2616,6 +3553,7 @@ class Translator {
       if (!this.emitMode) throw UNKNOWN;
       this.unknown(e);
     }
+    if (isObj(l.ty) || isObj(r.ty)) return this.objBinary(e, l, r, sc);
     const op = e.op;
     const lt = l.ty;
     const rt = r.ty;
@@ -2702,13 +3640,13 @@ class Translator {
     const parts: R[] = [];
     for (let i = 0; i < e.ops.length; i++) {
       const op = e.ops[i] as CmpOp;
-      parts.push(this.compareOne(op, rs[i] as R, rs[i + 1] as R, operands[i] as Expr, operands[i + 1] as Expr, e));
+      parts.push(this.compareOne(op, rs[i] as R, rs[i + 1] as R, operands[i] as Expr, operands[i + 1] as Expr, e, sc));
     }
     if (parts.length === 1) return parts[0] as R;
     return { c: parts.map((x) => wrap(x, P.land + 1)).join(" && "), ty: "bool", p: P.land };
   }
 
-  private compareOne(op: CmpOp, l: R, r: R, ln: Expr, rn: Expr, at: Pos): R {
+  private compareOne(op: CmpOp, l: R, r: R, ln: Expr, rn: Expr, at: Pos, sc: Scope): R {
     const out = (c: string, p: number): R => ({ c, ty: "bool", p });
     if (l.ty === undefined || r.ty === undefined) {
       if (!this.emitMode) throw UNKNOWN;
@@ -2717,7 +3655,30 @@ class Translator {
     const lt = l.ty;
     const rt = r.ty;
     const clash = (): never => this.fail(at, `Não dá para comparar ${tyName(lt)} com ${tyName(rt)}.`, `Cannot compare ${tyName(lt)} with ${tyName(rt)}.`);
-    if (op === "is" || op === "is not") this.fail(at, 'O "is" não é suportado: use == e != para comparar valores.', 'The "is" operator is not supported: use == and != to compare values.');
+    if (op === "is" || op === "is not") {
+      const neg = op === "is not";
+      if (isObj(lt) && isObj(rt)) return out(`${wrap(l, P.eq)} ${neg ? "!=" : "=="} ${wrap(r, P.eq + 1)}`, P.eq);
+      if (ln.t === "none" || rn.t === "none") {
+        // `x is None` com x que não é objeto: nunca é None
+        return out(neg ? "true" : "false", P.atom);
+      }
+      this.fail(at, 'O "is" só compara objetos e None (x is None). Para valores, use == e !=.', 'The "is" operator only compares objects and None (x is None). For values, use == and !=.');
+    }
+    if ((isObj(lt) || isObj(rt)) && op !== "in" && op !== "not in") {
+      if (!isObj(lt) || !isObj(rt)) {
+        if (op === "==" || op === "!=") return out(op === "==" ? "false" : "true", P.atom);
+        return clash();
+      }
+      if (op === "==" || op === "!=") {
+        const oi = lt === "obj:?" ? rt : lt;
+        const ci = oi === "obj:?" ? undefined : this.classes.get(objName(oi));
+        const eqm = ci ? this.findMethod(ci, "__eq__") : null;
+        if (!eqm || lt === "obj:?" || rt === "obj:?") return out(`${wrap(l, P.eq)} ${op} ${wrap(r, P.eq + 1)}`, P.eq);
+        const call = `BT_EQ_c${objName(lt)}(${l.c}, ${r.c})`;
+        return op === "==" ? out(call, P.post) : out(`!${call}`, P.un);
+      }
+      return this.compareObjOrder(op, l, r, ln, rn, at, sc);
+    }
     if (op === "in" || op === "not in") {
       const neg = op === "not in";
       if (rt === "str") {
@@ -2737,6 +3698,10 @@ class Translator {
         if (!el) this.fail(rn, "Não sei o tipo dos elementos desta lista.", "I do not know the element type of this list.");
         if (!assignable(tyOfElem(el), lt)) clash();
         return neg ? out(`!list_${el}_contains(${r.c}, ${l.c})`, P.un) : out(`list_${el}_contains(${r.c}, ${l.c})`, P.post);
+      }
+      if (isObj(rt) && rt !== "obj:?" && this.findMethod(this.classes.get(objName(rt)), "__contains__")) {
+        const c = this.dunderCall(rn, "__contains__", [ln], at, sc) as R;
+        return neg ? out(`!${wrap(c, P.un)}`, P.un) : c;
       }
       return this.fail(rn, `O "in" precisa de uma lista ou de um texto do lado direito, não ${tyName(rt)}.`, `"in" needs a list or a string on the right side, not ${tyName(rt)}.`);
     }
@@ -2795,11 +3760,26 @@ class Translator {
     return out(`${wrap(l, pp)} ${op} ${wrap(r, pp + 1)}`, pp);
   }
 
+  private compareObjOrder(op: CmpOp, l: R, r: R, ln: Expr, rn: Expr, at: Pos, sc: Scope): R {
+    const name: Record<string, string> = { "<": "__lt__", ">": "__gt__", "<=": "__le__", ">=": "__ge__" };
+    const mirror: Record<string, string> = { "<": "__gt__", ">": "__lt__", "<=": "__ge__", ">=": "__le__" };
+    const clsOf = (x: R): ClassInfo | undefined => (isObj(x.ty) && x.ty !== "obj:?" ? this.classes.get(objName(x.ty as Ty)) : undefined);
+    const lc = clsOf(l);
+    const rc = clsOf(r);
+    if (lc && this.findMethod(lc, name[op] as string)) return this.dunderCall(ln, name[op] as string, [rn], at, sc) as R;
+    if (rc && this.findMethod(rc, mirror[op] as string)) return this.dunderCall(rn, mirror[op] as string, [ln], at, sc) as R;
+    return this.fail(at, `Não dá para comparar ${tyName(l.ty)} com ${tyName(r.ty)} usando ${op}: a classe precisa do método ${name[op]}.`, `Cannot compare ${tyName(l.ty)} with ${tyName(r.ty)} using ${op}: the class needs a ${name[op]} method.`);
+  }
+
   private indexExpr(e: Expr & { t: "index" }, sc: Scope): R {
     const obj = this.cx(e.obj, sc);
     if (obj.ty === undefined) {
       if (!this.emitMode) throw UNKNOWN;
       this.unknown(e.obj);
+    }
+    if (isObj(obj.ty) && obj.ty !== "obj:?" && e.idx.t !== "slice") {
+      if (!this.findMethod(this.classes.get(objName(obj.ty as Ty)), "__getitem__")) this.fail(e, `Um objeto ${tyName(obj.ty)} não aceita [ ]: a classe precisa do método __getitem__.`, `A ${tyName(obj.ty)} object does not accept [ ]: the class needs a __getitem__ method.`);
+      return this.dunderCall(e.obj, "__getitem__", [e.idx], e, sc) as R;
     }
     if (e.idx.t === "slice") {
       const sl = e.idx;
@@ -2869,7 +3849,13 @@ class Translator {
     if (fn.t === "name") {
       const name = fn.id;
       const user = this.funcs.get(name);
-      if (user) return this.callUser(user, e, sc, asStmt);
+      if (user && !user.cls) return this.callUser(user, e, sc, asStmt);
+      const klass = this.classes.get(name);
+      if (klass && !this.lookup(sc, name)) return this.callCtor(klass, e, sc);
+      if (sc.fn?.clsParam === name && sc.fn.cls) {
+        if (this.descendants(sc.fn.cls).length) this.fail(fn, "Um @classmethod que faz cls(...) numa classe com subclasses ainda não é suportado.", "A @classmethod that does cls(...) in a class with subclasses is not supported yet.");
+        return this.callCtor(sc.fn.cls, e, sc);
+      }
       const fromN = this.fromNames.get(name);
       if (fromN && !this.lookup(sc, name)) return this.moduleCall(fromN.mod, fromN.name, e, sc, asStmt);
       if (this.lookup(sc, name)) this.fail(fn, `"${name}" é uma variável, não uma função.`, `"${name}" is a variable, not a function.`);
@@ -2882,22 +3868,33 @@ class Translator {
     return this.fail(e, "Só dá para chamar funções pelo nome.", "Only functions can be called by name.");
   }
 
-  private callUser(fn: Fn, e: Expr & { t: "call" }, sc: Scope, asStmt: boolean): R | null {
+  /** `Pessoa(...)`: cria o objeto com a função Pessoa_new, que chama o __init__. */
+  private callCtor(ci: ClassInfo, e: Expr & { t: "call" }, sc: Scope): R {
+    const init = this.findMethod(ci, "__init__");
+    if (!init) {
+      if (e.args.length || e.kw.length) this.fail(e, `${ci.name}() não recebe argumentos: a classe não tem __init__.`, `${ci.name}() takes no arguments: the class has no __init__.`);
+      return { c: `${ci.name}_new()`, ty: objOf(ci.name), p: P.post };
+    }
+    return this.callUser(init, e, sc, false, { ctor: ci }) as R;
+  }
+
+  private callUser(fn: Fn, e: Expr & { t: "call" }, sc: Scope, asStmt: boolean, mode: { recv?: string; ctor?: ClassInfo; staticCls?: ClassInfo } = {}): R | null {
     fn.called = true;
-    const bound: (Expr | null)[] = fn.params.map(() => null);
+    const params = mode.recv !== undefined || mode.ctor ? fn.params.slice(1) : fn.params;
+    const bound: (Expr | null)[] = params.map(() => null);
     e.args.forEach((a, i) => {
-      if (i >= fn.params.length) this.fail(a, `A função "${fn.name}" recebe ${fn.params.length} argumento(s), mas foram passados mais.`, `The function "${fn.name}" takes ${fn.params.length} argument(s), but more were given.`);
+      if (i >= params.length) this.fail(a, `A função "${fn.label}" recebe ${params.length} argumento(s), mas foram passados mais.`, `The function "${fn.label}" takes ${params.length} argument(s), but more were given.`);
       bound[i] = a;
     });
     for (const k of e.kw) {
-      const i = fn.params.findIndex((p) => p.name === k.name);
-      if (i < 0) this.fail(k.v, `A função "${fn.name}" não tem o parâmetro "${k.name}".`, `The function "${fn.name}" has no parameter "${k.name}".`);
+      const i = params.findIndex((p) => p.name === k.name);
+      if (i < 0) this.fail(k.v, `A função "${fn.label}" não tem o parâmetro "${k.name}".`, `The function "${fn.label}" has no parameter "${k.name}".`);
       if (bound[i]) this.fail(k.v, `O parâmetro "${k.name}" foi passado duas vezes.`, `The parameter "${k.name}" was passed twice.`);
       bound[i] = k.v;
     }
     const args: string[] = [];
-    for (let i = 0; i < fn.params.length; i++) {
-      const p = fn.params[i] as FnParam;
+    for (let i = 0; i < params.length; i++) {
+      const p = params[i] as FnParam;
       const a = bound[i];
       let r: R;
       let at: Pos = e;
@@ -2906,8 +3903,9 @@ class Translator {
         at = a;
       } else if (p.def) {
         r = this.cx(p.def, this.mod);
-        if (!r.lit) this.fail(p.pos, `O valor padrão de "${p.name}" precisa ser um número, texto ou verdadeiro/falso.`, `The default value of "${p.name}" must be a number, string or True/False.`);
-      } else return this.fail(e, `Faltou o argumento "${p.name}" na chamada de "${fn.name}".`, `The argument "${p.name}" is missing in the call to "${fn.name}".`);
+        const litDef = p.def.t === "num" || p.def.t === "str" || p.def.t === "bool" || p.def.t === "none" || (p.def.t === "unary" && p.def.e.t === "num");
+        if (!r.lit && !litDef) this.fail(p.pos, `O valor padrão de "${p.name}" precisa ser um número, texto ou verdadeiro/falso.`, `The default value of "${p.name}" must be a number, string or True/False.`);
+      } else return this.fail(e, `Faltou o argumento "${p.name}" na chamada de "${fn.label}".`, `The argument "${p.name}" is missing in the call to "${fn.label}".`);
       if (r.ty === undefined) {
         if (!this.emitMode) {
           // ainda dá para tipar os outros parâmetros
@@ -2918,7 +3916,7 @@ class Translator {
       }
       if (r.ty === "none") this.fail(at, "Isto não tem valor para passar à função.", "This has no value to pass to the function.");
       if (p.ann) {
-        if (!assignable(p.ann, r.ty) && !r.empty) this.fail(at, `O parâmetro "${p.name}" de "${fn.name}" é ${tyName(p.ann)}, mas recebeu ${tyName(r.ty)}.`, `The parameter "${p.name}" of "${fn.name}" is ${tyName(p.ann)}, but received ${tyName(r.ty)}.`);
+        if (!assignable(p.ann, r.ty) && !r.empty) this.fail(at, `O parâmetro "${p.name}" de "${fn.label}" é ${tyName(p.ann)}, mas recebeu ${tyName(r.ty)}.`, `The parameter "${p.name}" of "${fn.label}" is ${tyName(p.ann)}, but received ${tyName(r.ty)}.`);
         if (p.ty === "list:?" && isList(r.ty) && r.ty !== "list:?") {
           p.ty = r.ty;
           this.changed = true;
@@ -2930,7 +3928,7 @@ class Translator {
         }
       } else {
         const u = unify(p.ty, r.ty);
-        if (u === null) this.fail(at, `O parâmetro "${p.name}" de "${fn.name}" já recebeu ${tyName(p.ty)} e agora recebe ${tyName(r.ty)}. Em C cada parâmetro tem um tipo só: anote o tipo ou use outra função.`, `The parameter "${p.name}" of "${fn.name}" already received ${tyName(p.ty)} and now receives ${tyName(r.ty)}. In C each parameter has one type only: annotate the type or use another function.`);
+        if (u === null) this.fail(at, `O parâmetro "${p.name}" de "${fn.label}" já recebeu ${tyName(p.ty)} e agora recebe ${tyName(r.ty)}. Em C cada parâmetro tem um tipo só: anote o tipo ou use outra função.`, `The parameter "${p.name}" of "${fn.label}" already received ${tyName(p.ty)} and now receives ${tyName(r.ty)}. In C each parameter has one type only: annotate the type or use another function.`);
         if (u !== p.ty) {
           p.ty = u;
           this.changed = true;
@@ -2938,13 +3936,16 @@ class Translator {
       }
       args.push(this.useAs(r, p.ty ?? p.ann, at));
     }
-    const call = `${cname(fn.name)}(${args.join(", ")})`;
+    if (mode.ctor) return { c: `${mode.ctor.name}_new(${args.join(", ")})`, ty: objOf(mode.ctor.name), p: P.post };
+    if (mode.recv !== undefined) args.unshift(mode.recv);
+    const virt = mode.staticCls !== undefined && fn.pyName !== "__init__" && this.isVirtual(mode.staticCls, fn);
+    const call = `${cname(fn.name)}${virt ? "_virtual" : ""}(${args.join(", ")})`;
     if (fn.ret === "none") {
       if (asStmt) return { c: call, ty: "none", p: P.post };
-      return this.fail(e, `A função "${fn.name}" não devolve valor, então não dá para usar o resultado.`, `The function "${fn.name}" does not return a value, so its result cannot be used.`);
+      return this.fail(e, `A função "${fn.label}" não devolve valor, então não dá para usar o resultado.`, `The function "${fn.label}" does not return a value, so its result cannot be used.`);
     }
     if (fn.ret === undefined) {
-      if (this.emitMode) this.fail(e, `Não consegui descobrir o que a função "${fn.name}" devolve. Anote: def ${fn.name}(…) -> int.`, `I could not work out what "${fn.name}" returns. Annotate it: def ${fn.name}(…) -> int.`);
+      if (this.emitMode) this.fail(e, `Não consegui descobrir o que a função "${fn.label}" devolve. Anote: def ${fn.pyName}(…) -> int.`, `I could not work out what "${fn.label}" returns. Annotate it: def ${fn.pyName}(…) -> int.`);
       return { c: call, ty: undefined, p: P.post };
     }
     return { c: call, ty: fn.ret, p: P.post, ll: fn.ret === "int" };
@@ -3004,6 +4005,7 @@ class Translator {
         if (r.ty === "int") return post(`bt_str_ll(${r.c})`, "str");
         if (r.ty === "float") return post(`bt_str_d(${r.c})`, "str");
         if (r.ty === "bool") return post(`bt_str_b(${r.c})`, "str");
+        if (isObj(r.ty)) return r.ty === "obj:?" ? { c: '"None"', ty: "str", p: P.atom, lit: { k: "str", v: "None" } } : post(`${objName(r.ty as Ty)}_str_of(${r.c})`, "str");
         return this.fail(e, "str() de uma lista ainda não é suportado. Use print(lista).", "str() of a list is not supported yet. Use print(list).");
       }
       case "bool": {
@@ -3015,6 +4017,7 @@ class Translator {
         this.nargs(e, "len", 1, 1, "len(valor)");
         const r = this.argR(e, 0, sc);
         if (r.ty === "str") return post(`bt_len_s(${r.c})`, "int", true);
+        if (isObj(r.ty) && r.ty !== "obj:?" && this.findMethod(this.classes.get(objName(r.ty as Ty)), "__len__")) return this.dunderCall(e.args[0] as Expr, "__len__", [], e, sc) as R;
         if (isList(r.ty)) return { c: `${wrap(r, P.post)}->n`, ty: "int", p: P.post, ll: true };
         if (isTup(r.ty)) return { c: String(tupFields(r.ty as Ty).length), ty: "int", p: P.atom, ll: true };
         if (isMap(r.ty) && !String(r.ty).endsWith(":?")) return { c: `${wrap(r, P.post)}->live`, ty: "int", p: P.post, ll: true };
@@ -3102,9 +4105,35 @@ class Translator {
         const r = e.args[0] ? this.argR(e, 0, sc) : null;
         return { c: `exit(${r ? r.c : "0"})`, ty: "none", p: P.post };
       }
-      case "isinstance":
+      case "isinstance": {
+        this.nargs(e, "isinstance", 2, 2, "isinstance(valor, Classe)");
+        const x = this.argR(e, 0, sc);
+        const second = e.args[1] as Expr;
+        const names = second.t === "tuple" ? second.elts : [second];
+        const parts: string[] = [];
+        for (const nm of names) {
+          if (nm.t !== "name") return this.fail(nm, "O segundo argumento de isinstance precisa ser o nome de uma classe (ou int, str, float…).", "The second argument of isinstance must be a class name (or int, str, float…).");
+          const ci = this.classes.get(nm.id);
+          if (ci) {
+            if (!isObj(x.ty)) parts.push("false");
+            else if (x.ty === "obj:?") parts.push("false");
+            else {
+              const S = objName(x.ty as Ty);
+              if (isSubclass(S, ci.name)) parts.push(`${wrap(x, P.eq + 1)} != NULL`);
+              else if (isSubclass(ci.name, S)) parts.push(`${ci.name}_isinstance(${x.c})`);
+              else parts.push("false");
+            }
+          } else if (["int", "float", "str", "bool", "list", "dict", "set", "tuple"].includes(nm.id)) {
+            const t = x.ty as Ty;
+            const yes = nm.id === "int" ? t === "int" || t === "bool" : nm.id === "list" ? isList(t) : nm.id === "dict" ? isDict(t) : nm.id === "set" ? isSet(t) : nm.id === "tuple" ? isTup(t) : t === nm.id;
+            parts.push(yes ? "true" : "false");
+          } else return this.fail(nm, `"${nm.id}" não é uma classe do programa nem int, float, str, bool, list, dict, set ou tuple.`, `"${nm.id}" is not a class of the program nor int, float, str, bool, list, dict, set or tuple.`);
+        }
+        const c = parts.length === 1 ? (parts[0] as string) : parts.join(" || ");
+        return { c, ty: "bool", p: parts.length === 1 ? P.eq : P.lor };
+      }
       case "type":
-        return this.fail(e, `${name}() ainda não é suportado: em C o tipo de cada variável já é fixo.`, `${name}() is not supported yet: in C the type of each variable is fixed.`);
+        return this.fail(e, "type() só funciona assim: type(x).__name__ (o nome da classe). Para testar a classe use isinstance(x, Classe).", "type() only works like this: type(x).__name__ (the class name). To test the class use isinstance(x, Class).");
       case "open":
         return this.fail(e, "Arquivos (open) ainda não são suportados neste modo.", "Files (open) are not supported in this mode yet.");
       case "set": {
@@ -3141,6 +4170,34 @@ class Translator {
         if (!el || !(el === "int" || el === "float" || el === "bool" || el === "str")) return this.fail(e, `${name}() precisa de uma lista de números, textos ou bool.`, `${name}() needs a list of numbers, strings or bool.`);
         return post(`list_${el}_${name}(${r.c})`, "bool");
       }
+      case "hash": {
+        this.nargs(e, "hash", 1, 1, "hash(valor)");
+        const r = this.argR(e, 0, sc);
+        const t = r.ty as Ty;
+        let c: string;
+        if (t === "int" || t === "bool") c = `BT_HASH_NUM(${r.c})`;
+        else if (t === "float") c = `BT_HASH_D(${r.c})`;
+        else if (t === "str") c = `BT_HASH_STR(${r.c})`;
+        else if (isTup(t) && !/[IFBS]/.test(t.slice(4))) c = `tup_${t.slice(4)}_hash(${r.c})`;
+        else if (isObj(t) && t !== "obj:?") {
+          const ci = this.classes.get(objName(t)) as ClassInfo;
+          const hm = this.findMethod(ci, "__hash__");
+          c = hm ? this.objCall(ci, hm, r.c) : `bt_hash_ptr(${r.c})`;
+          return post(c, "int", true);
+        } else return this.fail(e, `hash() não funciona com ${tyName(t)} (só números, textos, tuplas e objetos).`, `hash() does not work with ${tyName(t)} (only numbers, strings, tuples and objects).`);
+        return post(`(long long)${c}`, "int", true);
+      }
+      case "repr": {
+        this.nargs(e, "repr", 1, 1, "repr(valor)");
+        const r = this.argR(e, 0, sc);
+        if (r.ty === "str") return post(`bt_repr_s(${r.c})`, "str");
+        if (r.ty === "int") return post(`bt_str_ll(${r.c})`, "str");
+        if (r.ty === "float") return post(`bt_repr_d(${r.c})`, "str");
+        if (r.ty === "bool") return post(`bt_str_b(${r.c})`, "str");
+        if (r.ty === "obj:?") return { c: '"None"', ty: "str", p: P.atom, lit: { k: "str", v: "None" } };
+        if (isObj(r.ty)) return post(`${objName(r.ty as Ty)}_repr_of(${r.c})`, "str");
+        return this.fail(e, "repr() só funciona com números, textos, bool e objetos por enquanto. Use print(valor) para listas.", "repr() only works with numbers, strings, bool and objects for now. Use print(value) for lists.");
+      }
       case "map": {
         this.nargs(e, "map", 2, 2, "map(função, lista)");
         const lst = this.argR(e, 1, sc);
@@ -3151,9 +4208,7 @@ class Translator {
       case "reversed":
       case "divmod":
       case "format":
-      case "repr":
       case "id":
-      case "hash":
       case "iter":
       case "next":
       case "vars":
@@ -3417,18 +4472,54 @@ class Translator {
     return this.fail(e.fn, `random.${name} não existe neste modo (use seed, random, randint, randrange, uniform, gauss, choice ou shuffle).`, `random.${name} does not exist in this mode (use seed, random, randint, randrange, uniform, gauss, choice or shuffle).`);
   }
 
+  private objMethodCall(e: Expr & { t: "call" }, fn: Expr & { t: "attr" }, recv: R, sc: Scope, asStmt: boolean): R | null {
+    if (recv.ty === "obj:?") this.fail(fn, `None não tem o método "${fn.name}".`, `None has no method "${fn.name}".`);
+    const ci = this.classes.get(objName(recv.ty as Ty)) as ClassInfo;
+    const m = this.findMethod(ci, fn.name);
+    if (!m) {
+      if (this.findField(ci, fn.name)) this.fail(fn, `"${fn.name}" é um campo de ${ci.name}, não um método: não use parênteses.`, `"${fn.name}" is a field of ${ci.name}, not a method: do not use parentheses.`);
+      this.fail(fn, `Um objeto ${ci.name} não tem o método "${fn.name}".`, `A ${ci.name} object has no method "${fn.name}".`);
+    }
+    if (m.kind === "static" || m.kind === "class") return this.callUser(m, e, sc, asStmt);
+    const selfC = this.deref(recv, fn.obj, fn.name, sc);
+    const cast = m.cls && m.cls !== ci ? `(${m.cls.name} *)${selfC}` : selfC;
+    return this.callUser(m, e, sc, asStmt, { recv: cast, staticCls: ci });
+  }
+
+  /** `super().metodo(...)`: chama a versão da classe base (sempre direto, sem escolher em tempo de execução). */
+  private superCall(e: Expr & { t: "call" }, fn: Expr & { t: "attr" }, sc: Scope, asStmt: boolean): R | null {
+    const cur = sc.fn?.cls;
+    if (!cur || !cur.base) this.fail(fn, "super() só funciona dentro de um método de uma classe que herda de outra (class Filha(Base)).", "super() only works inside a method of a class that inherits from another (class Child(Base)).");
+    const base = (cur as ClassInfo).base as ClassInfo;
+    const m = this.findMethod(base, fn.name);
+    if (!m) this.fail(fn, `A classe ${base.name} não tem o método "${fn.name}".`, `The class ${base.name} has no method "${fn.name}".`);
+    const selfName = cname((sc.fn as Fn).params[0]?.name as string);
+    const mm = m as Fn;
+    return this.callUser(mm, e, sc, asStmt, { recv: mm.cls === cur ? selfName : `(${mm.cls?.name} *)${selfName}` });
+  }
+
   private methodCall(e: Expr & { t: "call" }, fn: Expr & { t: "attr" }, sc: Scope, asStmt: boolean): R | null {
+    if (fn.obj.t === "call" && fn.obj.fn.t === "name" && fn.obj.fn.id === "super" && !this.lookup(sc, "super")) return this.superCall(e, fn, sc, asStmt);
+    const kc = this.classRef(fn.obj, sc);
+    if (kc) {
+      const m = this.findMethod(kc, fn.name);
+      if (!m) this.fail(fn, `A classe ${kc.name} não tem o método "${fn.name}".`, `The class ${kc.name} has no method "${fn.name}".`);
+      if ((m as Fn).kind !== "static" && (m as Fn).kind !== "class") this.fail(fn, `"${fn.name}" é um método de objeto: chame-o a partir de um objeto (obj.${fn.name}(…)), não da classe.`, `"${fn.name}" is an instance method: call it on an object (obj.${fn.name}(…)), not on the class.`);
+      return this.callUser(m as Fn, e, sc, asStmt);
+    }
     const name = fn.name;
     let recv = this.cx(fn.obj, sc);
     if (recv.ty === undefined) {
       if (!this.emitMode) throw UNKNOWN;
       this.unknown(fn.obj);
     }
+    if (isObj(recv.ty)) return this.objMethodCall(e, fn, recv, sc, asStmt);
     const post = (c: string, ty: Ty, ll?: boolean): R => ({ c, ty, p: P.post, ll });
     const arg = (i: number): R => this.argR(e, i, sc);
     const want = (i: number, ty: Ty, what: string): R => {
       const r = arg(i);
       if (!assignable(ty, r.ty as Ty)) this.fail(e.args[i] as Expr, `${name}() espera ${what}, mas recebeu ${tyName(r.ty)}.`, `${name}() expects ${what}, but received ${tyName(r.ty)}.`);
+      if (isObj(ty) && isObj(r.ty)) return { ...r, c: this.useAs(r, ty, e.args[i] as Expr), ty: r.ty };
       return r;
     };
     if (e.kw.length && !(name === "sort" && e.kw.every((k) => k.name === "reverse" || k.name === "key")) && !(name === "split")) this.fail(e.kw[0]?.v ?? e, `${name}() não aceita argumentos com nome neste modo.`, `${name}() does not accept keyword arguments in this mode.`);
@@ -3583,6 +4674,8 @@ class Translator {
       else if (r.ty === "int") items.push({ f: "%lld", arg: r.ll ? r.c : `(long long)${wrap(r, P.un)}` });
       else if (r.ty === "bool") items.push({ f: "%s", arg: `${wrap(r, P.lor + 1)} ? "True" : "False"` });
       else if (r.ty === "float") items.push({ f: "%s", arg: `bt_repr_d(${r.c})` });
+      else if (r.ty === "obj:?") items.push({ lit: "None" });
+      else if (isObj(r.ty)) items.push({ f: "%s", arg: `${objName(r.ty as Ty)}_str_of(${r.c})` });
       else if (isTup(r.ty)) items.push({ stmt: `${ctype(r.ty as Ty)}_put(${r.c});` });
       else if (isDict(r.ty) && r.ty !== "dict:?") items.push({ stmt: `${mapC(r.ty as Ty)}_put(${r.c});` });
       else if (isSet(r.ty)) this.fail(a, "A ordem dos itens de um conjunto não é definida (nem no Python). Imprima sorted(conjunto).", "The order of a set's items is not defined (not even in Python). Print sorted(set).");

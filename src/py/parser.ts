@@ -11,7 +11,6 @@ const KEYWORDS = new Set([
 
 /** Construções que existem no Python mas ainda não no tradutor: o aviso diz o que usar no lugar. */
 const UNSUPPORTED: Record<string, Msg> = {
-  class: { pt: "Classes (class) ainda não são suportadas neste modo. Use funções e listas por enquanto.", en: "Classes (class) are not supported in this mode yet. Use functions and lists for now." },
   try: { pt: "try/except ainda não é suportado. Verifique o valor antes (por exemplo, com .isdigit()).", en: "try/except is not supported yet. Check the value first (for example with .isdigit())." },
   with: { pt: "O comando with ainda não é suportado (arquivos ainda não existem neste modo).", en: "The with statement is not supported yet (files do not exist in this mode yet)." },
   lambda: { pt: "lambda ainda não é suportado. Escreva uma função com def.", en: "lambda is not supported yet. Write a function with def." },
@@ -130,7 +129,9 @@ class Parser {
         case "for":
           return [this.forStmt()];
         case "def":
-          return [this.defStmt()];
+          return [this.defStmt([])];
+        case "class":
+          return [this.classStmt([])];
         case "else":
         case "elif":
           this.fail({ pt: `"${t.text}" sem um "if" antes.`, en: `"${t.text}" without a matching "if".` });
@@ -150,7 +151,7 @@ class Parser {
         }
       }
     }
-    if (this.isOp("@")) this.fail({ pt: "Decoradores (@) ainda não são suportados.", en: "Decorators (@) are not supported yet." });
+    if (this.isOp("@")) return [this.decorated()];
     return this.simpleLine();
   }
 
@@ -258,7 +259,7 @@ class Parser {
     if (this.isOp(":")) {
       // x: int = 5
       this.p++;
-      if (first.t !== "name") this.fail({ pt: "Só dá para anotar o tipo de uma variável simples.", en: "Only a simple variable can have a type annotation." }, at);
+      if (first.t !== "name" && !(first.t === "attr" && first.obj.t === "name")) this.fail({ pt: "Só dá para anotar o tipo de uma variável simples ou de um campo (self.x: int = 0).", en: "Only a simple variable or a field (self.x: int = 0) can have a type annotation." }, at);
       const ann = this.test();
       const value = this.eatOp("=") ? this.testList() : undefined;
       return { t: "ann", target: first, ann, value, ...at };
@@ -287,12 +288,11 @@ class Parser {
   }
 
   private checkTarget(e: Expr, allowTuple: boolean): void {
-    if (e.t === "name" || e.t === "index") return;
+    if (e.t === "name" || e.t === "index" || e.t === "attr") return;
     if (e.t === "tuple" && allowTuple) {
       for (const x of e.elts) this.checkTarget(x, false);
       return;
     }
-    if (e.t === "attr") this.fail({ pt: "Atributos (objeto.campo) ainda não são suportados: não há classes neste modo.", en: "Attributes (object.field) are not supported yet: there are no classes in this mode." }, e);
     this.fail({ pt: "Isso não pode receber um valor: o lado esquerdo do = precisa ser uma variável ou um item de lista.", en: "That cannot be assigned to: the left side of = must be a variable or a list item." }, e);
   }
 
@@ -375,7 +375,63 @@ class Parser {
     return { t: "name", id: nm.text, ...at };
   }
 
-  private defStmt(): Stmt {
+  /** Decoradores aceitos: @staticmethod, @classmethod, @property, @nome.setter e @dataclass. */
+  private decorated(): Stmt {
+    const decos: string[] = [];
+    while (this.isOp("@")) {
+      this.p++;
+      const at = this.pos();
+      let name = this.expectName().text;
+      while (this.eatOp(".")) name += "." + this.expectName().text;
+      if (this.isOp("(") && name === "dataclass") {
+        // @dataclass(frozen=True, order=True): só opções True/False
+        this.p++;
+        const opts: string[] = [];
+        while (!this.isOp(")")) {
+          const k = this.expectName().text;
+          this.expectOp("=");
+          const v = this.next().text;
+          if (!["eq", "order", "frozen"].includes(k) || (v !== "True" && v !== "False")) this.fail({ pt: "O @dataclass aceita só eq=, order= e frozen= com True ou False.", en: "@dataclass only accepts eq=, order= and frozen= with True or False." }, at);
+          opts.push(`${k}=${v}`);
+          if (!this.eatOp(",")) break;
+        }
+        this.expectOp(")");
+        decos.push(...opts.map((o) => `dataclass:${o}`));
+      } else if (this.isOp("(")) this.fail({ pt: "Decoradores com argumentos ainda não são suportados.", en: "Decorators with arguments are not supported yet." });
+      if (!["staticmethod", "classmethod", "property", "dataclass"].includes(name) && !/^[A-Za-z_]\w*\.setter$/.test(name)) {
+        this.fail({ pt: `O decorador @${name} não é suportado. Os que existem: @property (e @nome.setter), @staticmethod, @classmethod e @dataclass.`, en: `The decorator @${name} is not supported. Available: @property (and @name.setter), @staticmethod, @classmethod and @dataclass.` }, at);
+      }
+      decos.push(name);
+      if (this.kind() !== "newline") this.fail({ pt: "O decorador precisa ficar sozinho na linha.", en: "The decorator must be alone on its line." });
+      this.p++;
+      while (this.kind() === "newline") this.p++;
+    }
+    if (this.isKw("def")) return this.defStmt(decos);
+    if (this.isKw("class")) return this.classStmt(decos);
+    return this.fail({ pt: "Um decorador precisa vir logo antes de um def ou de uma class.", en: "A decorator must come right before a def or a class." });
+  }
+
+  private classStmt(decos: string[]): Stmt {
+    const at = this.pos();
+    this.p++;
+    const name = this.expectName().text;
+    let base: string | undefined;
+    if (this.eatOp("(")) {
+      if (!this.isOp(")")) {
+        const b = this.expectName();
+        if (b.text !== "object") base = b.text;
+        if (this.isOp(",")) this.fail({ pt: "Herança múltipla não é suportada: uma classe tem uma só base.", en: "Multiple inheritance is not supported: a class has a single base." });
+        if (this.isOp(".")) this.fail({ pt: "A base precisa ser o nome de uma classe do seu programa.", en: "The base must be the name of a class in your program." });
+        if (this.isOp("=")) this.fail({ pt: "Argumentos de classe (como metaclass=) não são suportados.", en: "Class arguments (such as metaclass=) are not supported." });
+      }
+      this.expectOp(")");
+    }
+    const body = this.block();
+    const prev = this.toks[this.p - 1] as Tok;
+    return { t: "class", name, base, body, decos, endLine: Math.max(at.line, prev.line + this.lineBase), ...at };
+  }
+
+  private defStmt(decos: string[]): Stmt {
     const at = this.pos();
     this.p++;
     const name = this.expectName().text;
@@ -395,7 +451,7 @@ class Parser {
     const body = this.block();
     // fim da função: o token anterior ao próximo comando (aproximação: a última linha do corpo)
     const prev = this.toks[this.p - 1] as Tok;
-    return { t: "def", name, params, ret, body, endLine: Math.max(at.line, prev.line + this.lineBase), ...at };
+    return { t: "def", name, params, ret, body, decos, endLine: Math.max(at.line, prev.line + this.lineBase), ...at };
   }
 
   /* ───────────── expressões ───────────── */

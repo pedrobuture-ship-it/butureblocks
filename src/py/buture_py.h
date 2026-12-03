@@ -37,6 +37,15 @@
 BT_FN void bt_fail(const char *kind, const char *msg, int line) __attribute__((noreturn));
 BT_FN void bt_unpack_check(long long got, long long want, int line);
 
+/* ---------- objetos (classes) ---------- */
+
+BT_FN void *bt_new(size_t n);
+BT_FN void *bt_nn(void *p, const char *attr, int line);
+BT_FN const char *bt_default_repr(const char *cls, const void *p);
+BT_FN unsigned long long bt_hash_ptr(const void *p);
+/* conferência de None antes de usar um campo ou método: obj.campo, obj.metodo() */
+#define BT_AT(T, p, attr, line) ((T *)bt_nn((p), (attr), (line)))
+
 /* ---------- números ---------- */
 
 BT_FN long long bt_add(long long a, long long b, int line);
@@ -292,6 +301,29 @@ BT_FN void bt_fail(const char *kind, const char *msg, int line) {
     fflush(stdout);
     fprintf(stderr, "Traceback (most recent call last):\n  File \"%s\", line %d\n%s: %s\n", BT_FILE, line, kind, msg);
     exit(1);
+}
+
+BT_FN void *bt_new(size_t n) {
+    void *p = calloc(1, n);
+    if (p == NULL) bt_fail("MemoryError", "out of memory", 0);
+    return p;
+}
+
+BT_FN void *bt_nn(void *p, const char *attr, int line) {
+    if (p == NULL) {
+        char msg[160];
+        snprintf(msg, sizeof msg, "'NoneType' object has no attribute '%s'", attr);
+        bt_fail("AttributeError", msg, line);
+    }
+    return p;
+}
+
+BT_FN unsigned long long bt_hash_ptr(const void *p) { return (unsigned long long)(size_t)p >> 4; }
+
+BT_FN const char *bt_default_repr(const char *cls, const void *p) {
+    char b[160];
+    snprintf(b, sizeof b, "<__main__.%s object at %p>", cls, p);
+    return bt_dup(b, strlen(b));
 }
 
 BT_FN void bt_unpack_check(long long got, long long want, int line) {

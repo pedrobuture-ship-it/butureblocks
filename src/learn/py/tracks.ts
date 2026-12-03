@@ -14,6 +14,8 @@ import { arvores, classificacao } from "./content/m2";
 import { agrupamento, redes } from "./content/m3";
 import { tecnicas } from "./content/a8";
 import { asm, doPythonAoC, memoria, numeros } from "./content/b1";
+import { encapsulamento, especiais, primeiras, referencias } from "./content/p1";
+import { baixoPoo, estruturasPoo, heranca, projetos } from "./content/p2";
 import { track } from "./h";
 
 const algoritmos = track(
@@ -28,6 +30,13 @@ const baixo = track(
   ["Python por baixo", "Python underneath"],
   ["O que acontece por baixo do seu Python: o C gerado, os números de 64 bits, a memória e o assembly.", "What happens underneath your Python: the generated C, 64-bit numbers, memory and assembly."],
   [doPythonAoC, numeros, memoria, asm],
+);
+
+const poo = track(
+  "py-poo",
+  ["Programação Orientada a Objetos", "Object-Oriented Programming"],
+  ["Classes, objetos, herança e polimorfismo em Python, e o que cada um vira em C por baixo.", "Classes, objects, inheritance and polymorphism in Python, and what each one becomes in C underneath."],
+  [primeiras, referencias, especiais, encapsulamento, estruturasPoo, heranca, baixoPoo, projetos],
 );
 
 const ia = track(
@@ -45,4 +54,4 @@ const ml = track(
 );
 
 /** As trilhas do modo Python. */
-export const PY_TRACKS: Track[] = [algoritmos, baixo, ia, ml];
+export const PY_TRACKS: Track[] = [algoritmos, baixo, poo, ia, ml];

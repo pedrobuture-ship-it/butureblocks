@@ -5,7 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { cForBuild, translatePy } from "./translate";
-import { FAILING, SAMPLES, type Sample } from "./programs";
+import { FAILING as FAILING0, SAMPLES as SAMPLES0, type Sample } from "./programs";
+import { POO_FAILING, POO_SAMPLES } from "./programs_poo";
+
+const SAMPLES = [...SAMPLES0, ...POO_SAMPLES];
+const FAILING = [...FAILING0, ...POO_FAILING];
 
 const have = (cmd: string): boolean => {
   try {

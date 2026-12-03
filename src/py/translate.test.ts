@@ -15,7 +15,7 @@ describe("tradutor Python → C: erros", () => {
     expect(r.errors[0]?.line).toBeGreaterThan(0);
   });
   it("recusa recursos fora do subconjunto com mensagem útil", () => {
-    const r = tr("class A:\n    pass\n", "en");
+    const r = tr("f = lambda x: x\n", "en");
     expect(r.ok).toBe(false);
     expect(r.errors[0]?.message.length).toBeGreaterThan(10);
   });
@@ -134,5 +134,39 @@ describe("inteiros de 64 bits", () => {
     expect(c).toContain("n + 1");
     expect(c).toContain("n - 1");
     expect(c).toContain("bt_mul(n, 2");
+  });
+});
+
+describe("tradutor Python → C: classes", () => {
+  const cls = "class P:\n    def __init__(self, x):\n        self.x = x\n\n";
+  it("traduz classe em struct, construtor e método", () => {
+    const r = tr(cls + "    def dobro(self):\n        return self.x * 2\n\np = P(2)\nprint(p.dobro())\n", "en");
+    expect(r.ok).toBe(true);
+    const c = r.lines.map((l) => l.text).join("\n");
+    expect(c).toContain("struct P {");
+    expect(c).toContain("P *P_new(");
+    expect(c).toContain("P_dobro(p)");
+  });
+  it("recusa campo que não existe", () => {
+    const r = tr(cls + "p = P(1)\nprint(p.y)\n", "en");
+    expect(r.ok).toBe(false);
+    expect(r.errors[0]?.message).toContain('no field "y"');
+  });
+  it("recusa argumentos a mais no construtor", () => {
+    expect(tr(cls + "p = P(1, 2)\n", "en").ok).toBe(false);
+  });
+  it("recusa ordenar sem __lt__", () => {
+    const r = tr(cls + "xs = [P(2), P(1)]\nxs.sort()\n", "en");
+    expect(r.ok).toBe(false);
+    expect(r.errors[0]?.message).toContain("__lt__");
+  });
+  it("recusa objeto com __eq__ sem __hash__ como chave", () => {
+    const r = tr(cls + "    def __eq__(self, o):\n        return self.x == o.x\n\nd = {P(1): 1}\n", "en");
+    expect(r.ok).toBe(false);
+    expect(r.errors[0]?.message).toContain("__hash__");
+  });
+  it("recusa self.x fora do __init__ como campo novo", () => {
+    const r = tr(cls + "    def m(self):\n        self.novo = 1\n\np = P(1)\np.m()\n", "en");
+    expect(r.ok).toBe(false);
   });
 });
