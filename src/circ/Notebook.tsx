@@ -6,6 +6,7 @@ import { Eraser, Highlighter, PenLine, Trash2, Type } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { InkLayer, PALETTE } from "./Ink";
 import { loadNotes, saveNotes, type Stroke } from "./notes";
+import { askConfirm } from "@/store/confirm";
 import { useL } from "./useL";
 
 const theme = EditorView.theme({
@@ -76,8 +77,9 @@ export function Notebook({ nbKey }: { nbKey: string }) {
     v.dispatch(v.state.replaceSelection(s));
     v.focus();
   };
-  const clearAll = () => {
-    if (!window.confirm(L("Apagar tudo o que está no caderno (texto e desenho)?", "Erase everything in the notebook (text and drawing)?"))) return;
+  const clearAll = async () => {
+    const ok = await askConfirm(L("Apagar tudo o que está no caderno (texto e desenho)?", "Erase everything in the notebook (text and drawing)?"), { ok: L("Apagar", "Erase"), cancel: L("Cancelar", "Cancel"), danger: true });
+    if (!ok) return;
     view.current?.dispatch({ changes: { from: 0, to: view.current.state.doc.length, insert: "" } });
     setInk([]);
   };
