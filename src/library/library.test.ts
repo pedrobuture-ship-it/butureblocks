@@ -58,9 +58,9 @@ function viaC(code: string, tag: string): string {
 const runExe = (exe: string, input: string, ms = 20000): string => spawnSync(exe, { input, encoding: "utf8", timeout: ms }).stdout;
 
 describe("livros: estrutura", () => {
-  it("a estante tem os 2 livros prontos e as 3 capas em breve", () => {
-    expect(BOOKS.filter((b) => b.status === "available").map((b) => b.id)).toEqual(["so", "arq"]);
-    expect(BOOKS.filter((b) => b.status === "soon").map((b) => b.id)).toEqual(["redes", "engsw", "logica"]);
+  it("a estante tem os 4 livros prontos e a capa em breve", () => {
+    expect(BOOKS.filter((b) => b.status === "available").map((b) => b.id)).toEqual(["so", "arq", "redes", "logica"]);
+    expect(BOOKS.filter((b) => b.status === "soon").map((b) => b.id)).toEqual(["engsw"]);
     for (const b of BOOKS) expect(!!b.track, b.id).toBe(b.status === "available");
   });
   it("ids únicos com prefixo bk-, capítulos com 3 ou mais páginas, textos nos dois idiomas", () => {

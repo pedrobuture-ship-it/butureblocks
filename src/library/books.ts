@@ -1,5 +1,7 @@
 import type { Item, Track } from "../learn/types";
 import { arqModules } from "./content/arq";
+import { lgModules } from "./content/lg";
+import { rdModules } from "./content/rd";
 import { soModules } from "./content/so";
 import { TERMS, track, type Term } from "./h";
 import type { Book } from "./types";
@@ -16,6 +18,20 @@ const arq = track(
   ["Arquitetura de Software", "Software Architecture"],
   ["APIs, REST, frontend, backend, migrations e os termos que todo mundo usa.", "APIs, REST, frontend, backend, migrations and the terms everyone uses."],
   arqModules,
+);
+
+const rd = track(
+  "bk-rd",
+  ["Redes", "Networks"],
+  ["IP, DNS, TCP, UDP, Wi-Fi e o caminho de um byte pelo mundo.", "IP, DNS, TCP, UDP, Wi-Fi and the path of a byte across the world."],
+  rdModules,
+);
+
+const lg = track(
+  "bk-lg",
+  ["Lógica Computacional", "Computational Logic"],
+  ["Proposições, tabelas-verdade, álgebra booleana, portas lógicas e provas.", "Propositions, truth tables, boolean algebra, logic gates and proofs."],
+  lgModules,
 );
 
 /** A estante, na ordem em que aparece. Para um livro novo: uma linha aqui (e o conteúdo em `content/`). */
@@ -44,13 +60,14 @@ export const BOOKS: Book[] = [
   },
   {
     id: "redes",
-    status: "soon",
+    status: "available",
     icon: "network",
     color: "#188a8a",
     accent: "#9fe6e0",
     title: ["Redes", "Networks"],
     subtitle: ["IP, DNS, TCP e UDP", "IP, DNS, TCP and UDP"],
     blurb: ["Como um byte atravessa o mundo.", "How a byte crosses the world."],
+    track: rd,
   },
   {
     id: "engsw",
@@ -64,13 +81,14 @@ export const BOOKS: Book[] = [
   },
   {
     id: "logica",
-    status: "soon",
+    status: "available",
     icon: "logic",
     color: "#c2416b",
     accent: "#ffc2d4",
     title: ["Lógica Computacional", "Computational Logic"],
     subtitle: ["Proposições, tabelas-verdade, álgebra booleana", "Propositions, truth tables, boolean algebra"],
     blurb: ["O raciocínio por trás de cada if.", "The reasoning behind every if."],
+    track: lg,
   },
 ];
 

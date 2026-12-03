@@ -166,3 +166,4 @@ src/library/
 - [x] Fase C: livro de Sistemas Operacionais (8 capítulos)
 - [x] Fase D: livro de Arquitetura de Software (8 capítulos)
 - [x] Fase E: README, stack.md, site, notas e versão 0.3.0
+- [x] Livros de Redes e Lógica Computacional (0.4.0); falta só Engenharia de Software

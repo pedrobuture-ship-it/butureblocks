@@ -29,8 +29,8 @@ const cells = (line: string): string[] =>
   line
     .trim()
     .replace(/^\||\|$/g, "")
-    .split("|")
-    .map((c) => c.trim());
+    .split(/(?<!\\)\|/) // "\|" é uma barra dentro da célula (ex.: o operador | em código)
+    .map((c) => c.trim().replace(/\\\|/g, "|"));
 
 export function parse(src: string): Block[] {
   const lines = src.replace(/\r\n/g, "\n").split("\n");

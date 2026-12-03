@@ -78,5 +78,90 @@
   "hit 1\nmiss\nhit 1\nhit 3\n",
   "hit 10\nmiss\n",
   "hit 1\nmiss\n"
+ ],
+ "bk-rd-1-transferencia": [
+  "8 s\n112 s\n1 s\n",
+  "160 s\n25 s\n",
+  "24 s\n"
+ ],
+ "bk-rd-2-encapsular": [
+  "ETH[IP[TCP[oi]]]\nETH > IP > TCP\n",
+  "TCP[TLS[GET]]\nTCP > TLS\n",
+  "UDP[x]\nUDP\n"
+ ],
+ "bk-rd-3-cidr": [
+  "rede=192.168.1.0 broadcast=192.168.1.255 hosts=254\nrede=10.20.0.0 broadcast=10.20.255.255 hosts=65534\nrede=172.16.5.128 broadcast=172.16.5.191 hosts=62\n",
+  "rede=200.100.50.24 broadcast=200.100.50.27 hosts=2\nrede=8.0.0.0 broadcast=8.255.255.255 hosts=16777214\n",
+  "rede=192.168.0.128 broadcast=192.168.0.255 hosts=126\n"
+ ],
+ "bk-rd-4-switch": [
+  "inunda\nencaminha para porta 1\nencaminha para porta 2\ninunda\nencaminha para porta 3\n",
+  "inunda\ndescarta\ndescarta\nencaminha para porta 1\n",
+  "inunda\ndescarta\ndescarta\n"
+ ],
+ "bk-rd-5-pacotes": [
+  "mensagem: ola meu mundo bom fim\ncompleto\n",
+  "mensagem: a c d\nfaltam: 2\n",
+  "mensagem: b\nfaltam: 1 3\n"
+ ],
+ "bk-rd-6-resolver": [
+  "site.com -> 1.1.1.1 (resolvido)\nsite.com -> 1.1.1.1 (cache)\nloja.com -> 2.2.2.2 (resolvido)\nsite.com -> 1.1.1.1 (resolvido)\nxyz.com -> NXDOMAIN\nloja.com -> 2.2.2.2 (resolvido)\n",
+  "a.com -> 9.9.9.9 (resolvido)\na.com -> 9.9.9.9 (cache)\na.com -> 9.9.9.9 (resolvido)\n",
+  "z.org -> 5.5.5.5 (resolvido)\nz.org -> 5.5.5.5 (resolvido)\n"
+ ],
+ "bk-rd-7-regras": [
+  "allow\nallow\ndeny\ndeny\ndeny\n",
+  "deny\ndeny\ndeny\n",
+  "allow\ndeny\n"
+ ],
+ "bk-rd-8-ping": [
+  "enviados=5 recebidos=4 perda=20%\nmin=18 media=20 max=26\n",
+  "enviados=3 recebidos=0 perda=100%\nsem resposta\n",
+  "enviados=4 recebidos=4 perda=0%\nmin=30 media=30 max=31\n"
+ ],
+ "bk-lg-1-conectivos": [
+  "F\nV\nF\nF\nV\nV\n",
+  "V\nF\nF\nF\n",
+  "V\nF\n"
+ ],
+ "bk-lg-2-gerar": [
+  "AND\nV V V\nV F F\nF V F\nF F F\nIMPLICA\nV V V\nV F F\nF V V\nF F V\n",
+  "XOR\nV V F\nV F V\nF V V\nF F F\nSSE\nV V V\nV F F\nF V F\nF F V\nNAND\nV V F\nV F V\nF V V\nF F V\n",
+  "OR\nV V V\nV F V\nF V V\nF F F\n"
+ ],
+ "bk-lg-2-classificar": [
+  "TAUTOLOGIA 4\nCONTRADICAO 0\nCONTINGENCIA 2\nCONTINGENCIA 7\n",
+  "TAUTOLOGIA 1\nCONTRADICAO 0\n",
+  "CONTINGENCIA 4\nCONTINGENCIA 1\nTAUTOLOGIA 8\n"
+ ],
+ "bk-lg-3-condicional": [
+  "V V V V\nF V V F\nV F F V\nV V V V\n",
+  "F V V F\nV F F V\n",
+  "V V V V\n"
+ ],
+ "bk-lg-4-contas": [
+  "and=8 or=14 xor=6 dist=2\nand=0 or=255 xor=255 dist=8\nand=192 or=250 xor=58 dist=4\n",
+  "and=7 or=7 xor=0 dist=0\nand=0 or=129 xor=129 dist=2\n",
+  "and=0 or=255 xor=255 dist=8\n"
+ ],
+ "bk-lg-5-cascata": [
+  "0100\n10000\n01111\n",
+  "10\n00000\n",
+  "100011\n"
+ ],
+ "bk-lg-6-quantificadores": [
+  "para todo: V\nexiste: V\nquantos: 4\n",
+  "para todo: F\nexiste: V\nquantos: 3\n",
+  "para todo: V\nexiste: F\nquantos: 0\n"
+ ],
+ "bk-lg-7-regras": [
+  "deduzido molhado\ndeduzido escorrega\ndeduzido cuidado\ntotal: 4\n",
+  "deduzido B\ndeduzido C\ndeduzido D\ntotal: 4\n",
+  "total: 1\n"
+ ],
+ "bk-lg-8-solver": [
+  "SAT 1=V 2=V 3=F\n",
+  "UNSAT\n",
+  "SAT 1=V\n"
  ]
 }
