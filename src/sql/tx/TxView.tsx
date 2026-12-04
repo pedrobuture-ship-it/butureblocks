@@ -5,6 +5,7 @@ import { Markdown } from "@/learn/Markdown";
 import type { TxEx } from "@/learn/types";
 import { useL } from "@/circ/useL";
 import { completeItem } from "@/store/actions";
+import { useSettings } from "@/store/settings";
 import { useProgress } from "@/store/progress";
 import { parseStep, run, type Iso } from "./model";
 
@@ -18,7 +19,8 @@ export function TxView({ ex }: { ex: TxEx }) {
   const [picked, setPicked] = useState<Record<number, number>>({});
   const [checked, setChecked] = useState(false);
   const steps = useMemo(() => ex.steps.map(parseStep), [ex.steps]);
-  const res = useMemo(() => run(steps, iso, ex.init), [steps, iso, ex.init]);
+  const lang = useSettings((s) => s.lang);
+  const res = useMemo(() => run(steps, iso, ex.init, lang), [steps, iso, ex.init, lang]);
   const frame = at >= 0 ? res.frames[at] : null;
   const shown = at >= 0 ? res.events.filter((e) => e.step <= at) : [];
   const keys = Object.keys(ex.init).concat(Object.keys(frame?.committed ?? {}).filter((k) => !(k in ex.init)), Object.keys(frame?.pending ?? {}).filter((k) => !(k in ex.init) && !(k in (frame?.committed ?? {}))));

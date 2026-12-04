@@ -110,3 +110,7 @@
 .mer-err { padding: 6px 12px; font-size: 12px; color: var(--bad, #e5484d); border-top: 1px solid var(--sep); }
 .mer-ddl { margin: 0; padding: 10px 14px; font-size: 12px; overflow: auto; font-family: var(--font-mono); }
 .norm-box { background: var(--fill); border-radius: 10px; padding: 8px 12px; font-family: var(--font-mono); font-size: 12.5px; margin: 8px 0; line-height: 1.7; }
+/* o diagrama de Chen encolhe para caber na largura: letras um pouco maiores para continuar legível */
+.er-svg.chen .er-attr { font-size: 13px; }
+.er-svg.chen .er-card { font-size: 12.5px; }
+.er-svg.chen .er-title { font-size: 15px; }

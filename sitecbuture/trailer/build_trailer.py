@@ -117,8 +117,8 @@ def main() -> None:
 
     # abertura
     p = os.path.join(WORK, "00-abertura.png")
-    card([("ButureBlocks", "Inter-Bold", 110, "#f5f5f7@400"), (L("Aprenda C e Assembly de verdade.", "Learn C and Assembly for real."), "Inter-Medium", 40, "#86868b@555")], p, 150)
-    segs.append((p + ".mp4", L("ButureBlocks. Aprenda C e Assembly de verdade.", "ButureBlocks. Learn C and Assembly for real.")))
+    card([("ButureBlocks", "Inter-Bold", 110, "#f5f5f7@400"), (L("C, Assembly, Python, Circuitos e SQL. De verdade.", "C, Assembly, Python, Circuits and SQL. For real."), "Inter-Medium", 40, "#86868b@555")], p, 150)
+    segs.append((p + ".mp4", L("ButureBlocks. C, Assembly, Python, Circuitos e SQL. De verdade.", "ButureBlocks. C, Assembly, Python, Circuits and SQL. For real.")))
     still(p, 3.0, segs[-1][0], zoom=False)
 
     # digitando
@@ -157,7 +157,11 @@ def main() -> None:
     more = [
         ("c-asm", L("Por dentro do C", "Inside C"), L("Veja o assembly que o GCC gera.", "See the assembly GCC generates."), LIGHT, 3.2),
         ("trilha", L("Trilhas", "Tracks"), L("Aulas e exercícios corrigidos na hora.", "Lessons and exercises graded instantly."), LIGHT, 3.4),
-        ("visao-escura", "Interface", L("Claro ou escuro. Do seu jeito.", "Light or dark. Your way."), DARK, 3.2),
+        ("py", "Python", L("Python que vira C, linha por linha.", "Python that turns into C, line by line."), LIGHT, 3.2),
+        ("ia", L("IA e Machine Learning", "AI and Machine Learning"), L("Do zero, só com Python e matemática.", "From scratch, with just Python and maths."), LIGHT, 3.2),
+        ("circ", L("Circuitos e Eletrônica", "Circuits and Electronics"), L("Faça a conta. Confira no osciloscópio.", "Do the maths. Check it on the scope."), DARK, 3.6),
+        ("sql", "SQL", L("PostgreSQL de verdade, dentro do app.", "Real PostgreSQL, inside the app."), LIGHT, 3.4),
+        ("sql-tx", L("Transações", "Transactions"), L("Veja um deadlock acontecer, passo a passo.", "Watch a deadlock happen, step by step."), LIGHT, 3.4),
     ]
     for i, (key, eb, title, theme, d) in enumerate(more):
         fp = os.path.join(WORK, f"{6 + i:02d}-{key}.png")
@@ -165,8 +169,29 @@ def main() -> None:
         still(fp, d, fp + ".mp4")
         segs.append((fp + ".mp4", title))
 
+    # pares mostrados em sequência, com corte seco
+    pairs = [
+        (["sql-mer", "sql-der"], L("Modelagem", "Modeling"), L("Do diagrama conceitual às tabelas.", "From the conceptual diagram to tables."), LIGHT, 2.0),
+        (["biblioteca", "biblioteca-livro"], L("Biblioteca", "Library"), L("Seis livros para ler com calma.", "Six books to read at your own pace."), LIGHT, 2.0),
+    ]
+    for j, (keys, eb, title, theme, d) in enumerate(pairs):
+        imgs = []
+        for key in keys:
+            fp = os.path.join(WORK, f"{20 + j:02d}-{key}.png")
+            frame(raw(key)[0], eb, title, theme, fp)
+            imgs.append((fp, d))
+        s = os.path.join(WORK, f"{20 + j:02d}-{keys[0]}.mp4")
+        sequence(imgs, s)
+        segs.append((s, title))
+
+    fp = os.path.join(WORK, "30-visao-escura.png")
+    title = L("Claro ou escuro. Do seu jeito.", "Light or dark. Your way.")
+    frame(raw("visao-escura")[0], "Interface", title, DARK, fp)
+    still(fp, 3.2, fp + ".mp4")
+    segs.append((fp + ".mp4", title))
+
     # encerramento
-    p = os.path.join(WORK, "09-fim.png")
+    p = os.path.join(WORK, "40-fim.png")
     card(
         [
             ("ButureBlocks", "Inter-Bold", 96, "#f5f5f7@380"),

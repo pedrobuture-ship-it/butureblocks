@@ -5,8 +5,15 @@ import { invoke } from "@tauri-apps/api/core";
 import { dbgContinue, dbgNext, debugStop, toggleBreakpoint } from "@/debug/session";
 import { applyTheme } from "@/lib/theme";
 import {
-  build, generateAsmView, newTab, openItem, runActive, scheduleLiveCheck, setDoc, setMode, startDebug, stopDebug, testItem,
+  build, generateAsmView, newTab, openItem, runActive, scheduleLiveCheck, setDoc, setMode, showGeneratedC, startDebug, stopDebug, testItem,
 } from "@/store/actions";
+import { astable555 } from "@/circ/content/topo";
+import { getItem } from "@/learn/tracks";
+import { PY_SOLUTIONS } from "@/learn/py/solutions";
+import { bookOf } from "@/library/books";
+import { useLibrary } from "@/library/state";
+import { ensureDb, runSql } from "@/sql/actions";
+import { useSql } from "@/sql/store";
 import { activeTab, helloTab, useApp } from "@/store/app";
 import { useProgress } from "@/store/progress";
 import { useSettings } from "@/store/settings";
@@ -176,9 +183,112 @@ export async function runTrailer(dir: string): Promise<void> {
     await waitFor(() => app().learnRun?.status === "done", 20000);
     await shot("trilha", 900);
 
-    // 6) visão geral no escuro com o inspetor (ajuda rápida)
+    // 6) Python que vira C
+    resetUi();
+    setMode("py");
+    const fib = L("# Fibonacci recursivo\n", "# Recursive Fibonacci\n") + "def fib(n: int) -> int:\n    if n < 2:\n        return n\n    return fib(n - 1) + fib(n - 2)\n\n\nfor i in range(10):\n    print(i, fib(i))\n";
+    newTab(fib, "fib.py", undefined, "py");
+    setS({ bottomH: 360 });
+    await sleep(400);
+    showGeneratedC();
+    await shot("py", 1200);
+
+    // 7) IA e Machine Learning: descida do gradiente passando nos testes
+    setS({ bottomH: 250 });
+    app().set({ sideTab: "missions", bottomTab: "terminal" });
+    openItem("py-m-gd-linear");
+    await sleep(300);
+    setDoc(activeTab(app()).id, PY_SOLUTIONS["py-m-gd-linear"] ?? "");
+    await sleep(200);
+    await testItem();
+    await waitFor(() => app().learnRun?.status === "done", 30000);
+    await shot("ia", 900);
+
+    // 8) Circuitos: 555 na bancada com o osciloscópio
+    resetUi();
+    localStorage.setItem("buture.circ.split", "0.3");
+    setMode("circ");
+    await theme("dark");
+    const cir = `${astable555({ vcc: "5", r1: "1k", r2: "10k", c: "100n" })}OSC SCOPE 30,2 r0 tstop=6m step=4u\n@out 30,3\n@thr 30,5\n`;
+    const ct2 = newTab(cir, L("pisca555.cir", "blinker555.cir"), undefined, "circ");
+    localStorage.setItem(
+      `buture.circ.notes.tab-${ct2.id}`,
+      JSON.stringify({
+        text: L(
+          "f = 1,44 / ((R1 + 2·R2) · C)\nf = 1,44 / ((1k + 20k) · 100n)\nf = 686 Hz\n\nT = 1 / f = 1,46 ms",
+          "f = 1.44 / ((R1 + 2·R2) · C)\nf = 1.44 / ((1k + 20k) · 100n)\nf = 686 Hz\n\nT = 1 / f = 1.46 ms",
+        ),
+        ink: [],
+      }),
+    );
+    // o caderno lê a anotação ao montar: troca de aba e volta
+    app().set({ activeId: app().tabs[0]?.id ?? ct2.id });
+    await sleep(200);
+    app().set({ activeId: ct2.id });
+    await sleep(900);
+    const scopeBtn = [...document.querySelectorAll<HTMLButtonElement>("[role=tab]")].find((b) => /Osciloscópio|Oscilloscope/.test(b.textContent ?? ""));
+    scopeBtn?.click();
+    await sleep(1500);
+    await shot("circ", 900);
+    localStorage.removeItem("buture.circ.split");
+
+    // 9) SQL: PostgreSQL dentro do app
+    resetUi();
+    setMode("sql");
+    await theme("light");
+    const q = L(
+      "-- Quem mais comprou na loja?\nselect c.nome, count(distinct p.id) as pedidos,\n       sum(i.quantidade * i.preco_unit) as gasto\nfrom clientes c\njoin pedidos p on p.cliente_id = c.id\njoin itens i on i.pedido_id = p.id\ngroup by c.nome\norder by gasto desc\nlimit 8;\n",
+      "-- Who bought the most?\nselect c.nome, count(distinct p.id) as pedidos,\n       sum(i.quantidade * i.preco_unit) as gasto\nfrom clientes c\njoin pedidos p on p.cliente_id = c.id\njoin itens i on i.pedido_id = p.id\ngroup by c.nome\norder by gasto desc\nlimit 8;\n",
+    );
+    newTab(q, L("clientes.sql", "customers.sql"), undefined, "sql");
+    await ensureDb("loja", true);
+    await runSql("all");
+    await waitFor(() => useSql.getState().results.length > 0 && !useSql.getState().busy, 10000);
+    useSql.setState({ tab: "result" });
+    await shot("sql", 900);
+    useSql.setState({ tab: "er" });
+    await shot("sql-diagrama", 1000);
+    useSql.setState({ tab: "result" });
+
+    // 10) SQL: simulador de transações (deadlock)
+    app().set({ sideTab: "missions" });
+    openItem("sgbd-7-t5");
+    await sleep(600);
+    for (let i = 0; i < 6; i++) {
+      const next = document.querySelectorAll<HTMLButtonElement>(".btn.small.primary");
+      next[0]?.click();
+      await sleep(150);
+    }
+    await shot("sql-tx", 900);
+
+    // 11) SQL: modelo conceitual (.mer) com o diagrama de Chen
+    resetUi();
+    setS({ sidebar: false });
+    const mer = getItem("mod-10-modelo");
+    const merText = mer?.kind === "sql" ? mer.solution : "";
+    newTab(en ? merText.replace(/^entidade /gm, "entity ") : merText, L("clinica.mer", "clinic.mer"), undefined, "sql");
+    await sleep(1200);
+    await shot("sql-mer", 900);
+    const crow = [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => /pé de galinha|crow/.test(b.textContent ?? ""));
+    crow?.click();
+    await shot("sql-der", 900);
+    setS({ sidebar: true });
+
+    // 12) Biblioteca
+    resetUi();
+    setMode("c");
+    useLibrary.getState().toShelf();
+    useLibrary.getState().show();
+    await shot("biblioteca", 1400);
+    useLibrary.getState().openBook("ciber", bookOf("ciber")?.track?.modules[2]?.items[0]?.id);
+    await shot("biblioteca-livro", 1400);
+    useLibrary.getState().hide();
+    useLibrary.getState().toShelf();
+
+    // 13) visão geral no escuro com o inspetor (ajuda rápida)
     resetUi();
     app().set({ toasts: [] });
+    setMode("c");
     await theme("dark");
     newTab(head.replace("    ", "    ") + line + ";" + tail, "main.c", undefined, "c");
     await build();
@@ -187,7 +297,7 @@ export async function runTrailer(dir: string): Promise<void> {
     await shot("visao-escura", 900);
     setS({ inspector: false });
 
-    // 7) primeiros passos
+    // 14) primeiros passos
     await theme("light");
     setS({ onboarded: false });
     await shot("onboarding", 900);

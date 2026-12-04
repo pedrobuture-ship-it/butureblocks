@@ -6,4 +6,5 @@ src-tauri/gen
 
 # saídas do trailer do site (capturas cruas e arquivos intermediários)
 sitecbuture/trailer/out/
+sitecbuture/trailer/out-en/
 __pycache__/

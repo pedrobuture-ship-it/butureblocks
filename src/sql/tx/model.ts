@@ -65,7 +65,7 @@ export interface Frame {
   /** o que está gravado e confirmado */
   committed: Record<string, number>;
   /** o que cada sessão escreveu e ainda não confirmou */
-  pending: Record<string, { s: Sess; val: number | "apagado" }>;
+  pending: Record<string, { s: Sess; val: number | string }>;
   waiting: Sess[];
   state: [string, string];
   /** os eventos acontecidos neste passo */
@@ -76,7 +76,8 @@ export interface Result {
   events: Ev[];
 }
 
-export function run(steps: Step[], iso: [Iso, Iso], init: Record<string, number>): Result {
+export function run(steps: Step[], iso: [Iso, Iso], init: Record<string, number>, lang: "pt" | "en" = "pt"): Result {
+  const T = (pt: string, en: string): string => (lang === "en" ? en : pt);
   const vers: Record<string, Ver[]> = {};
   for (const [k, v] of Object.entries(init)) vers[k] = [{ val: v, xmin: 0, xmax: null }];
   const committed = new Set<number>([0]);
@@ -195,7 +196,7 @@ export function run(steps: Step[], iso: [Iso, Iso], init: Record<string, number>
           const other = vs.find((v) => v.xmax === null && v.xmin !== t.xid && !committed.has(v.xmin) && active(v.xmin));
           if (other) {
             waitingOn.set(st.s, { xid: other.xmin, st, idx });
-            say_("wait", `⏳ espera a transação ${active(other.xmin)?.s} terminar (chave ${key} em disputa)`);
+            say_("wait", T(`⏳ espera a transação ${active(other.xmin)?.s} terminar (chave ${key} em disputa)`, `⏳ waits for transaction ${active(other.xmin)?.s} to finish (key ${key} in dispute)`));
             return false;
           }
           if (vs.some((v) => v.xmax === null && (committed.has(v.xmin) || v.xmin === t.xid))) {
@@ -212,7 +213,7 @@ export function run(steps: Step[], iso: [Iso, Iso], init: Record<string, number>
         }
         let v = vs.find((x) => visible(x, t, snap));
         if (!v) {
-          say_("ok", `${st.op === "update" ? "UPDATE" : "DELETE"} 0 (nenhuma linha ${key} visível)`);
+          say_("ok", `${st.op === "update" ? "UPDATE" : "DELETE"} 0 ${T(`(nenhuma linha ${key} visível)`, `(no visible row ${key})`)}`);
           if (auto) finish(t, true);
           return true;
         }
@@ -231,18 +232,18 @@ export function run(steps: Step[], iso: [Iso, Iso], init: Record<string, number>
               cur = w?.xid;
             }
             if (dead) {
-              say_("err", "ERROR 40P01: deadlock detectado; esta transação foi desfeita");
+              say_("err", T("ERROR 40P01: deadlock detectado; esta transação foi desfeita", "ERROR 40P01: deadlock detected; this transaction was rolled back"));
               abort(t);
               t.state = "aborted";
               return true;
             }
             waitingOn.set(st.s, { xid: holder.xid, st, idx });
-            say_("wait", `⏳ a linha ${key} está travada pela transação ${holder.s}; espera ela terminar`);
+            say_("wait", T(`⏳ a linha ${key} está travada pela transação ${holder.s}; espera ela terminar`, `⏳ row ${key} is locked by transaction ${holder.s}; waiting for it to finish`));
             return false;
           }
           // o outro já confirmou depois do meu instantâneo
           if (committed.has(v.xmax) && t.iso !== "rc") {
-            say_("err", "ERROR 40001: não foi possível serializar o acesso por causa de uma atualização concorrente");
+            say_("err", T("ERROR 40001: não foi possível serializar o acesso por causa de uma atualização concorrente", "ERROR 40001: could not serialize access due to concurrent update"));
             abort(t);
             t.state = "aborted";
             return true;
@@ -275,11 +276,11 @@ export function run(steps: Step[], iso: [Iso, Iso], init: Record<string, number>
       case "commit": {
         if (t.state === "aborted") {
           finish(t, false);
-          say_("err", "ROLLBACK (a transação já tinha falhado)");
+          say_("err", T("ROLLBACK (a transação já tinha falhado)", "ROLLBACK (the transaction had already failed)"));
           return true;
         }
         if (t.state !== "active") {
-          say_("info", "COMMIT (não há transação aberta)");
+          say_("info", T("COMMIT (não há transação aberta)", "COMMIT (there is no open transaction)"));
           return true;
         }
         if (t.iso === "ser") {
@@ -288,7 +289,7 @@ export function run(steps: Step[], iso: [Iso, Iso], init: Record<string, number>
             const outToU = [...t.reads].some((k) => (k === "*" ? u.writes.size > 0 : u.writes.has(k)));
             const inFromU = [...u.reads].some((k) => (k === "*" ? t.writes.size > 0 : t.writes.has(k)));
             if (outToU && inFromU) {
-              say_("err", "ERROR 40001: não foi possível serializar o acesso por dependências de leitura/escrita entre transações");
+              say_("err", T("ERROR 40001: não foi possível serializar o acesso por dependências de leitura/escrita entre transações", "ERROR 40001: could not serialize access due to read/write dependencies among transactions"));
               finish(t, false);
               return true;
             }
@@ -300,7 +301,7 @@ export function run(steps: Step[], iso: [Iso, Iso], init: Record<string, number>
       }
       case "rollback":
         if (t.state === "idle") {
-          say_("info", "ROLLBACK (não há transação aberta)");
+          say_("info", T("ROLLBACK (não há transação aberta)", "ROLLBACK (there is no open transaction)"));
           return true;
         }
         finish(t, false);
@@ -319,10 +320,10 @@ export function run(steps: Step[], iso: [Iso, Iso], init: Record<string, number>
         const w = active(v.xmin);
         if (w && v.xmax === null) p[k] = { s: w.s, val: v.val };
         const d = v.xmax !== null ? active(v.xmax) : undefined;
-        if (d && !vs.some((o) => o.xmin === d.xid)) p[k] = { s: d.s, val: "apagado" };
+        if (d && !vs.some((o) => o.xmin === d.xid)) p[k] = { s: d.s, val: T("apagado", "deleted") };
       }
     }
-    const lab = (t: Tx) => (t.state === "active" ? "em transação" : t.state === "aborted" ? "abortada" : "livre");
+    const lab = (t: Tx) => (t.state === "active" ? T("em transação", "in transaction") : t.state === "aborted" ? T("abortada", "aborted") : T("livre", "idle"));
     frames.push({ committed: c, pending: p, waiting: [...waitingOn.keys()], state: [lab(tx[1]), lab(tx[2])], events: sink });
   };
 

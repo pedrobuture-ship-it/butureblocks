@@ -20,8 +20,8 @@ window.I18N_EN = {
  "k18": "x86-64 in Intel syntax, one instruction at a time: registers, flags, the stack and a prediction for every jump.",
  "k19": "Inside C",
  "k20": "See the assembly GCC generates for your code, with each piece tied to the line that produced it.",
- "k21": "494 lessons and exercises",
- "k22": "Algorithms, Data Structures, Algorithm Analysis, Assembly, Python, Object-Oriented Programming, Artificial Intelligence, Machine Learning and Electronics, graded instantly. In Portuguese and English.",
+ "k21": "611 lessons and exercises",
+ "k22": "Algorithms, Data Structures, Algorithm Analysis, Assembly, Python, Object-Oriented Programming, Artificial Intelligence, Machine Learning, Electronics and Databases, graded instantly. In Portuguese and English.",
  "k23": "Compiler included on Windows",
  "k24": "Xcode-inspired interface",
  "k25": "Light and dark",
@@ -106,5 +106,10 @@ window.I18N_EN = {
  "a6": "A track exercise completed with the tests passing",
  "a7": "ButureBlocks in dark mode with the quick help open",
  "a8": "Photo of Pedro Buture",
- "a9": "Pix QR Code"
+ "a9": "Pix QR Code",
+ "a10": "A Python program next to the generated C, line by line",
+ "a11": "A gradient descent exercise in Python with the tests passing",
+ "a12": "A notebook with the maths for a 555 and the bench with the oscilloscope",
+ "a13": "An SQL query with joins and the result as a table, with the schema pane",
+ "a14": "The Library shelf with six books"
 };

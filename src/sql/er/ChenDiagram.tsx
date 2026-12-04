@@ -12,13 +12,54 @@ interface P {
   y: number;
 }
 
+/** Posição automática: entidades ligadas ficam lado a lado (ordem de busca em largura pelos relacionamentos),
+ * até 3 por linha; subtipos de especialização vão numa linha abaixo do pai. Atributos ficam acima, e os
+ * atributos de relacionamento, abaixo do losango, então quase nada se cruza. */
 export function autoPos(m: Model): Record<string, P> {
   const out: Record<string, P> = {};
-  const cols = Math.max(2, Math.ceil(Math.sqrt(m.entities.length + 1)));
-  m.entities.forEach((e, i) => {
-    const p = m.pos[e.name];
-    out[e.name] = p ? { x: p[0] * U, y: p[1] * U } : { x: 150 + (i % cols) * 330, y: 190 + Math.floor(i / cols) * 300 };
+  const child = new Set(m.specs.flatMap((s) => s.children));
+  const adj = new Map<string, string[]>();
+  for (const r of m.rels) {
+    if (r.a.entity === r.b.entity) continue;
+    adj.set(r.a.entity, [...(adj.get(r.a.entity) ?? []), r.b.entity]);
+    adj.set(r.b.entity, [...(adj.get(r.b.entity) ?? []), r.a.entity]);
+  }
+  const order: string[] = [];
+  const seen = new Set<string>();
+  for (const e of m.entities) {
+    if (seen.has(e.name) || child.has(e.name)) continue;
+    const q = [e.name];
+    seen.add(e.name);
+    while (q.length) {
+      const n = q.shift() as string;
+      order.push(n);
+      for (const x of adj.get(n) ?? []) {
+        if (seen.has(x) || child.has(x)) continue;
+        seen.add(x);
+        q.push(x);
+      }
+    }
+  }
+  const cols = Math.min(3, Math.max(1, order.length));
+  const rows = Math.ceil(order.length / cols);
+  order.forEach((n, i) => {
+    out[n] = { x: 170 + (i % cols) * 400, y: 170 + Math.floor(i / cols) * 330 };
   });
+  for (const s of m.specs) {
+    const p = out[s.parent] ?? { x: 170, y: 170 + rows * 330 };
+    out[s.parent] = p;
+    s.children.forEach((c, k) => {
+      if (!out[c]) out[c] = { x: p.x + (k - (s.children.length - 1) / 2) * 280, y: p.y + 250 };
+    });
+  }
+  m.entities.forEach((e, i) => {
+    if (!out[e.name]) out[e.name] = { x: 170 + (i % 3) * 400, y: 170 + (rows + 1) * 330 };
+    const p = m.pos[e.name];
+    if (p) out[e.name] = { x: p[0] * U, y: p[1] * U };
+  });
+  // nada pode ficar fora do quadro pela esquerda
+  const minX = Math.min(...Object.values(out).map((p) => p.x));
+  if (minX < 170) for (const p of Object.values(out)) p.x += 170 - minX;
   return out;
 }
 
@@ -29,8 +70,8 @@ export function ChenDiagram({ model, onMove }: { model: Model; onMove?: (name: s
   const drag = useRef<{ name: string; dx: number; dy: number; x: number; y: number } | null>(null);
   const svg = useRef<SVGSVGElement>(null);
   const cur = (name: string): P => base[name] ?? { x: 100, y: 100 };
-  const width = Math.max(...Object.values(base).map((p) => p.x), 300) + 260;
-  const height = Math.max(...Object.values(base).map((p) => p.y), 200) + 200;
+  const width = Math.max(...Object.values(base).map((p) => p.x), 300) + 170;
+  const height = Math.max(...Object.values(base).map((p) => p.y), 200) + 140;
   if (!model.entities.length) return null;
 
   const pt = (e: React.PointerEvent): P => {
@@ -77,7 +118,7 @@ export function ChenDiagram({ model, onMove }: { model: Model; onMove?: (name: s
   });
 
   return (
-    <svg ref={svg} className="er-svg chen" viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" onPointerMove={move} onPointerUp={up}>
+    <svg ref={svg} className="er-svg chen" viewBox={`0 0 ${width} ${height}`} style={{ width: "100%", maxWidth: width, height: "auto" }} role="img" onPointerMove={move} onPointerUp={up}>
       {/* linhas de relacionamento */}
       {relNodes.map(({ r, a, b, x, y }, i) => (
         <g key={`r${i}`} className="chen-rel-lines">
@@ -119,20 +160,20 @@ export function ChenDiagram({ model, onMove }: { model: Model; onMove?: (name: s
       {/* atributos */}
       {entityNodes.map(({ e, c, attrs, n }) =>
         attrs.map(({ a, sub }, i) => {
-          const ang = n === 1 ? -Math.PI / 2 : Math.PI + ((i + 0.5) / n) * Math.PI;
+          const ang = n === 1 ? -Math.PI / 2 : Math.PI + 0.15 + ((i + 0.5) / n) * (Math.PI - 0.3);
           const rr = sub ? R + 62 : R + 8;
           const ax = c.x + Math.cos(ang) * rr * 1.5;
           const ay = c.y + Math.sin(ang) * rr;
           const owner = sub ? attrs.find((q) => !q.sub && q.a.parts?.includes(a))?.a : null;
           const oi = owner ? attrs.findIndex((q) => q.a === owner) : -1;
-          const oang = oi >= 0 ? Math.PI + ((oi + 0.5) / n) * Math.PI : 0;
+          const oang = oi >= 0 ? Math.PI + 0.15 + ((oi + 0.5) / n) * (Math.PI - 0.3) : 0;
           const fx = owner ? c.x + Math.cos(oang) * (R + 8) * 1.5 : c.x;
           const fy = owner ? c.y + Math.sin(oang) * (R + 8) : c.y;
           return (
             <g key={`${e.name}.${a.name}.${i}`} data-ent-attr={e.name}>
-              <line x1={owner ? fx : c.x} y1={owner ? fy : c.y} x2={ax} y2={ay} />
-              <ellipse cx={ax} cy={ay} rx={Math.max(34, a.name.length * 4.2 + 12)} ry={14} className="er-fill" strokeDasharray={a.derived ? "4 3" : undefined} />
-              {a.multi && <ellipse cx={ax} cy={ay} rx={Math.max(34, a.name.length * 4.2 + 12) - 4} ry={10} fill="none" />}
+              <line x1={owner ? fx : c.x + Math.cos(ang) * (EW / 2 - 8)} y1={owner ? fy : c.y - EH / 2} x2={ax} y2={ay} />
+              <ellipse cx={ax} cy={ay} rx={Math.max(36, a.name.length * 4.9 + 14)} ry={16} className="er-fill" strokeDasharray={a.derived ? "4 3" : undefined} />
+              {a.multi && <ellipse cx={ax} cy={ay} rx={Math.max(36, a.name.length * 4.9 + 14) - 4} ry={12} fill="none" />}
               <text x={ax} y={ay + 4} textAnchor="middle" className={`er-attr ${a.pk ? "pk" : ""}`}>
                 {a.name}
               </text>
@@ -149,7 +190,7 @@ export function ChenDiagram({ model, onMove }: { model: Model; onMove?: (name: s
           {r.attrs.map((a, k) => (
             <g key={a.name}>
               <line x1={x} y1={y + 28} x2={x + (k - (r.attrs.length - 1) / 2) * 90} y2={y + 70} />
-              <ellipse cx={x + (k - (r.attrs.length - 1) / 2) * 90} cy={y + 84} rx={Math.max(32, a.name.length * 4.2 + 10)} ry={14} className="er-fill" />
+              <ellipse cx={x + (k - (r.attrs.length - 1) / 2) * 90} cy={y + 84} rx={Math.max(34, a.name.length * 4.9 + 12)} ry={16} className="er-fill" />
               <text x={x + (k - (r.attrs.length - 1) / 2) * 90} y={y + 88} textAnchor="middle" className="er-attr">{a.name}</text>
             </g>
           ))}
