@@ -28,6 +28,37 @@ export async function runSelftest(dir: string): Promise<void> {
     if (!ok) failures++;
     log.push(`${ok ? "PASS" : "FAIL"} ${name}${extra ? ` — ${extra}` : ""}`);
   };
+  /** Só o modo SQL: confirma que o PostgreSQL (WebAssembly) liga e responde dentro do WebKitGTK, com o CSP do app. */
+  const sqlOnly = async (): Promise<void> => {
+    try {
+      const { useSql } = await import("@/sql/store");
+      const { ensureDb, runSql, checkSql, explainSql } = await import("@/sql/actions");
+      const { getItem } = await import("@/learn/tracks");
+      setMode("sql");
+      newTab("select count(*) as n from clientes;\nselect nome from clientes order by nome limit 2;", "t.sql", undefined, "sql");
+      const t0 = Date.now();
+      const up = await ensureDb("loja", true);
+      check("sql: o motor liga no app", up, `${Date.now() - t0} ms`);
+      await runSql("all");
+      const rs = useSql.getState().results;
+      check("sql: executa consultas", rs.length === 2 && rs[0]?.rows[0]?.[0] === "18", JSON.stringify(rs[0]?.rows));
+      check("sql: o painel de esquema lê o catálogo", (useSql.getState().schema?.tables.length ?? 0) >= 6);
+      await explainSql(false);
+      check("sql: EXPLAIN devolve o plano", !!(useSql.getState().plan as { Plan?: unknown } | null)?.Plan);
+      openItem("sql-2-top");
+      await sleep(300);
+      setDoc(activeTab(app()).id, getItem("sql-2-top")?.kind === "sql" ? (getItem("sql-2-top") as { solution: string }).solution : "");
+      await checkSql();
+      check("sql: conferir aceita a solução", useSql.getState().grade?.ok === true, JSON.stringify(useSql.getState().grade));
+      await scene("sql", 600);
+    } catch (e) {
+      failures++;
+      log.push(`FAIL exceção: ${String(e)} ${e instanceof Error ? e.stack : ""}`);
+    }
+    log.push(failures === 0 ? "TUDO OK" : `${failures} FALHA(S)`);
+    await write("result.txt", log.join("\n"));
+    await invoke("selftest_exit");
+  };
   const waitFor = async (pred: () => boolean, ms = 8000): Promise<boolean> => {
     const t0 = Date.now();
     while (Date.now() - t0 < ms) {
@@ -120,6 +151,7 @@ export async function runSelftest(dir: string): Promise<void> {
   const term = () => termCtl().text();
   const lineOf = (code: string, needle: string) => code.split("\n").findIndex((l) => l.includes(needle)) + 1;
 
+  if (await invoke<boolean>("selftest_exists", { name: "sqlonly" })) return sqlOnly();
   try {
     useSettings.getState().set({ lang: "pt", mode: "light", sound: false });
     applyTheme();
@@ -491,7 +523,7 @@ export async function runSelftest(dir: string): Promise<void> {
     (document.querySelector('.scheme .dropdown button[data-mode="asm"]') as HTMLButtonElement).click();
     await sleep(300);
     check("clicar em ASM troca o modo", app().mode === "asm" && document.documentElement.dataset.mode === "asm" && activeTab(app()).name === "main.s", `${app().mode} ${activeTab(app()).name}`);
-    check("marca vira Assembly Buture", document.querySelector(".brand-name")?.textContent === "Assembly Buture", document.querySelector(".brand-name")?.textContent ?? "");
+    check("o nome da marca fica sempre ButureBlocks", document.querySelector(".brand-name")?.textContent === "ButureBlocks", document.querySelector(".brand-name")?.textContent ?? "");
     check("só as abas do modo aparecem", document.querySelectorAll(".tabbar .tab").length === 1);
     check("azul nos dois modos (como o Xcode)", getComputedStyle(document.documentElement).getPropertyValue("--brand-fill").trim() === "#007aff", getComputedStyle(document.documentElement).getPropertyValue("--brand-fill").trim());
     check("editor usa a linguagem asm", !!document.querySelector(".cm-line") && (getEditorView()?.state.doc.toString() ?? "").includes("print_str"));

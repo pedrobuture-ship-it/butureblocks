@@ -1,3 +1,4 @@
+import { Logo } from "@/hud/Logo";
 import { Check, Copy, ExternalLink, Globe, Heart, Mail, Moon, Monitor, Sun, Volume2 } from "lucide-react";
 import { useState } from "react";
 import { AUTHOR, copyText, openExternal } from "@/lib/about";
@@ -124,7 +125,7 @@ export function Onboarding() {
     <div className="modal-back onboarding" role="dialog" aria-modal="true" aria-label={t("onb.welcome")}>
       <div className="modal panel wide">
         <div className="onb-head">
-          <img src="/logo.svg" alt="" />
+          <Logo />
           <div>
             <h2>{step === 0 ? t("onb.welcome") : t("onb.meet")}</h2>
             <p>{step === 0 ? t("onb.look") : t("onb.meetSub")}</p>

@@ -119,7 +119,73 @@ export interface CircuitEx extends Base {
   solution?: string | ((v: Record<string, number>) => string);
 }
 
-export type Item = Lesson | Program | Quiz | Lab | CircuitEx;
+/** Uma regra sobre o texto da resposta: `want` = precisa aparecer (ou não pode aparecer). `re` é uma expressão regular, sem diferenciar maiúsculas. */
+export interface SqlRule {
+  re: string;
+  want: boolean;
+  label: string;
+}
+/** Um teste de comportamento: o comando roda dentro de uma transação que é desfeita; `ok` diz se deve funcionar ou ser recusado. */
+export interface SqlProbe {
+  sql: string;
+  ok: boolean;
+  label: string;
+}
+/**
+ * Exercício do modo SQL. `query`: escreva a consulta; `dml`: altere os dados; `ddl`: crie o esquema; `plan`: o plano de execução tem de ter
+ * certa forma; `access`: permissões. A resposta é conferida contra a `solution`, rodando as duas no mesmo banco (e numa variante).
+ */
+export interface SqlEx extends Base {
+  kind: "sql";
+  type: "query" | "dml" | "ddl" | "plan" | "access";
+  db: string;
+  brief: string;
+  hint: string;
+  starter: string;
+  solution: string;
+  /** os nomes das colunas do resultado também são conferidos */
+  names?: boolean;
+  /** a ordem das linhas é conferida */
+  ordered?: boolean;
+  /** consultas rodadas depois do script do aluno e da solução; os resultados têm de ser iguais */
+  state?: string[];
+  probes?: SqlProbe[];
+  rules?: SqlRule[];
+  /** só nos exercícios `plan`: o plano de `query` (ou da última instrução do aluno, se faltar) */
+  plan?: { query?: string; has?: string[]; not?: string[] };
+  /** não repete a conferência na base variante */
+  noVariant?: boolean;
+  /** a resposta é um modelo `.mer` (convertido em SQL antes de conferir) */
+  mer?: boolean;
+}
+
+/**
+ * Exercício de transações: duas sessões executam os `steps` (`1:begin`, `2:update a=a-30`…) sobre as linhas `init`, e o aluno
+ * acompanha passo a passo (podendo trocar o isolamento) e responde às perguntas. `of` calcula a resposta certa pelo modelo (só os testes usam).
+ */
+export interface TxEx extends Base {
+  kind: "tx";
+  brief: string;
+  hint: string;
+  init: Record<string, number>;
+  steps: string[];
+  iso: ["rc" | "rr" | "ser", "rc" | "rr" | "ser"];
+  qs: { q: string; options: string[]; answer: number; explain: string; of?: (r: import("@/sql/tx/model").Result) => number }[];
+}
+
+/** Exercício de normalização: a partir dos atributos e das dependências funcionais, o aluno calcula fecho, chaves, forma normal ou a decomposição em 3FN. */
+export interface NormEx extends Base {
+  kind: "norm";
+  brief: string;
+  hint: string;
+  /** os atributos, como letras: "ABCDE" */
+  attrs: string;
+  /** as dependências: "A->B; B,C->D" */
+  fds: string;
+  asks: { id: string; label: string; type: "closure" | "keys" | "nf" | "relations"; of?: string }[];
+}
+
+export type Item = Lesson | Program | Quiz | Lab | CircuitEx | SqlEx | TxEx | NormEx;
 
 export interface Module {
   id: string;

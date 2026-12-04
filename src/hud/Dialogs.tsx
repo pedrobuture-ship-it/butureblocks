@@ -1,3 +1,4 @@
+import { Logo } from "@/hud/Logo";
 import { Compass, Copy, Download, FilePlus, FolderOpen, Keyboard, Moon, Monitor, Palette, PenLine, RefreshCw, SlidersHorizontal, Sun, Trophy, X, type LucideIcon } from "lucide-react";
 import { useEffect } from "react";
 import { api } from "@/lib/api";
@@ -364,7 +365,6 @@ export function Shortcuts() {
 /** Janela de boas-vindas, como a do Xcode: a coruja, as ações principais e os recentes. */
 export function Welcome() {
   const t = useT();
-  const mode = useApp((s) => s.mode);
   const recent = useApp((s) => s.recent);
   const show = useSettings((s) => s.showWelcome);
   const scheme = useSettings((s) => s.keyScheme);
@@ -384,8 +384,8 @@ export function Welcome() {
     <Modal title={t("welcome.title")} onClose={close} wide>
       <div className="welcome">
         <div className="l">
-          <img src="/logo.svg" alt="" />
-          <h2>{mode === "asm" ? "Assembly Buture" : mode === "py" ? "Python Buture" : mode === "circ" ? "Circuitos Buture" : "ButureBlocks"}</h2>
+          <Logo />
+          <h2>ButureBlocks</h2>
           <p>{t("welcome.sub")}</p>
           <p>{labelFor(scheme, "run")} · {labelFor(scheme, "quickOpen")}</p>
         </div>

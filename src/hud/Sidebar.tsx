@@ -1,4 +1,4 @@
-import { BookOpen, Check, ChevronDown, ChevronRight, CircleHelp, CircleX, Code2, File, FileCode2, FlaskConical, Flag, Folder, FolderOpen, FolderTree, Search, Trophy, TriangleAlert, type LucideIcon, CircuitBoard } from "lucide-react";
+import { BookOpen, Check, ChevronDown, ChevronRight, CircleHelp, CircleX, Code2, File, FileCode2, FlaskConical, Flag, Folder, FolderOpen, FolderTree, Search, Trophy, TriangleAlert, type LucideIcon, CircuitBoard, Database, ArrowLeftRight, Sigma } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { basename } from "@/lib/paths";
@@ -62,7 +62,7 @@ function Files() {
   );
 }
 
-const KIND_ICON: Record<Item["kind"], LucideIcon> = { lesson: BookOpen, program: Code2, quiz: CircleHelp, lab: FlaskConical, circuit: CircuitBoard };
+const KIND_ICON: Record<Item["kind"], LucideIcon> = { lesson: BookOpen, program: Code2, quiz: CircleHelp, lab: FlaskConical, circuit: CircuitBoard, sql: Database, tx: ArrowLeftRight, norm: Sigma };
 
 const OPEN_KEY = "buture.trails.open";
 function loadOpen(): Record<string, boolean> {

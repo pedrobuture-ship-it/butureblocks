@@ -1,5 +1,8 @@
 import { ArrowDown, ArrowUp, Check, FlaskConical, Lightbulb, Play, RotateCcw, X } from "lucide-react";
 import { useMemo, useState } from "react";
+import { SqlView } from "@/sql/SqlView";
+import { TxView } from "@/sql/tx/TxView";
+import { NormView } from "@/sql/er/NormView";
 import { CircuitView } from "@/circ/CircuitView";
 import { useT } from "@/lib/i18n";
 import { useSettings } from "@/store/settings";
@@ -380,6 +383,9 @@ export function LearnPane({ item: rawItem, full }: { item: Item; full: boolean }
         {item.kind === "program" && <ProgramView p={item} />}
         {item.kind === "lab" && <LabView key={item.id} l={item} />}
         {item.kind === "circuit" && <CircuitView key={item.id} ex={item} />}
+        {item.kind === "sql" && <SqlView key={item.id} ex={item} />}
+        {item.kind === "tx" && <TxView key={item.id} ex={item} />}
+        {item.kind === "norm" && <NormView key={item.id} ex={item} />}
       </div>
     </section>
   );

@@ -11,6 +11,8 @@ export default defineConfig({
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
+  optimizeDeps: { exclude: ["@electric-sql/pglite"] },
+  worker: { format: "es" },
   clearScreen: false,
   server: { port: 1420, strictPort: true },
   test: {

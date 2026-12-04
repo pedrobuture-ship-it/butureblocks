@@ -8,6 +8,7 @@ são de terceiros e continuam com as próprias licenças.
 | Tauri (e plugins dialog, opener, updater, process) | janela, sistema de arquivos, atualização | MIT ou Apache-2.0 |
 | React, Zustand | interface | MIT |
 | CodeMirror 6 e @replit/codemirror-minimap | editor e minimapa | MIT |
+| PGlite (`@electric-sql/pglite`, PostgreSQL 17 em WebAssembly) | modo SQL | Apache-2.0 (PGlite) e PostgreSQL License |
 | xterm.js | terminal | MIT |
 | portable-pty | terminal real (PTY) | MIT |
 | lucide-react | ícones | ISC |

@@ -3,6 +3,7 @@ import { dbgContinue, dbgFinish, dbgNext, dbgStep, toggleBreakpoint } from "@/de
 import { Editor } from "@/editor/Editor";
 import { TabBar } from "@/editor/TabBar";
 import { CircWork } from "@/circ/CircWork";
+import { SqlWork } from "@/sql/SqlWork";
 import { Library } from "@/library/Library";
 import { useLibrary } from "@/library/state";
 import { About, ConfirmDialog, Settings, Shortcuts, ToolchainSetup, Toasts, UpdateDialog, Welcome } from "@/hud/Dialogs";
@@ -108,7 +109,7 @@ export default function App() {
   const bottomTab = useApp((s) => s.bottomTab);
   const tabLearn = useApp((s) => s.tabs.find((t) => t.id === s.activeId)?.learnId);
   const learnItem = useMemo(() => anyItem(readId ?? tabLearn, settings.lang), [readId, tabLearn, settings.lang]);
-  const reading = !!learnItem && (learnItem.kind === "lesson" || learnItem.kind === "quiz");
+  const reading = !!learnItem && (learnItem.kind === "lesson" || learnItem.kind === "quiz" || learnItem.kind === "tx" || learnItem.kind === "norm");
 
   useGlobalKeys();
   // sons suaves de clique e de abrir/fechar painéis (os de abas e de salvar vêm das ações)
@@ -144,10 +145,12 @@ export default function App() {
         <section className="center">
           <TabBar />
           {reading && learnItem && <LearnPane item={learnItem} full />}
-          <div className={`stage ${learnItem && !reading ? "with-learn" : ""} ${mode === "circ" ? "circ-stage" : ""} ${reading ? "hidden" : ""}`}>
+          <div className={`stage ${learnItem && !reading ? "with-learn" : ""} ${mode === "circ" || mode === "sql" ? "circ-stage" : ""} ${reading ? "hidden" : ""}`}>
             {learnItem && !reading && <LearnPane item={learnItem} full={false} />}
             {mode === "circ" ? (
               <CircWork />
+            ) : mode === "sql" ? (
+              <SqlWork />
             ) : (
               <div className="work">
                 <div className="editor-col panel">

@@ -4,6 +4,7 @@ import { PY_EN, PY_META, translatePyComments } from "./py/h";
 import "./py/tracks";
 import "@/library/books";
 import "@/circ/content/tracks";
+import "@/sql/content/tracks";
 import type { Item, Module, Track } from "./types";
 
 /** Tradução em inglês das trilhas. As trilhas são escritas em português; o inglês é uma camada por cima, por id. */
@@ -22,6 +23,7 @@ interface ItemTr {
   qs?: QTr[];
   asks?: string[];
   checks?: string[];
+  starter?: string;
 }
 interface MetaTr {
   title: string;
@@ -78,6 +80,29 @@ export function loc(item: Item, lang: Lang): Item {
         hint: tr.hint ?? item.hint,
         asks: item.asks?.map((a, i) => ({ ...a, label: tr.asks?.[i] ?? a.label })),
         checks: item.checks?.map((c, i) => ({ ...c, label: tr.checks?.[i] ?? c.label })),
+      };
+      break;
+    case "sql":
+      out = {
+        ...item,
+        title: tr.title,
+        brief: tr.brief ?? item.brief,
+        hint: tr.hint ?? item.hint,
+        starter: tr.starter ?? item.starter,
+        probes: item.probes?.map((p, i) => ({ ...p, label: tr.checks?.[i] ?? p.label })),
+        rules: item.rules?.map((r, i) => ({ ...r, label: tr.checks?.[(item.probes?.length ?? 0) + i] ?? r.label })),
+      };
+      break;
+    case "norm":
+      out = { ...item, title: tr.title, brief: tr.brief ?? item.brief, hint: tr.hint ?? item.hint, asks: item.asks.map((a, i) => ({ ...a, label: tr.asks?.[i] ?? a.label })) };
+      break;
+    case "tx":
+      out = {
+        ...item,
+        title: tr.title,
+        brief: tr.brief ?? item.brief,
+        hint: tr.hint ?? item.hint,
+        qs: item.qs.map((q, i) => ({ ...q, q: tr.qs?.[i]?.q ?? q.q, explain: tr.qs?.[i]?.explain ?? q.explain, options: tr.qs?.[i]?.options ?? q.options })),
       };
       break;
     case "quiz":

@@ -133,7 +133,8 @@ export function insertTemplate(id: string): void {
   const m = app().mode;
   const t = templatesFor(m).find((x) => x.id === id);
   if (!t) return;
-  newTab(t.code(lang()), untitledName(app().tabs, t.id === "hello" ? "main" : t.id, m), undefined, m);
+  const name = untitledName(app().tabs, t.id === "hello" ? "main" : t.id, m);
+  newTab(t.code(lang()), m === "sql" && t.id === "modelo" ? name.replace(/\.sql$/, ".mer") : name, undefined, m);
 }
 
 /* ───────────── modo C / Assembly ───────────── */
@@ -342,7 +343,7 @@ function pyDiagnostics(res: PyResult): Diagnostic[] {
 async function runLiveCheck(): Promise<void> {
   const s = app();
   const tab = activeTab(s);
-  if (tab.mode === "circ") return;
+  if (tab.mode === "circ" || tab.mode === "sql") return;
   if (tab.mode === "py") {
     // o tradutor roda aqui mesmo, sem chamar o GCC: a checagem é instantânea e não depende do compilador
     const doc = tab.doc;
@@ -481,7 +482,7 @@ async function buildPy(composeFn?: ComposeFn): Promise<BuildOutcome | null> {
 
 export async function build(composeFn?: ComposeFn): Promise<BuildOutcome | null> {
   const s = app();
-  if (activeTab(s).mode === "circ") return null;
+  if (activeTab(s).mode === "circ" || activeTab(s).mode === "sql") return null;
   if (!s.toolchain) {
     s.toast(tr("tc.missing"), "bad");
     return null;
@@ -558,6 +559,10 @@ export async function stopRun(): Promise<void> {
 }
 
 export async function runActive(): Promise<void> {
+  if (activeTab(app()).mode === "sql") {
+    const { runSql } = await import("@/sql/actions");
+    return runSql("all");
+  }
   if (app().debug.status !== "off") return;
   if (app().running) await stopRun();
   const out = await build();
@@ -612,7 +617,7 @@ export async function sendTerminalInput(data: string): Promise<void> {
 
 export async function startDebug(): Promise<void> {
   const s = app();
-  if (activeTab(s).mode === "circ") return;
+  if (activeTab(s).mode === "circ" || activeTab(s).mode === "sql") return;
   if (s.debug.status !== "off") return;
   if (s.running) await stopRun();
   if (!s.toolchain?.gdb) {
@@ -648,12 +653,13 @@ export function openItem(id: string): void {
   if (!item) return;
   flushEditor();
   const s = app();
-  if (item.kind === "lesson" || item.kind === "quiz") {
+  if (item.kind === "lesson" || item.kind === "quiz" || item.kind === "tx" || item.kind === "norm") {
     s.set({ readId: id, learnRun: null });
     return;
   }
   const existing = s.tabs.find((t) => t.learnId === id);
   if (existing) s.set({ activeId: existing.id, readId: null, learnRun: null, mode: existing.mode });
+  else if (item.kind === "sql") newTab((loc(item, useSettings.getState().lang) as typeof item).starter, `${id}.${item.mer ? "mer" : "sql"}`, id, "sql");
   else if (item.kind === "circuit") newTab(instantiate(item, useCircRun.getState().seed(id)).cir, `${id}.cir`, id, "circ");
   else newTab((loc(item, useSettings.getState().lang) as typeof item).starter, `${id}.${extOf(modeOfItem(id))}`, id, modeOfItem(id));
 }

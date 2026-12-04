@@ -116,6 +116,14 @@ b = b - taxa * gb
 I = 12 / 6900
 <span class="dim">→ resposta: 1,739m</span></code></pre>
         </article>
+        <article class="tile dark">
+          <h3 data-i18n="k93">SQL e Bancos de Dados</h3>
+          <p data-i18n="k94">Um modo para aprender SQL de verdade: o <strong>PostgreSQL 17 roda dentro do app</strong>, sem instalar nada. Três trilhas com 117 itens: <strong>Banco de Dados I e II</strong>, <strong>SGBD</strong> (MVCC, índices, planos, transações, permissões) e <strong>Projeto e Modelagem</strong> (MER, DER, normalização e do modelo ao script). Os exercícios são corrigidos pelo comportamento, há um simulador de transações com duas sessões e um editor de modelo conceitual com diagrama.</p>
+          <pre class="code" aria-hidden="true"><code>select c.nome, count(*) as pedidos
+from clientes c join pedidos p on p.cliente_id = c.id
+group by c.nome order by pedidos desc;
+<span class="dim">→ 5 linhas · 3 ms</span></code></pre>
+        </article>
         <article class="tile">
           <h3 data-i18n="k85">Biblioteca</h3>
           <p data-i18n="k86">Seis livros dentro do app, em português e inglês: <strong>Sistemas Operacionais</strong> (Unix, BSD, Linux, Windows e servidores), <strong>Arquitetura de Software</strong> (API, REST, front, back, rotas e migrations), <strong>Redes</strong> (IP, DNS, TCP, Wi-Fi e firewall) <strong>Engenharia de Software</strong> (requisitos, ágil, git, testes, revisão e versões) <strong>Lógica Computacional</strong> (tabelas-verdade, portas lógicas, provas e SAT) e <strong>Cibersegurança</strong> (ferramentas do Kali, redes, web, senhas, Wi-Fi, defesa e relatório, com ética e lei, tudo contra uma padaria fictícia). Quizzes, atividades em Python e um glossário para colecionar. Ganham XP como as trilhas.</p>
@@ -238,6 +246,7 @@ I = 12 / 6900
         <details><summary data-i18n="k73">Que Assembly ele ensina?</summary><p data-i18n="k74">x86-64 em sintaxe Intel (<code>mov rax, 5</code>), o mesmo do seu processador, montado pelo GNU as. Funciona igual no Windows e no Linux graças à biblioteca Buture.</p></details>
         <details><summary data-i18n="k83">O C-Buture mudou de nome?</summary><p data-i18n="k84">Sim: agora é <strong>ButureBlocks</strong>. Quem já tem o app recebe a atualização sozinho, sem perder o progresso das trilhas. Se preferir, baixe o instalador novo nesta página.</p></details>
         <details><summary data-i18n="k91">Preciso de algum programa para o modo Circuitos?</summary><p data-i18n="k92">Não. O simulador é do próprio app, então não precisa de compilador nem de internet. Para escrever à mão, use uma caneta digitalizadora, o dedo numa tela de toque ou o mouse; se não tiver nenhum, o caderno digitado faz tudo igual. O caderno não calcula por você: você faz a conta e o app confere a resposta.</p></details>
+        <details><summary data-i18n="k95">Preciso instalar o PostgreSQL para o modo SQL?</summary><p data-i18n="k96">Não. O app traz o PostgreSQL 17 compilado para WebAssembly (PGlite) e cria bancos fictícios na hora, então funciona sem internet. Tudo que você aprende vale para o PostgreSQL de verdade; as trilhas trazem um quadro com as diferenças para MySQL, Oracle e SQL Server.</p></details>
         <details><summary data-i18n="k87">O que é a Biblioteca?</summary><p data-i18n="k88">É o botão de livro ao lado do seletor C, Python e Assembly (atalho <code>Ctrl+Shift+L</code>). Lá estão livros para ler com calma, com quizzes e atividades que corrigem seu código. Ler e acertar dá XP e sobe o mesmo nível das trilhas, e os termos novos entram num glossário. As animações ficam só dentro da Biblioteca e podem ser desligadas em Configurações.</p></details>
         <details><summary data-i18n="k81">Que Python ele ensina?</summary><p data-i18n="k82">Um subconjunto do Python (números, textos, listas, tuplas, dicionários, conjuntos, funções, <code>math</code>, <code>random</code> e <code>heapq</code>) que o app traduz para C e compila com o GCC. Também há <strong>classes</strong> (herança, <code>@property</code>, <code>@dataclass</code>…), que viram <code>struct</code> no C. Ainda não há <code>try/except</code> nem bibliotecas externas como NumPy. As trilhas de Algoritmos, Programação Orientada a Objetos, IA e Machine Learning são escritas nesse subconjunto.</p></details>
       </div>

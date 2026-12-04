@@ -14,7 +14,7 @@ import {
 } from "@codemirror/language";
 import { lintGutter, setDiagnostics, type Diagnostic as CmDiag } from "@codemirror/lint";
 import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
-import { Compartment, EditorState, RangeSet, StateEffect, StateField, type Extension } from "@codemirror/state";
+import { Compartment, EditorState, Prec, RangeSet, StateEffect, StateField, type Extension } from "@codemirror/state";
 import { showMinimap } from "@replit/codemirror-minimap";
 import {
   Decoration,
@@ -38,6 +38,8 @@ import { activeTab, useApp } from "@/store/app";
 import { belongsToTab, liveEligible, pathOfTab, scheduleAutosave, scheduleLiveCheck, setDoc } from "@/store/actions";
 import { useSettings } from "@/store/settings";
 import { cCompletions } from "./completions";
+import { sql, PostgreSQL } from "@codemirror/lang-sql";
+import { sqlCompletions } from "@/sql/completions";
 import { asmCompletions, asmHover, asmLanguage, regMid, regNarrow, regWide } from "@/asm/language";
 import { setEditorView } from "./viewRef";
 import { dropPending, flushEditor, markDirty, setFlushHandler, setSynced, syncedDoc } from "@/lib/editorSync";
@@ -254,6 +256,7 @@ function stateFor(tabId: string, doc: string): EditorState {
   const tmode = useApp.getState().tabs.find((x) => x.id === tabId)?.mode;
   const asm = tmode === "asm";
   const py = tmode === "py";
+  const sqlm = tmode === "sql" && !/\.mer$/i.test(useApp.getState().tabs.find((x) => x.id === tabId)?.name ?? "");
   const bpGutter = gutter({
     class: "cm-bp-gutter",
     markers: (v) => v.state.field(bpField),
@@ -282,9 +285,10 @@ function stateFor(tabId: string, doc: string): EditorState {
     highlightSelectionMatches(),
     indentUnit.of("    "),
     EditorState.tabSize.of(4),
-    ...(asm ? [asmLanguage, asmHover] : py ? [python()] : [cpp()]),
+    ...(asm ? [asmLanguage, asmHover] : py ? [python()] : sqlm ? [sql({ dialect: PostgreSQL })] : [cpp()]),
     syntaxHighlighting(highlight),
-    autocompletion({ override: [asm ? asmCompletions : py ? pyCompletions : cCompletions], activateOnTyping: true, icons: false }),
+    autocompletion({ override: [asm ? asmCompletions : py ? pyCompletions : sqlm ? sqlCompletions : cCompletions], activateOnTyping: true, icons: false }),
+    ...(sqlm ? [Prec.highest(keymap.of([{ key: "Mod-Enter", run: () => (void import("@/sql/actions").then((m) => m.runSql("stmt")), true) }]))] : []),
     keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...completionKeymap, indentWithTab]),
     bpField,
     debugLineField,

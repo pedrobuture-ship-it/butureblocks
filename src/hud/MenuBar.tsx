@@ -1,7 +1,8 @@
+import { Logo } from "@/hud/Logo";
 import {
   Bug, Compass, Cpu, Eye, FileCode2, FilePlus, FileText, FolderOpen, Hammer, Info, Keyboard, LibraryBig, PanelBottom, PanelLeft, PanelRight, Play, Plus, RefreshCw, Save, SaveAll,
   Search, Settings as SettingsIcon, Square, StepForward, WandSparkles, X, TriangleAlert, CircleX, type LucideIcon,
-  CircuitBoard,
+  CircuitBoard, Database,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { dbgContinue } from "@/debug/session";
@@ -171,25 +172,9 @@ export function MenuBar() {
   return (
     <header className="menubar" ref={ref}>
       <button className="brand" onClick={() => st.set({ sidebar: !st.sidebar })} title={t("view.navigator")} aria-label={t("view.navigator")} aria-pressed={st.sidebar}>
-        <img src="/logo.svg" alt="" className="brand-mark" />
+        <Logo className="brand-mark" />
         <span className="brand-name">
-          {mode === "asm" ? (
-            <>
-              Assembly <span>Buture</span>
-            </>
-          ) : mode === "py" ? (
-            <>
-              Python <span>Buture</span>
-            </>
-          ) : mode === "circ" ? (
-            <>
-              Circuitos <span>Buture</span>
-            </>
-          ) : (
-            <>
-              Buture<span>Blocks</span>
-            </>
-          )}
+          Buture<span>Blocks</span>
         </span>
       </button>
       <nav>
@@ -248,16 +233,16 @@ export function MenuBar() {
 
       <div className="scheme" title={t("tb.scheme")}>
         <button className={open === "scheme" ? "on" : ""} onClick={() => setOpen(open === "scheme" ? null : "scheme")} aria-haspopup="menu">
-          <img src="/logo.svg" alt="" />
+          <Logo />
           <span>ButureBlocks</span>
           <span className="sep">›</span>
-          <span>{mode === "asm" ? "ASM" : mode === "py" ? "PY" : mode === "circ" ? "CIRC" : "C"}</span>
+          <span>{mode === "asm" ? "ASM" : mode === "py" ? "PY" : mode === "circ" ? "CIRC" : mode === "sql" ? "SQL" : "C"}</span>
           {ver && <span className="dim">· {ver}</span>}
           <span className="dim">⌄</span>
         </button>
         {open === "scheme" && (
           <div className="dropdown panel" role="menu">
-            {(["c", "py", "asm", "circ"] as const).map((m) => (
+            {(["c", "py", "asm", "circ", "sql"] as const).map((m) => (
               <button
                 key={m}
                 data-mode={m}
@@ -267,7 +252,7 @@ export function MenuBar() {
                   setMode(m);
                 }}
               >
-                <span className="mi">{m === "c" ? <FileText size={15} /> : m === "py" ? <FileCode2 size={15} /> : m === "circ" ? <CircuitBoard size={15} /> : <Cpu size={15} />}{t(m === "c" ? "scheme.c" : m === "py" ? "scheme.py" : m === "circ" ? "scheme.circ" : "scheme.asm")}</span>
+                <span className="mi">{m === "c" ? <FileText size={15} /> : m === "py" ? <FileCode2 size={15} /> : m === "circ" ? <CircuitBoard size={15} /> : m === "sql" ? <Database size={15} /> : <Cpu size={15} />}{t(m === "c" ? "scheme.c" : m === "py" ? "scheme.py" : m === "circ" ? "scheme.circ" : m === "sql" ? "scheme.sql" : "scheme.asm")}</span>
               </button>
             ))}
           </div>

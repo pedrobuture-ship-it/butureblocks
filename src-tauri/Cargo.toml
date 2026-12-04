@@ -1,6 +1,6 @@
 [package]
 name = "butureblocks"
-version = "0.7.0"
+version = "0.7.1"
 description = "ButureBlocks — IDE de C, Assembly e Python para iniciantes"
 authors = ["Pedro Buture"]
 edition = "2021"

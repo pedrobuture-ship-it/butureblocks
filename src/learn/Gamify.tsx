@@ -1,3 +1,4 @@
+import { Logo } from "@/hud/Logo";
 import { Check, ChartColumn, Copy, Flame, Lock, LockOpen, Repeat, ShieldCheck, Star, Target } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Modal } from "@/hud/Dialogs";
@@ -92,7 +93,7 @@ function Owl() {
   }
   return (
     <div className="owlcard">
-      <img src="/logo.svg" alt="" width={28} height={28} />
+      <Logo size={28} />
       <div>
         <p>{text}</p>
         {goals && (

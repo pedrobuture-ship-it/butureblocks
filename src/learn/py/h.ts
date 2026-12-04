@@ -31,6 +31,8 @@ export interface ItemTr {
   /** exercícios de circuito: rótulos das perguntas e das exigências */
   asks?: string[];
   checks?: string[];
+  /** exercícios de SQL: o código inicial em inglês */
+  starter?: string;
 }
 export interface MetaTr {
   title: string;

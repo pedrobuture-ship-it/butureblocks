@@ -183,7 +183,7 @@ body { font-size: 13px; letter-spacing: 0; background: var(--bg); }
 .scheme > button { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border-radius: 6px; font-size: 12.5px; font-weight: 500; color: var(--ink); background: var(--fill); white-space: nowrap; }
 .scheme > button:hover, .scheme > button.on { background: var(--fill-hover); }
 .scheme .sep { color: var(--ink-faint); }
-.scheme img { width: 16px; height: 16px; border-radius: 4px; }
+.scheme img, .scheme .logo-mark { width: 16px; height: 16px; border-radius: 4px; }
 .scheme .dropdown { min-width: 260px; }
 .scheme .dropdown button.cur::after { content: "✓"; margin-left: 12px; }
 
@@ -316,7 +316,7 @@ body { font-size: 13px; letter-spacing: 0; background: var(--bg); }
 /* ── boas-vindas ───────────────────────────── */
 .welcome { display: grid; grid-template-columns: 220px 1fr; gap: 28px; padding: 8px 8px 4px; min-width: 0; }
 .welcome .l { display: grid; justify-items: center; align-content: start; gap: 8px; text-align: center; }
-.welcome .l img { width: 112px; height: 112px; border-radius: 26px; }
+.welcome .l img, .welcome .l .logo-mark { width: 112px; height: 112px; border-radius: 26px; }
 .welcome .l h2 { margin: 6px 0 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
 .welcome .l p { margin: 0; color: var(--ink-faint); font-size: 12.5px; }
 .welcome .r { display: grid; gap: 4px; align-content: start; }
@@ -349,7 +349,7 @@ input[type="checkbox"]:checked::after { left: 18px; }
 .onboarding { z-index: 100; background: color-mix(in srgb, var(--bg) 70%, transparent); }
 .onboarding .modal { width: min(680px, 94vw); }
 .onb-head { display: flex; align-items: center; gap: 16px; padding: 22px 26px 6px; }
-.onb-head img { width: 56px; height: 56px; border-radius: 14px; flex: none; }
+.onb-head img, .onb-head .logo-mark { width: 56px; height: 56px; border-radius: 14px; flex: none; }
 .onb-head h2 { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
 .onb-head p { margin: 4px 0 0; color: var(--ink-faint); }
 .onb-foot { display: flex; align-items: center; gap: 8px; padding: 12px 26px 20px; }
@@ -486,7 +486,7 @@ html[data-drag="x"], html[data-drag="x"] * { cursor: col-resize !important; }
 .missions .dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--ink-faint); margin: 0 2px; }
 .revbtn { justify-content: center; width: 100%; }
 .owlcard { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--fill); }
-.owlcard img { border-radius: 7px; flex: none; }
+.owlcard img, .owlcard .logo-mark { border-radius: 7px; flex: none; }
 .owlcard p { margin: 0 0 8px; font-size: 12.5px; line-height: 1.45; }
 .owlgoals { display: flex; gap: 6px; margin-bottom: 6px; }
 .tmodhead { padding: 0 0 2px; }
@@ -634,3 +634,45 @@ html[data-drag="x"], html[data-drag="x"] * { cursor: col-resize !important; }
 .tfi.circ { background: #1fa56c; }
 
 .upd-notes { white-space: pre-wrap; font: inherit; font-size: 13px; max-height: 260px; overflow: auto; margin: 10px 0 0; padding: 10px 12px; border-radius: var(--r-field); background: var(--surface-2); border: 1px solid var(--sep); }
+
+/* A coruja segue a cor do modo (C azul, Python amarelo, Assembly roxo, Circuitos verde). */
+:root[data-mode="py"] { --logo-a: #ffd23f; --logo-b: #e0a000; --logo-dark: #4a3300; --logo-mid: #7a5400; --logo-brow: #ffe08a; }
+:root[data-mode="asm"] { --logo-a: #a878ff; --logo-b: #6a2fd0; --logo-dark: #2a1257; --logo-mid: #4a2a9a; --logo-brow: #c9a9ff; }
+:root[data-mode="circ"] { --logo-a: #2fcf8e; --logo-b: #11885a; --logo-dark: #0a3a28; --logo-mid: #14664a; --logo-brow: #8ff0c4; }
+
+/* modo SQL: laranja de banco de dados */
+:root[data-mode="sql"] {
+  --accent: #c2500e;
+  --accent-deep: #a8420a;
+  --brand-fill: #f2701f;
+  --brand-fill-hover: #ff8638;
+  --on-brand-fill: #ffffff;
+  --brand-logo: #f2701f;
+  --peach: rgb(242 112 31 / 0.2);
+  --peach-soft: rgb(242 112 31 / 0.1);
+  --focus: #f2701f;
+  --prim-top: #f2701f;
+  --prim-bot: #f2701f;
+  --prim-edge: #f2701f;
+  --prim-top-hover: #ff8638;
+  --prim-bot-hover: #ff8638;
+  --prim-press: #a8420a;
+}
+:root[data-mode="sql"][data-theme="dark"] {
+  --accent: #ff9248;
+  --accent-deep: #ffb078;
+  --on-accent: #2a1000;
+  --brand-fill: #ff8638;
+  --brand-fill-hover: #ffa368;
+  --on-brand-fill: #2a1000;
+  --brand-logo: #ff9248;
+  --peach: rgb(255 134 56 / 0.26);
+  --peach-soft: rgb(255 134 56 / 0.12);
+  --focus: #ff8638;
+  --prim-top: #ff8638;
+  --prim-bot: #ff8638;
+  --prim-edge: #ff8638;
+  --prim-press: #e0691f;
+}
+.tfi.sql { background: #f2701f; width: auto; padding: 0 3px; }
+:root[data-mode="sql"] { --logo-a: #ff9248; --logo-b: #e0550a; --logo-dark: #4a1d00; --logo-mid: #8a3a08; --logo-brow: #ffc79a; }

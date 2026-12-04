@@ -185,6 +185,6 @@ export const STEPS: TourStep[] = [
 ];
 
 export const textOf = (step: TourStep, mode: CodeMode, lang: Lang): string => {
-  const t = "pt" in step.text ? step.text : step.text[mode === "circ" ? "c" : mode];
+  const t = "pt" in step.text ? step.text : step.text[mode === "circ" || mode === "sql" ? "c" : mode];
   return t[lang];
 };
