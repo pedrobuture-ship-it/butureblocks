@@ -1,8 +1,8 @@
-import { Layers, Lock, Network, Server, Sigma, Wrench, type LucideIcon } from "lucide-react";
+import { Layers, Lock, Network, Server, ShieldCheck, Sigma, Wrench, type LucideIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { Book } from "./types";
 
-const ICONS: Record<Book["icon"], LucideIcon> = { server: Server, layers: Layers, network: Network, wrench: Wrench, logic: Sigma };
+const ICONS: Record<Book["icon"], LucideIcon> = { server: Server, layers: Layers, network: Network, wrench: Wrench, logic: Sigma, shield: ShieldCheck };
 
 /** Anel de progresso (0 a 1) em volta de um número. */
 export function Ring({ frac, size = 46 }: { frac: number; size?: number }) {

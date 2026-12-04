@@ -203,5 +203,90 @@
   "SAT 1=V 2=V 3=F\n",
   "UNSAT\n",
   "SAT 1=V\n"
+ ],
+ "bk-cy-1-escopo": [
+  "10.10.0.5: IN\n10.10.0.255: IN\n10.10.1.5: OUT\n192.168.50.3: IN\n192.168.50.4: OUT\n",
+  "10.200.3.4: IN\n11.0.0.1: OUT\n9.255.255.255: OUT\n",
+  "172.31.255.255: IN\n172.32.0.0: OUT\n10.10.0.15: IN\n10.10.0.16: OUT\n203.0.113.15: IN\n203.0.113.16: OUT\n"
+ ],
+ "bk-cy-2-suid": [
+  "SUID-ROOT /usr/bin/passwd\nGRAVAVEL /srv/notas.txt\nachados: 2\n",
+  "SUID-ROOT /usr/bin/sudo\nGRAVAVEL /var/www/uploads\nachados: 2\n",
+  "achados: 0\n"
+ ],
+ "bk-cy-3-inventario": [
+  "loja.padaria.example 10.10.0.21\npadaria.example 10.10.0.20\nteste.padaria.example 10.10.0.99\nwww.padaria.example 10.10.0.20\nfora do escopo: 1\n",
+  "padaria.example 10.10.0.5\nfora do escopo: 2\n",
+  "a.exemplo.com 10.0.0.1\nb.exemplo.com 10.0.0.2\nfora do escopo: 1\n"
+ ],
+ "bk-cy-4-varredura": [
+  "21/tcp open ftp\n23/tcp closed\n80/tcp open http\n139/tcp filtered\n445/tcp filtered\nopen=2 closed=1 filtered=2\n",
+  "3306/tcp open mysql\n8080/tcp open desconhecido\n22/tcp closed\nopen=2 closed=1 filtered=0\n",
+  "1/tcp filtered\n2/tcp filtered\n3/tcp closed\n443/tcp open https\nopen=1 closed=1 filtered=2\n"
+ ],
+ "bk-cy-4-grepavel": [
+  "10.10.0.5 21/ftp vsftpd 2.3.4 [VELHO]\n10.10.0.5 22/ssh OpenSSH 4.7p1 Debian 8ubuntu1 [VELHO]\n10.10.0.20 22/ssh OpenSSH 9.2p1\n10.10.0.20 80/http nginx 1.24.0\nabertas: 4\n",
+  "abertas: 0\n",
+  "10.10.0.7 80/http Apache httpd 2.2.8 [VELHO]\n10.10.0.8 80/http Apache httpd 2.4.57\n10.10.0.9 445/microsoft-ds Samba smbd 3.X\n10.10.0.9 139/netbios-ssn Samba smbd 3.X\nabertas: 4\n"
+ ],
+ "bk-cy-5-varredura": [
+  "VARREDURA 10.10.0.99 (3 portas)\nVARREDURA 10.10.0.77 (3 portas)\n",
+  "nenhuma\n",
+  "VARREDURA 192.0.2.5 (4 portas)\n"
+ ],
+ "bk-cy-5-arp": [
+  "ALERTA 10.10.0.1 aa:aa:aa:aa:aa:01 cc:cc:cc:cc:cc:66\nALERTA 10.10.0.1 aa:aa:aa:aa:aa:01 cc:cc:cc:cc:cc:66\n",
+  "OK\n",
+  "ALERTA 10.10.0.9 dd:dd:dd:dd:dd:09 ff:ff:ff:ff:ff:99\nALERTA 10.10.0.8 ee:ee:ee:ee:ee:08 ee:ee:ee:ee:ee:77\n"
+ ],
+ "bk-cy-6-espaco": [
+  "?l?l?l?l?d?d espaco=45697600 bits=25 tempo=45698s\n?a?a?a?a?a?a?a?a espaco=6634204312890625 bits=52 tempo=6634204312891s\nabc?d?d espaco=100 bits=6 tempo=1s\n",
+  "?d?d?d?d espaco=10000 bits=13 tempo=100s\n?u?l?l?l?l?l?d?d?s espaco=1019422060800 bits=39 tempo=10194220608s\n",
+  "?l?l?l?l?l?l?l?l espaco=208827064576 bits=37 tempo=208828s\n?l?u?d?s espaco=223080 bits=17 tempo=1s\n?a espaco=95 bits=6 tempo=1s\n"
+ ],
+ "bk-cy-6-dicionario": [
+  "ana: senha\nbia: -\ncaio: padaria\n",
+  "loja: admin\ncaixa: 12345\ndono: admin\n",
+  "u1: quente\nu2: pao\nu3: -\n"
+ ],
+ "bk-cy-6-base64": [
+  "TWFu\nTWE=\nTQ==\nUGFkYXJpYQ==\n",
+  "Man\nPadaria\nSenha\n",
+  "c2VuaGExMjM=\nsenha123\nYWI=\n"
+ ],
+ "bk-cy-7-xss": [
+  "Pao &amp; cafe\n&lt;b&gt;oi&lt;/b&gt;\nElla disse &quot;oi&quot; e d&#39;agua\n",
+  "5 &lt; 7 &amp;&amp; 9 &gt; 3\nsem nada especial\n",
+  "&amp;lt;ja escapado&amp;gt;\n&#39;&#39;&#39;\n"
+ ],
+ "bk-cy-7-caminho": [
+  "OK /srv/padaria/cardapio.pdf\nOK /srv/padaria/fotos/pao.png\nBLOQUEADO /etc/passwd\nBLOQUEADO /srv/padaria2/x\nOK /srv/padaria\n",
+  "OK /var/www/a/b\nOK /var/www/ok\nBLOQUEADO /etc/shadow\n",
+  "OK /data/x\nOK /data\nOK /data/a/d\n"
+ ],
+ "bk-cy-7-sqli": [
+  "ingenua: SELECT * FROM usuarios WHERE nome = 'ana_01'\nsegura: SELECT * FROM usuarios WHERE nome = ? com ?=ana_01\nentrada: permitida\ningenua: SELECT * FROM usuarios WHERE nome = 'o'brien'\nsegura: SELECT * FROM usuarios WHERE nome = ? com ?=o'brien\nentrada: rejeitada\ningenua: SELECT * FROM usuarios WHERE nome = 'x'\nsegura: SELECT * FROM usuarios WHERE nome = ? com ?=x\nentrada: rejeitada\n",
+  "ingenua: SELECT * FROM usuarios WHERE nome = 'Joao Silva'\nsegura: SELECT * FROM usuarios WHERE nome = ? com ?=Joao Silva\nentrada: rejeitada\ningenua: SELECT * FROM usuarios WHERE nome = 'maria_9'\nsegura: SELECT * FROM usuarios WHERE nome = ? com ?=maria_9\nentrada: permitida\n",
+  "ingenua: SELECT * FROM usuarios WHERE nome = 'abc'\nsegura: SELECT * FROM usuarios WHERE nome = ? com ?=abc\nentrada: permitida\ningenua: SELECT * FROM usuarios WHERE nome = 'abcdefghijklmnopq'\nsegura: SELECT * FROM usuarios WHERE nome = ? com ?=abcdefghijklmnopq\nentrada: rejeitada\ningenua: SELECT * FROM usuarios WHERE nome = 'ok-nome'\nsegura: SELECT * FROM usuarios WHERE nome = ? com ?=ok-nome\nentrada: rejeitada\n"
+ ],
+ "bk-cy-8-cvss": [
+  "9.8 CRITICA\n6.1 MEDIA\n2.5 BAIXA\n10.0 CRITICA\n",
+  "0.0 NENHUMA\n7.3 ALTA\n7.2 ALTA\n",
+  "7.8 ALTA\n6.5 MEDIA\n6.3 MEDIA\n"
+ ],
+ "bk-cy-9-url": [
+  "0 OK\n3 SUSPEITA\n4 PHISHING\n4 PHISHING\n2 SUSPEITA\n",
+  "0 OK\n1 OK\n2 SUSPEITA\n",
+  "3 SUSPEITA\n1 OK\n5 PHISHING\n0 OK\n"
+ ],
+ "bk-cy-10-fail2ban": [
+  "BAN 10.10.0.99 em 5\nBAN 10.10.0.7 em 40\nbanidos: 2\n",
+  "BAN a em 8\nBAN b em 10\nbanidos: 2\n",
+  "BAN x em 60\nbanidos: 1\n"
+ ],
+ "bk-cy-10-firewall": [
+  "ACCEPT\nDROP\nACCEPT\nDROP\nDROP\n",
+  "DROP\nACCEPT\nDROP\n",
+  "ACCEPT\nDROP\nDROP\n"
  ]
 }

@@ -1,5 +1,6 @@
 import type { Item, Track } from "../learn/types";
 import { arqModules } from "./content/arq";
+import { cyModules } from "./content/ciber";
 import { esModules } from "./content/es";
 import { lgModules } from "./content/lg";
 import { rdModules } from "./content/rd";
@@ -40,6 +41,13 @@ const es = track(
   ["Engenharia de Software", "Software Engineering"],
   ["Requisitos, ágil, git, testes, revisão, versões e o trabalho em equipe.", "Requirements, agile, git, tests, review, releases and teamwork."],
   esModules,
+);
+
+const cy = track(
+  "bk-cy",
+  ["Cibersegurança", "Cybersecurity"],
+  ["Ferramentas do Kali, redes, web, senhas, Wi-Fi, defesa e relatório, com ética e lei desde a primeira página.", "Kali tools, networks, web, passwords, Wi-Fi, defence and reporting, with ethics and law from page one."],
+  cyModules,
 );
 
 /** A estante, na ordem em que aparece. Para um livro novo: uma linha aqui (e o conteúdo em `content/`). */
@@ -98,6 +106,17 @@ export const BOOKS: Book[] = [
     subtitle: ["Proposições, tabelas-verdade, álgebra booleana", "Propositions, truth tables, boolean algebra"],
     blurb: ["O raciocínio por trás de cada if.", "The reasoning behind every if."],
     track: lg,
+  },
+  {
+    id: "ciber",
+    status: "available",
+    icon: "shield",
+    color: "#1f8f4e",
+    accent: "#a6f0c0",
+    title: ["Cibersegurança", "Cybersecurity"],
+    subtitle: ["Kali, pentest ético, defesa e resposta", "Kali, ethical pentest, defence and response"],
+    blurb: ["Atacar para entender, entender para defender.", "Attack to understand, understand to defend."],
+    track: cy,
   },
 ];
 

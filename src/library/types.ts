@@ -8,7 +8,7 @@ export interface Book {
   id: string;
   status: BookStatus;
   /** nome do ícone (ver BookCover) */
-  icon: "server" | "layers" | "network" | "wrench" | "logic";
+  icon: "server" | "layers" | "network" | "wrench" | "logic" | "shield";
   /** cor da capa (CSS) e do detalhe */
   color: string;
   accent: string;

@@ -59,7 +59,7 @@ const runExe = (exe: string, input: string, ms = 20000): string => spawnSync(exe
 
 describe("livros: estrutura", () => {
   it("a estante tem os 4 livros prontos e a capa em breve", () => {
-    expect(BOOKS.filter((b) => b.status === "available").map((b) => b.id)).toEqual(["so", "arq", "redes", "engsw", "logica"]);
+    expect(BOOKS.filter((b) => b.status === "available").map((b) => b.id)).toEqual(["so", "arq", "redes", "engsw", "logica", "ciber"]);
     expect(BOOKS.filter((b) => b.status === "soon").map((b) => b.id)).toEqual([]);
     for (const b of BOOKS) expect(!!b.track, b.id).toBe(b.status === "available");
   });
@@ -68,7 +68,7 @@ describe("livros: estrutura", () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const t of BOOK_TRACKS) {
       expect(t.id.startsWith("bk-")).toBe(true);
-      expect(t.modules.length, t.id).toBe(8);
+      expect(t.modules.length, t.id).toBe(t.id === "bk-cy" ? 10 : 8);
       for (const m of t.modules) {
         expect(m.id.startsWith("bk-"), m.id).toBe(true);
         expect(m.items.length, m.id).toBeGreaterThanOrEqual(3);
