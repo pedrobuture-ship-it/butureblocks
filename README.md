@@ -58,7 +58,7 @@ npx tauri build             # instaladores (deb/rpm/AppImage; exe/msi no Windows
 Linux precisa de `webkit2gtk-4.1`, `gtk3`, `librsvg`, `patchelf`.
 
 ### Autoteste do app real
-`VITE_SELFTEST=1 npx tauri build --debug --no-bundle` e execute com `BUTURE_SELFTEST=<pasta>`: o app roda um roteiro de mais de 150 verificações (compila, executa no PTY, depura com GDB, trilhas (função, vazamento, arquivos, desempenho, laboratório), projeto multi-arquivo…) e grava `result.txt`; a cada cena cria `scene-N` e espera `ack-N` (útil para tirar screenshots). Em builds normais esse código nem entra no bundle.
+`VITE_SELFTEST=1 npx tauri build --debug --no-bundle` e execute com `BUTURE_SELFTEST=<pasta>`: o app roda um roteiro de mais de 150 verificações (compila, executa no PTY, depura com GDB, trilhas (função, vazamento, arquivos, desempenho, laboratório), projeto multi-arquivo…) e grava `result.txt` (com um arquivo `sqlonly` na pasta, roda só a verificação do modo SQL); a cada cena cria `scene-N` e espera `ack-N` (útil para tirar screenshots). Em builds normais esse código nem entra no bundle.
 
 ## Release e atualização automática
 1. Chave de assinatura do updater (já gerada em `~/.tauri/c-buture.key`; **a pública está em `tauri.conf.json`**). Guarde a privada em segredo e cadastre no GitHub: `TAURI_SIGNING_PRIVATE_KEY` (conteúdo do arquivo) e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (vazio, a chave foi gerada sem senha).
